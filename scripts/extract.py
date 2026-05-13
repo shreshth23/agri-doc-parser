@@ -1,0 +1,51 @@
+from pathlib import Path
+from docling.document_converter import DocumentConverter, PdfFormatOption
+from docling.datamodel.pipeline_options import PdfPipelineOptions
+from docling.datamodel.base_models import InputFormat
+
+BATCH_SIZE = 5
+
+
+def get_converter():
+    pipeline_options = PdfPipelineOptions()
+    pipeline_options.do_ocr = False
+    pipeline_options.do_table_structure = True
+    pipeline_options.images_scale = 0.5
+
+    return DocumentConverter(
+        format_options={InputFormat.PDF: PdfFormatOption(pipeline_options=pipeline_options)}
+    )
+
+
+def extract(pdf_path: Path, output_dir: Path, converter) -> Path:
+    all_md = []
+    table_idx = 0
+
+    for start in range(1, 10001, BATCH_SIZE):
+        end = start + BATCH_SIZE - 1
+        print(f"  batch pages {start}-{end}...", end=" ", flush=True)
+        try:
+            result = converter.convert(str(pdf_path), page_range=(start, end))
+            doc = result.document
+            md = doc.export_to_markdown()
+            if not md.strip():
+                print("end of document")
+                break
+            all_md.append(md)
+
+            for table in doc.tables:
+                df = table.export_to_dataframe(doc)
+                df.to_csv(output_dir / f"table_{table_idx}.csv", index=False)
+                table_idx += 1
+
+            print(f"ok ({len(md):,} chars, {len(doc.tables)} tables)")
+
+        except Exception:
+            print("end of document")
+            break
+
+    full_md = "\n\n".join(all_md)
+    out = output_dir / f"{pdf_path.stem}.md"
+    out.write_text(full_md, encoding="utf-8")
+    print(f"  extracted {len(full_md):,} chars, {table_idx} tables -> {out.name}")
+    return out

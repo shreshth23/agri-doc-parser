@@ -1,0 +1,6 @@
+docling
+ollama
+pydantic>=2
+python-dotenv
+pandas
+jupyter

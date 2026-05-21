@@ -6,7 +6,7 @@ from pathlib import Path
 
 from scripts.extract import extract, get_converter
 from scripts.chunk import split_into_varieties
-from scripts.llm import extract_variety_json
+from scripts.llm import extract_variety_json, ensure_model
 
 
 def stop_ollama():
@@ -71,6 +71,8 @@ def run(pdf_path: Path):
 if __name__ == "__main__":
     OUTPUT_DIR.mkdir(exist_ok=True)
     JSON_DIR.mkdir(exist_ok=True)
+
+    ensure_model()
 
     for pdf in pdfs:
         if not pdf.exists():

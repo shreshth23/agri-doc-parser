@@ -1,0 +1,852 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>VARTA-Seeds · Data Analyser</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #0d0f14; --surface: #151820; --surface2: #1c2030;
+  --border: #252a38; --border2: #2e3448;
+  --text: #e2e6f0; --muted: #6b7494;
+  --accent: #4f8ef7; --accent2: #7c5fe6;
+  --green: #34d399; --amber: #fbbf24; --rose: #f87171; --teal: #22d3ee;
+  --radius: 10px;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: 'Inter', sans-serif; background: var(--bg); color: var(--text); height: 100vh; display: flex; flex-direction: column; font-size: 13px; overflow: hidden; }
+::-webkit-scrollbar { width: 3px; height: 3px; }
+::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 99px; }
+* { scrollbar-width: thin; scrollbar-color: var(--border2) transparent; }
+
+/* ── Topbar ── */
+#topbar {
+  background: var(--surface); border-bottom: 1px solid var(--border);
+  padding: 11px 20px; display: flex; align-items: center; gap: 14px; flex-shrink: 0;
+  box-shadow: 0 2px 16px rgba(0,0,0,0.4);
+}
+.logo { display: flex; align-items: center; gap: 10px; }
+.logo-icon { width: 30px; height: 30px; background: linear-gradient(135deg,var(--accent),var(--accent2)); border-radius: 8px; display:flex; align-items:center; justify-content:center; font-size:15px; }
+.logo-text { font-size: 14px; font-weight: 700; }
+.logo-sub  { font-size: 10px; color: var(--muted); font-weight: 400; }
+#total-badge { margin-left: auto; background: var(--surface2); border: 1px solid var(--border2); border-radius: 99px; padding: 4px 14px; font-size: 12px; color: var(--muted); }
+#total-badge span { color: var(--accent); font-weight: 600; }
+
+/* ── Layout ── */
+#body { display: flex; flex: 1; overflow: hidden; }
+
+/* ── Sidebar ── */
+#sidebar {
+  width: 240px; min-width: 240px; background: var(--surface);
+  border-right: 1px solid var(--border); overflow-y: auto; padding: 14px 12px;
+  flex-shrink: 0; display: flex; flex-direction: column; gap: 0;
+}
+.section-label {
+  font-size: 9px; font-weight: 700; text-transform: uppercase;
+  letter-spacing: 1.2px; color: var(--muted); margin: 14px 0 7px 2px;
+}
+.section-label:first-of-type { margin-top: 0; }
+
+/* ── Checkboxes ── */
+.check-row {
+  display: flex; align-items: center; gap: 8px; padding: 5px 6px;
+  border-radius: 7px; cursor: pointer; transition: background 0.15s;
+  user-select: none;
+}
+.check-row:hover { background: var(--surface2); }
+.check-row input[type=checkbox] { accent-color: var(--accent); width: 14px; height: 14px; cursor: pointer; flex-shrink: 0; }
+.check-label { font-size: 12px; color: var(--text); flex: 1; }
+.check-count { font-size: 10px; color: var(--muted); background: var(--surface2); border-radius: 99px; padding: 1px 7px; }
+.check-count.green  { color: var(--green);  background: rgba(52,211,153,0.12); }
+.check-count.amber  { color: var(--amber);  background: rgba(251,191,36,0.12); }
+.check-count.rose   { color: var(--rose);   background: rgba(248,113,113,0.12); }
+
+/* ── Dropdown pills ── */
+.pill-group { display: flex; flex-wrap: wrap; gap: 4px; }
+.pill {
+  display: inline-flex; align-items: center; padding: 3px 9px;
+  border-radius: 99px; border: 1px solid var(--border2); background: var(--surface2);
+  color: var(--muted); font-size: 11px; cursor: pointer; transition: all 0.15s;
+}
+.pill:hover { border-color: var(--accent); color: var(--text); }
+.pill.active { background: rgba(79,142,247,0.15); border-color: var(--accent); color: var(--accent); }
+.pill-group.scrollable { max-height: 120px; overflow-y: auto; }
+
+.btn-reset {
+  margin-top: 16px; width: 100%; padding: 7px; border: 1px solid var(--border2);
+  background: transparent; border-radius: var(--radius); color: var(--muted);
+  font-size: 12px; cursor: pointer; transition: all 0.15s; font-family: inherit;
+}
+.btn-reset:hover { border-color: var(--rose); color: var(--rose); }
+
+/* ── Main content ── */
+#main { flex: 1; overflow-y: auto; padding: 20px; display: flex; flex-direction: column; gap: 20px; }
+
+/* ── Stat cards row ── */
+#stat-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 12px; }
+.stat-card {
+  background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+  padding: 14px 16px;
+}
+.stat-card .sc-label { font-size: 10px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.8px; margin-bottom: 6px; }
+.stat-card .sc-value { font-size: 22px; font-weight: 700; color: var(--text); }
+.stat-card .sc-sub   { font-size: 11px; color: var(--muted); margin-top: 3px; }
+.stat-card .sc-bar   { height: 3px; background: var(--border2); border-radius: 99px; margin-top: 10px; }
+.stat-card .sc-fill  { height: 3px; border-radius: 99px; background: var(--accent); }
+
+/* ── Two-col grid for breakdown tables ── */
+#breakdowns { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+@media (max-width: 900px) { #breakdowns { grid-template-columns: 1fr; } }
+
+.panel {
+  background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+  overflow: hidden;
+}
+.panel-header {
+  padding: 11px 16px; border-bottom: 1px solid var(--border);
+  font-size: 11px; font-weight: 600; color: var(--muted);
+  text-transform: uppercase; letter-spacing: 0.8px;
+  display: flex; align-items: center; justify-content: space-between;
+}
+.panel-header span { color: var(--accent); font-size: 12px; font-weight: 700; text-transform: none; letter-spacing: 0; }
+.panel-body { overflow-y: auto; overflow-x: hidden; max-height: 300px; }
+.breakdown-row {
+  display: grid;
+  grid-template-columns: minmax(0,1fr) minmax(40px,80px) 36px 40px;
+  align-items: center; gap: 8px;
+  padding: 7px 16px; border-bottom: 1px solid var(--border);
+  font-size: 12px;
+}
+.breakdown-row:last-child { border-bottom: none; }
+.br-label { color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.br-bar-wrap { min-width: 0; }
+.br-bar-bg { height: 5px; background: var(--border2); border-radius: 99px; overflow: hidden; }
+.br-bar-fill { height: 5px; border-radius: 99px; background: var(--accent); }
+.br-count { text-align: right; color: var(--muted); font-size: 11px; }
+.br-pct   { text-align: right; color: var(--muted); font-size: 11px; }
+
+/* ── Field completeness panel (full width) ── */
+#completeness-panel { grid-column: 1 / -1; }
+.completeness-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 10px; padding: 14px 16px; }
+.comp-item { }
+.comp-item-label { font-size: 11px; color: var(--muted); margin-bottom: 5px; }
+.comp-item-val   { font-size: 14px; font-weight: 600; margin-bottom: 4px; }
+.comp-item-val.green { color: var(--green); }
+.comp-item-val.amber { color: var(--amber); }
+.comp-item-val.rose  { color: var(--rose); }
+.comp-bar-bg   { height: 4px; background: var(--border2); border-radius: 99px; }
+.comp-bar-fill { height: 4px; border-radius: 99px; }
+
+/* ── Tolerance panel ── */
+#tol-panel { grid-column: 1 / -1; }
+.tol-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 10px; padding: 14px 16px; }
+.tol-card { background: var(--surface2); border: 1px solid var(--border2); border-radius: 8px; padding: 12px 14px; }
+.tol-name { font-size: 11px; font-weight: 600; color: var(--text); margin-bottom: 8px; text-transform: capitalize; }
+.tol-row  { display: flex; align-items: center; gap: 8px; margin-bottom: 5px; font-size: 11px; }
+.tol-dot  { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+.tol-lbl  { color: var(--muted); flex: 1; }
+.tol-n    { color: var(--text); font-weight: 500; }
+
+/* ── Records list ── */
+#records-section { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; }
+.records-header { padding: 11px 16px; border-bottom: 1px solid var(--border); display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.records-header h3 { font-size: 11px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: 0.8px; }
+.records-header span { color: var(--accent); font-size: 12px; font-weight: 700; }
+.btn-pg { background: var(--surface2); border: 1px solid var(--border2); border-radius: 6px; color: var(--muted); padding: 4px 10px; font-size: 11px; cursor: pointer; font-family: inherit; }
+.btn-pg:hover { border-color: var(--accent); color: var(--accent); }
+.btn-pg:disabled { opacity: 0.35; cursor: default; }
+.page-info { font-size: 11px; color: var(--muted); }
+
+/* record cards */
+#rec-list { display: flex; flex-direction: column; }
+.rec-card {
+  display: grid;
+  grid-template-columns: 2fr 1.2fr 1fr 1fr 1fr 1fr 1fr;
+  gap: 0;
+  padding: 10px 16px;
+  border-bottom: 1px solid var(--border);
+  align-items: center;
+  position: relative;
+  transition: background 0.12s;
+  cursor: default;
+}
+.rec-card:last-child { border-bottom: none; }
+.rec-card:hover { background: var(--surface2); }
+
+.rec-name   { font-weight: 600; font-size: 12px; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rec-crop   { font-size: 11px; color: var(--muted); }
+.rec-cell   { font-size: 11px; color: var(--muted); }
+
+.tag { display: inline-block; padding: 2px 7px; border-radius: 99px; font-size: 10px; font-weight: 500; white-space: nowrap; }
+.tag-yes  { background: rgba(52,211,153,0.15);  color: var(--green); }
+.tag-no   { background: rgba(107,116,148,0.10); color: var(--muted); }
+.tag-part { background: rgba(251,191,36,0.15);  color: var(--amber); }
+
+/* col headers */
+.rec-header {
+  display: grid;
+  grid-template-columns: 2fr 1.2fr 1fr 1fr 1fr 1fr 1fr;
+  padding: 7px 16px;
+  background: var(--surface2);
+  border-bottom: 1px solid var(--border);
+  font-size: 9px; font-weight: 600; text-transform: uppercase;
+  letter-spacing: 0.7px; color: var(--muted);
+}
+
+/* ── Tooltip ── */
+.rec-tooltip {
+  display: none;
+  position: fixed;
+  z-index: 9999;
+  background: var(--surface);
+  border: 1px solid var(--border2);
+  border-radius: 10px;
+  box-shadow: 0 8px 32px rgba(0,0,0,0.55);
+  padding: 14px 16px;
+  width: 380px;
+  pointer-events: none;
+  font-size: 11px;
+  line-height: 1.6;
+}
+.tt-title { font-size: 13px; font-weight: 700; color: var(--text); margin-bottom: 10px; border-bottom: 1px solid var(--border); padding-bottom: 8px; }
+.tt-grid  { display: grid; grid-template-columns: 130px 1fr; gap: 3px 10px; }
+.tt-key   { color: var(--muted); font-size: 10px; text-transform: uppercase; letter-spacing: 0.5px; align-self: start; padding-top: 2px; }
+.tt-val   { color: var(--text); word-break: break-word; }
+.tt-section { grid-column: 1/-1; font-size: 9px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.8px; color: var(--accent); margin-top: 8px; margin-bottom: 2px; }
+.tt-val .tag { font-size: 10px; }
+</style>
+</head>
+<body>
+
+<!-- Topbar -->
+<div id="topbar">
+  <div class="logo">
+    <div class="logo-icon">🌾</div>
+    <div>
+      <div class="logo-text">VARTA-Seeds <span style="color:var(--muted);font-weight:400">· Data Analyser</span></div>
+      <div class="logo-sub">PPVFRA Plant Variety Journal · Field-level data explorer</div>
+    </div>
+  </div>
+  <div id="total-badge">Showing <span id="filtered-count">—</span> of <span id="total-count">—</span> records</div>
+</div>
+
+<div id="body">
+
+  <!-- Sidebar -->
+  <div id="sidebar">
+
+    <div class="section-label">Field Filters</div>
+    <div class="section-label" style="margin-top:2px;font-size:8px;color:var(--muted);font-weight:400;text-transform:none;letter-spacing:0">Check to show only records where field is present</div>
+
+    <label class="check-row">
+      <input type="checkbox" id="f-suit-states">
+      <span class="check-label">Has Suitability States</span>
+      <span class="check-count green" id="cnt-suit-states">—</span>
+    </label>
+    <label class="check-row">
+      <input type="checkbox" id="f-suit-districts">
+      <span class="check-label">Has Suitability Districts</span>
+      <span class="check-count amber" id="cnt-suit-districts">—</span>
+    </label>
+    <label class="check-row">
+      <input type="checkbox" id="f-agronomic">
+      <span class="check-label">Has Agronomic Attributes</span>
+      <span class="check-count amber" id="cnt-agronomic">—</span>
+    </label>
+    <label class="check-row">
+      <input type="checkbox" id="f-yield">
+      <span class="check-label">Has Yield Potential</span>
+      <span class="check-count amber" id="cnt-yield">—</span>
+    </label>
+    <label class="check-row">
+      <input type="checkbox" id="f-tolerance">
+      <span class="check-label">Has Any Tolerance Data</span>
+      <span class="check-count amber" id="cnt-tolerance">—</span>
+    </label>
+    <label class="check-row">
+      <input type="checkbox" id="f-maturity">
+      <span class="check-label">Has Maturity Class</span>
+      <span class="check-count green" id="cnt-maturity">—</span>
+    </label>
+    <label class="check-row">
+      <input type="checkbox" id="f-irrigation">
+      <span class="check-label">Has Irrigation Type</span>
+      <span class="check-count amber" id="cnt-irrigation">—</span>
+    </label>
+    <label class="check-row">
+      <input type="checkbox" id="f-dtf">
+      <span class="check-label">Has Days to Flowering</span>
+      <span class="check-count amber" id="cnt-dtf">—</span>
+    </label>
+    <label class="check-row">
+      <input type="checkbox" id="f-dtm">
+      <span class="check-label">Has Days to Maturity</span>
+      <span class="check-count amber" id="cnt-dtm">—</span>
+    </label>
+
+    <div class="section-label">Duration Class (by DTF)</div>
+    <div class="pill-group" id="f-duration-class">
+      <button class="pill" data-val="short" title="DTF &lt; 82 days">Short</button>
+      <button class="pill" data-val="medium" title="DTF 82–99 days">Medium</button>
+      <button class="pill" data-val="long" title="DTF ≥ 99 days">Long</button>
+    </div>
+
+    <div class="section-label">Variety Type</div>
+    <div class="pill-group" id="f-variety-type"></div>
+
+    <div class="section-label">Classification</div>
+    <div class="pill-group" id="f-classification"></div>
+
+    <div class="section-label">Applicant Type</div>
+    <div class="pill-group" id="f-applicant-type">
+      <button class="pill" data-val="individual">Individual</button>
+      <button class="pill" data-val="institutional">Institutional</button>
+    </div>
+
+    <div class="section-label">Crop</div>
+    <div class="pill-group" id="f-crop"></div>
+
+    <div class="section-label">Category</div>
+    <div class="pill-group" id="f-category"></div>
+
+    <button class="btn-reset" onclick="resetAll()">Reset all filters</button>
+  </div>
+
+  <!-- Main -->
+  <div id="main">
+
+    <!-- Stat cards -->
+    <div id="stat-cards">
+      <div class="stat-card">
+        <div class="sc-label">Matched Records</div>
+        <div class="sc-value" id="sc-total">—</div>
+        <div class="sc-sub" id="sc-total-sub"></div>
+        <div class="sc-bar"><div class="sc-fill" id="sc-total-bar" style="width:100%"></div></div>
+      </div>
+      <div class="stat-card">
+        <div class="sc-label">Suit. Districts Present</div>
+        <div class="sc-value" id="sc-district">—</div>
+        <div class="sc-sub" id="sc-district-sub"></div>
+        <div class="sc-bar"><div class="sc-fill" id="sc-district-bar" style="width:0%;background:var(--green)"></div></div>
+      </div>
+      <div class="stat-card">
+        <div class="sc-label">Suit. States Present</div>
+        <div class="sc-value" id="sc-states">—</div>
+        <div class="sc-sub" id="sc-states-sub"></div>
+        <div class="sc-bar"><div class="sc-fill" id="sc-states-bar" style="width:0%;background:var(--teal)"></div></div>
+      </div>
+      <div class="stat-card">
+        <div class="sc-label">Agronomic Data</div>
+        <div class="sc-value" id="sc-agro">—</div>
+        <div class="sc-sub" id="sc-agro-sub"></div>
+        <div class="sc-bar"><div class="sc-fill" id="sc-agro-bar" style="width:0%;background:var(--amber)"></div></div>
+      </div>
+      <div class="stat-card">
+        <div class="sc-label">Yield Potential</div>
+        <div class="sc-value" id="sc-yield">—</div>
+        <div class="sc-sub" id="sc-yield-sub"></div>
+        <div class="sc-bar"><div class="sc-fill" id="sc-yield-bar" style="width:0%;background:var(--accent2)"></div></div>
+      </div>
+      <div class="stat-card">
+        <div class="sc-label">Tolerance Data</div>
+        <div class="sc-value" id="sc-tol">—</div>
+        <div class="sc-sub" id="sc-tol-sub"></div>
+        <div class="sc-bar"><div class="sc-fill" id="sc-tol-bar" style="width:0%;background:var(--rose)"></div></div>
+      </div>
+    </div>
+
+    <!-- Field completeness (full width) -->
+    <div class="panel" id="completeness-panel" style="grid-column:1/-1">
+      <div class="panel-header">Field Completeness — filtered subset <span id="comp-total"></span></div>
+      <div class="completeness-grid" id="comp-grid"></div>
+    </div>
+
+    <!-- Tolerance breakdown (full width) -->
+    <div class="panel" id="tol-panel" style="grid-column:1/-1">
+      <div class="panel-header">Stress Tolerance Breakdown</div>
+      <div class="tol-grid" id="tol-grid"></div>
+    </div>
+
+    <!-- Breakdown tables -->
+    <div id="breakdowns">
+      <div class="panel">
+        <div class="panel-header">By Crop <span id="h-crop"></span></div>
+        <div class="panel-body" id="bd-crop"></div>
+      </div>
+      <div class="panel">
+        <div class="panel-header">By State (Suitability) <span id="h-state"></span></div>
+        <div class="panel-body" id="bd-state"></div>
+      </div>
+      <div class="panel">
+        <div class="panel-header">By Category <span id="h-cat"></span></div>
+        <div class="panel-body" id="bd-cat"></div>
+      </div>
+      <div class="panel">
+        <div class="panel-header">By Season <span id="h-season"></span></div>
+        <div class="panel-body" id="bd-season"></div>
+      </div>
+      <div class="panel">
+        <div class="panel-header">Days to Flowering <span id="h-flowering"></span></div>
+        <div class="panel-body" id="bd-flowering"></div>
+      </div>
+      <div class="panel">
+        <div class="panel-header">Days to Maturity <span id="h-maturity-days"></span></div>
+        <div class="panel-body" id="bd-maturity-days"></div>
+      </div>
+    </div>
+
+    <!-- Records list -->
+    <div id="records-section">
+      <div class="records-header">
+        <h3>Records</h3>
+        <span id="rec-count"></span>
+        <span class="page-info" id="page-info" style="margin-left:12px"></span>
+        <button class="btn-pg" id="btn-prev" onclick="changePage(-1)" disabled>← Prev</button>
+        <button class="btn-pg" id="btn-next" onclick="changePage(1)">Next →</button>
+      </div>
+      <div class="rec-header">
+        <span>Denomination</span>
+        <span>Crop</span>
+        <span>Category</span>
+        <span>Appl. District</span>
+        <span>Suit. States</span>
+        <span>Maturity</span>
+        <span>Source</span>
+      </div>
+      <div id="rec-list"></div>
+    </div>
+
+  </div><!-- /main -->
+</div><!-- /body -->
+
+<!-- Global tooltip (must be before the script block) -->
+<div id="global-tooltip" class="rec-tooltip"></div>
+
+<script>
+// ── State ──────────────────────────────────────────────────────────────────
+const filterState = {
+  checks: {
+    suitStates: false, suitDistricts: false,
+    agronomic: false, yield: false, tolerance: false,
+    maturity: false, irrigation: false,
+    dtf: false, dtm: false,
+  },
+  applicantType:  '',
+  crop:           new Set(),
+  category:       new Set(),
+  varietyType:    new Set(),
+  classification: new Set(),
+  sourcePdf:      new Set(),
+  durationClass:  new Set(),
+};
+let page = 1;
+let metaCache = null;
+
+// ── Boot ───────────────────────────────────────────────────────────────────
+async function boot() {
+  const meta = await fetch('/api/meta').then(r => r.json());
+  metaCache = meta;
+
+  document.getElementById('total-count').textContent = meta.total.toLocaleString();
+
+  // fill sidebar counts
+  const fc = meta.field_counts;
+  const t  = meta.total;
+  const colorFor = pct => pct >= 80 ? 'green' : pct >= 50 ? 'amber' : 'rose';
+  const pairs = [
+    ['cnt-suit-states',    fc.suitability_states],
+    ['cnt-suit-districts', fc.suitability_districts],
+    ['cnt-agronomic',      fc.agronomic_attributes],
+    ['cnt-yield',          fc.yield_potential],
+    ['cnt-tolerance',      fc.any_tolerance],
+    ['cnt-maturity',       fc.maturity],
+    ['cnt-irrigation',     fc.irrigation],
+    ['cnt-dtf',            fc.days_to_flowering],
+    ['cnt-dtm',            fc.days_to_maturity],
+  ];
+  for (const [id, count] of pairs) {
+    const el = document.getElementById(id);
+    el.textContent = `${count} (${(count/t*100).toFixed(0)}%)`;
+    el.className = `check-count ${colorFor(count/t*100)}`;
+  }
+
+  // pill groups
+  populatePills('f-variety-type',  meta.variety_types,   filterState.varietyType,    'varietyType');
+  populatePills('f-classification',meta.classifications, filterState.classification, 'classification');
+  populatePills('f-crop',          meta.crops,           filterState.crop,           'crop');
+  populatePills('f-category',      meta.categories,      filterState.category,       'category');
+
+  // applicant type
+  document.querySelectorAll('#f-applicant-type .pill').forEach(btn => {
+    btn.onclick = () => {
+      const v = btn.dataset.val;
+      if (filterState.applicantType === v) {
+        filterState.applicantType = '';
+        btn.classList.remove('active');
+      } else {
+        document.querySelectorAll('#f-applicant-type .pill').forEach(b => b.classList.remove('active'));
+        filterState.applicantType = v;
+        btn.classList.add('active');
+      }
+      page = 1; load();
+    };
+  });
+
+  // duration class pills (multi-select)
+  document.querySelectorAll('#f-duration-class .pill').forEach(btn => {
+    btn.onclick = () => {
+      const v = btn.dataset.val;
+      if (filterState.durationClass.has(v)) {
+        filterState.durationClass.delete(v);
+        btn.classList.remove('active');
+      } else {
+        filterState.durationClass.add(v);
+        btn.classList.add('active');
+      }
+      page = 1; load();
+    };
+  });
+
+  // checkbox listeners
+  const checkMap = {
+    'f-suit-states':    'suitStates',
+    'f-suit-districts': 'suitDistricts',
+    'f-agronomic':      'agronomic',
+    'f-yield':          'yield',
+    'f-tolerance':      'tolerance',
+    'f-maturity':       'maturity',
+    'f-irrigation':     'irrigation',
+    'f-dtf':            'dtf',
+    'f-dtm':            'dtm',
+  };
+  for (const [id, key] of Object.entries(checkMap)) {
+    document.getElementById(id).addEventListener('change', e => {
+      filterState.checks[key] = e.target.checked;
+      page = 1; load();
+    });
+  }
+
+  // tolerance grid (static from meta)
+  renderTolGrid(meta.tolerance_breakdown);
+
+  load();
+}
+
+function populatePills(containerId, values, stateSet, key) {
+  const container = document.getElementById(containerId);
+  container.innerHTML = '';
+  for (const v of values) {
+    const btn = document.createElement('button');
+    btn.className = 'pill';
+    btn.textContent = v.replace('.pdf','');
+    btn.onclick = () => {
+      if (stateSet.has(v)) { stateSet.delete(v); btn.classList.remove('active'); }
+      else                  { stateSet.add(v);    btn.classList.add('active'); }
+      page = 1; load();
+    };
+    container.appendChild(btn);
+  }
+}
+
+// ── Query params ───────────────────────────────────────────────────────────
+function buildParams(extra = {}) {
+  const p = new URLSearchParams();
+  const c = filterState.checks;
+  if (c.suitStates)     p.set('has_suit_states',     'true');
+  if (c.suitDistricts)  p.set('has_suit_districts',  'true');
+  if (c.agronomic)      p.set('has_agronomic',       'true');
+  if (c.yield)          p.set('has_yield',           'true');
+  if (c.tolerance)      p.set('has_tolerance',       'true');
+  if (c.maturity)       p.set('has_maturity',        'true');
+  if (c.irrigation)     p.set('has_irrigation',      'true');
+  if (c.dtf)            p.set('has_dtf',             'true');
+  if (c.dtm)            p.set('has_dtm',             'true');
+  if (filterState.applicantType) p.set('applicant_type', filterState.applicantType);
+  filterState.varietyType.forEach(v    => p.append('variety_type',    v));
+  filterState.classification.forEach(v => p.append('classification',  v));
+  filterState.crop.forEach(v           => p.append('crop',            v));
+  filterState.category.forEach(v       => p.append('category',        v));
+  filterState.durationClass.forEach(v  => p.append('duration_class',  v));
+  for (const [k, v] of Object.entries(extra)) p.set(k, v);
+  return p;
+}
+
+// ── Load ───────────────────────────────────────────────────────────────────
+async function load() {
+  const [summary, records] = await Promise.all([
+    fetch('/api/summary?' + buildParams()).then(r => r.json()),
+    fetch('/api/records?'  + buildParams({page, limit: 50})).then(r => r.json()),
+  ]);
+  renderSummary(summary);
+  renderRecords(records);
+}
+
+// ── Render summary ─────────────────────────────────────────────────────────
+function renderSummary(s) {
+  const t = s.total || 1;
+  const tot = metaCache?.total || t;
+
+  document.getElementById('filtered-count').textContent = s.total.toLocaleString();
+
+  // stat cards
+  function setCard(id, count, barId, barColor) {
+    document.getElementById(id).textContent = count.toLocaleString();
+    document.getElementById(id + '-sub').textContent = `${(count/t*100).toFixed(1)}% of filtered`;
+    document.getElementById(barId).style.width = `${(count/t*100).toFixed(1)}%`;
+  }
+  document.getElementById('sc-total').textContent = s.total.toLocaleString();
+  document.getElementById('sc-total-sub').textContent = `${(s.total/tot*100).toFixed(1)}% of total`;
+  const ff = s.field_fill;
+  setCard('sc-district', ff.suitability_districts, 'sc-district-bar', 'var(--green)');
+  setCard('sc-states',   ff.suitability_states,  'sc-states-bar',   'var(--teal)');
+  setCard('sc-agro',     ff.applicant_district,  'sc-agro-bar',     'var(--amber)');  // reuse district as placeholder
+  setCard('sc-yield',    ff.yield_potential,      'sc-yield-bar',    'var(--accent2)');
+  setCard('sc-tol',      ff.any_tolerance,        'sc-tol-bar',      'var(--rose)');
+
+  // completeness
+  document.getElementById('comp-total').textContent = `${s.total} records`;
+  const compFields = [
+    {label:'Suit. Districts',    key:'suitability_districts'},
+    {label:'Suitability States', key:'suitability_states'},
+    {label:'Suit. Districts',    key:'suitability_districts'},
+    {label:'Yield Potential',    key:'yield_potential'},
+    {label:'Days to Maturity',   key:'days_to_maturity'},
+    {label:'Any Tolerance',      key:'any_tolerance'},
+    {label:'Maturity Class',     key:'maturity'},
+    {label:'Irrigation Type',    key:'irrigation'},
+    {label:'Soil Fertility',     key:'soil_fertility'},
+    {label:'Commerc. Date',      key:'commercialization_date'},
+  ];
+  const grid = document.getElementById('comp-grid');
+  grid.innerHTML = '';
+  for (const {label, key} of compFields) {
+    const count = ff[key] ?? 0;
+    const pct   = t > 0 ? (count/t*100) : 0;
+    const cls   = pct >= 80 ? 'green' : pct >= 50 ? 'amber' : 'rose';
+    const color = pct >= 80 ? 'var(--green)' : pct >= 50 ? 'var(--amber)' : 'var(--rose)';
+    grid.innerHTML += `
+      <div class="comp-item">
+        <div class="comp-item-label">${label}</div>
+        <div class="comp-item-val ${cls}">${count} <span style="font-size:11px;font-weight:400">(${pct.toFixed(1)}%)</span></div>
+        <div class="comp-bar-bg"><div class="comp-bar-fill" style="width:${pct.toFixed(1)}%;background:${color}"></div></div>
+      </div>`;
+  }
+
+  // breakdown panels
+  renderBreakdown('bd-crop',         'h-crop',         s.by_crop,          t);
+  renderBreakdown('bd-state',        'h-state',        s.by_state,         t);
+  renderBreakdown('bd-cat',          'h-cat',          s.by_category,      t);
+  renderBreakdown('bd-season',       'h-season',       s.by_season,        t);
+  renderBreakdown('bd-flowering',    'h-flowering',    s.by_flowering,     t);
+  renderBreakdown('bd-maturity-days','h-maturity-days',s.by_maturity_days, t);
+
+  // update duration pill counts
+  if (s.duration_counts) {
+    document.querySelectorAll('#f-duration-class .pill').forEach(btn => {
+      const cnt = s.duration_counts[btn.dataset.val] ?? 0;
+      btn.title = `${btn.dataset.val} (DTF range): ${cnt} records`;
+      // show count inline
+      const existing = btn.querySelector('.dc-cnt');
+      if (existing) existing.remove();
+      if (cnt > 0) {
+        const sp = document.createElement('span');
+        sp.className = 'dc-cnt';
+        sp.style.cssText = 'margin-left:4px;font-size:9px;opacity:0.7';
+        sp.textContent = cnt;
+        btn.appendChild(sp);
+      }
+    });
+  }
+}
+
+function renderBreakdown(bodyId, headerId, rows, total) {
+  const maxCount = rows.length ? rows[0].count : 1;
+  document.getElementById(headerId).textContent = rows.length + ' entries';
+  document.getElementById(bodyId).innerHTML = rows.map(r => `
+    <div class="breakdown-row">
+      <span class="br-label" title="${r.name}">${r.name}</span>
+      <div class="br-bar-wrap">
+        <div class="br-bar-bg">
+          <div class="br-bar-fill" style="width:${(r.count/maxCount*100).toFixed(1)}%"></div>
+        </div>
+      </div>
+      <span class="br-count">${r.count}</span>
+      <span class="br-pct">${(r.count/total*100).toFixed(1)}%</span>
+    </div>`).join('');
+}
+
+function renderTolGrid(tb) {
+  if (!tb) return;
+  const grid = document.getElementById('tol-grid');
+  grid.innerHTML = '';
+  for (const [tf, vals] of Object.entries(tb)) {
+    const name = tf.replace(/_/g,' ');
+    grid.innerHTML += `
+      <div class="tol-card">
+        <div class="tol-name">${name}</div>
+        <div class="tol-row"><div class="tol-dot" style="background:var(--rose)"></div><span class="tol-lbl">Sensitive</span><span class="tol-n">${vals.sensitive}</span></div>
+        <div class="tol-row"><div class="tol-dot" style="background:var(--amber)"></div><span class="tol-lbl">Moderate</span><span class="tol-n">${vals.moderate}</span></div>
+        <div class="tol-row"><div class="tol-dot" style="background:var(--green)"></div><span class="tol-lbl">Tolerant</span><span class="tol-n">${vals.tolerant}</span></div>
+        <div style="border-top:1px solid var(--border);margin-top:6px;padding-top:6px;font-size:10px;color:var(--muted)">${vals.present} records with data</div>
+      </div>`;
+  }
+}
+
+// ── Render records list ────────────────────────────────────────────────────
+function renderRecords(data) {
+  document.getElementById('rec-count').textContent = data.total.toLocaleString() + ' records';
+  const totalPages = Math.ceil(data.total / data.limit);
+  document.getElementById('page-info').textContent = `Page ${page} / ${totalPages}`;
+  document.getElementById('btn-prev').disabled = page <= 1;
+  document.getElementById('btn-next').disabled = page >= totalPages;
+
+  document.getElementById('rec-list').innerHTML = data.data.map(r => {
+    const ag     = r.agronomic_attributes || {};
+    const states = (r.states_normalized || r.states || []);
+    const statesText = states.length
+      ? states.slice(0,2).join(', ') + (states.length > 2 ? ` <span style="color:var(--muted)">+${states.length-2}</span>` : '')
+      : '<span style="color:var(--muted)">—</span>';
+    const distTag = r.applicant_district
+      ? `<span class="tag tag-yes">${r.applicant_district}</span>`
+      : '<span class="tag tag-no">—</span>';
+    const safe = JSON.stringify(r).replace(/"/g, '&quot;');
+    return `<div class="rec-card" data-rec="${safe}">
+      <div>
+        <div class="rec-name">${r.denomination || '—'}</div>
+        <div class="rec-crop">${r.applicant ? r.applicant.slice(0,40) + (r.applicant.length > 40 ? '…' : '') : ''}</div>
+      </div>
+      <div class="rec-cell">${r.crop_name || '—'}</div>
+      <div class="rec-cell">${r.category || '—'}</div>
+      <div class="rec-cell">${distTag}</div>
+      <div class="rec-cell" style="font-size:10px">${statesText}</div>
+      <div class="rec-cell">${r.maturity || '<span style="color:var(--muted)">—</span>'}</div>
+      <div class="rec-cell" style="font-size:10px;color:var(--muted)">${(r.source_pdf||'').replace('.pdf','')}</div>
+    </div>`;
+  }).join('');
+}
+
+function changePage(dir) {
+  page += dir;
+  load();
+  document.getElementById('records-section').scrollIntoView({behavior:'smooth'});
+}
+
+function resetAll() {
+  filterState.checks = {
+    suitStates:false, suitDistricts:false,
+    agronomic:false, yield:false, tolerance:false,
+    maturity:false, irrigation:false, dtf:false, dtm:false,
+  };
+  filterState.applicantType = '';
+  filterState.varietyType.clear();
+  filterState.classification.clear();
+  filterState.crop.clear();
+  filterState.category.clear();
+  filterState.durationClass.clear();
+
+  document.querySelectorAll('#sidebar input[type=checkbox]').forEach(el => el.checked = false);
+  document.querySelectorAll('#sidebar .pill.active').forEach(el => el.classList.remove('active'));
+  page = 1; load();
+}
+
+boot();
+
+// ── Tooltip ────────────────────────────────────────────────────────────────
+const tooltip = document.getElementById('global-tooltip');
+
+document.getElementById('rec-list').addEventListener('mousemove', e => {
+  const card = e.target.closest('.rec-card');
+  if (!card) { tooltip.style.display = 'none'; return; }
+  const rec = JSON.parse(card.dataset.rec || '{}');
+  tooltip.innerHTML = buildTooltip(rec);
+  tooltip.style.display = 'block';
+  // position: keep inside viewport
+  const tw = 390, th = tooltip.offsetHeight;
+  let x = e.clientX + 18, y = e.clientY - 10;
+  if (x + tw > window.innerWidth)  x = e.clientX - tw - 8;
+  if (y + th > window.innerHeight) y = window.innerHeight - th - 8;
+  tooltip.style.left = x + 'px';
+  tooltip.style.top  = y + 'px';
+});
+
+document.getElementById('rec-list').addEventListener('mouseleave', () => {
+  tooltip.style.display = 'none';
+});
+
+function buildTooltip(r) {
+  const ag  = r.agronomic_attributes || {};
+  const v   = (x) => (x == null || x === '') ? '<span style="color:var(--muted)">—</span>' : x;
+  const arr = (x) => Array.isArray(x) && x.length ? x.join(', ') : '<span style="color:var(--muted)">—</span>';
+  const tag = (x) => x ? `<span class="tag tag-yes">${x}</span>` : '<span class="tag tag-no">—</span>';
+
+  const yld = ag.yield_potential
+    ? `${ag.yield_potential.min ?? ''}–${ag.yield_potential.max ?? ''} ${ag.yield_potential.unit ?? ''}`.trim()
+    : null;
+
+  const tolTag = (val) =>
+    val === 'tolerant'  ? `<span class="tag tag-yes">Tolerant</span>` :
+    val === 'moderate'  ? `<span class="tag tag-part">Moderate</span>` :
+    val === 'sensitive' ? `<span class="tag tag-no">Sensitive</span>` : null;
+
+  const row = (k, val) => `<span class="tt-key">${k}</span><span class="tt-val">${val}</span>`;
+
+  let html = `<div class="tt-title">${r.denomination || '—'}</div><div class="tt-grid">`;
+
+  // Identity
+  html += `<span class="tt-section">Identity</span>`;
+  html += row('Reg No',        v(r.reg_no));
+  html += row('Crop',          v(r.crop_name));
+  html += row('Scientific',    v(r.scientific_name));
+  html += row('Category',      v(r.category));
+  html += row('Variety Type',  v(r.variety_type));
+  html += row('Classification',v(r.classification));
+  html += row('Season',        arr(r.season));
+  html += row('Maturity',      v(r.maturity));
+  html += row('Irrigation',    v(r.irrigation));
+  html += row('Soil Fertility',v(r.soil_fertility));
+
+  // Dates
+  html += `<span class="tt-section">Dates</span>`;
+  html += row('Filing Date',      v(r.filing_date));
+  html += row('Acceptance Date',  v(r.acceptance_date));
+  html += row('Commercialization',v(r.commercialization_date));
+
+  // Suitability
+  html += `<span class="tt-section">Suitability</span>`;
+  html += row('States',     arr(r.states_normalized || r.states));
+  html += row('Districts',  arr(r.districts));
+
+  // Applicant
+  html += `<span class="tt-section">Applicant</span>`;
+  html += row('Name',     v(r.applicant));
+  html += row('Address',  v(r.applicant_address));
+  html += row('State',    v(r.applicant_state));
+  html += row('District', tag(r.applicant_district));
+  html += row('Type',     r.applicant_is_human ? '<span class="tag tag-yes">Individual</span>' : '<span class="tag tag-no">Institutional</span>');
+
+  // Agronomics
+  html += `<span class="tt-section">Agronomic Attributes</span>`;
+  html += row('Yield Potential', yld ? v(yld) : '<span style="color:var(--muted)">—</span>');
+  html += row('Days to Maturity',v(ag.days_to_maturity));
+  html += row('Plant Height',    v(ag.plant_height));
+  html += row('Heat Tolerance',  tolTag(ag.tolerance_heat)  || '<span style="color:var(--muted)">—</span>');
+  html += row('Frost Tolerance', tolTag(ag.tolerance_frost) || '<span style="color:var(--muted)">—</span>');
+  html += row('Drought Tol.',    tolTag(ag.tolerance_drought) || '<span style="color:var(--muted)">—</span>');
+  html += row('Salinity Tol.',   tolTag(ag.tolerance_salinity) || '<span style="color:var(--muted)">—</span>');
+  html += row('Water Stagnation',tolTag(ag.tolerance_water_stagnation) || '<span style="color:var(--muted)">—</span>');
+  html += row('Temp Tol.',       tolTag(ag.tolerance_temperature) || '<span style="color:var(--muted)">—</span>');
+  if (ag.special_features) html += row('Special Features', v(ag.special_features));
+  if (ag.disease_resistance) html += row('Disease Resist.', arr(ag.disease_resistance));
+
+  // Source
+  html += `<span class="tt-section">Source</span>`;
+  html += row('Gazette Issue', v((r.source_pdf || '').replace('.pdf','')));
+
+  html += '</div>';
+  return html;
+}
+</script>
+
+</body>
+</html>

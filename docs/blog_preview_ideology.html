@@ -1,0 +1,290 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Blog copy-paste source (ideology-first) — Whose Seed, Whose Data?</title>
+<style>
+  :root{
+    --text:#2b2b2b; --muted:#6b6b6b; --accent:#c9762c; --line:#e4e4e4;
+    --code-bg:#f5f5f2; --quote-bg:#faf7f0;
+  }
+  body{
+    font-family: Georgia, 'Times New Roman', serif;
+    color: var(--text);
+    max-width: 780px;
+    margin: 0 auto;
+    padding: 40px 24px 120px;
+    line-height: 1.75;
+    font-size: 18px;
+  }
+  h1{ font-family: Arial, Helvetica, sans-serif; font-size: 34px; line-height:1.25; margin-bottom: 6px; }
+  .byline{ font-family: Arial, sans-serif; color: var(--accent); font-size:14px; margin-bottom: 28px; }
+  h3{ font-family: Arial, Helvetica, sans-serif; font-size: 24px; margin-top: 48px; border-top: 1px solid var(--line); padding-top: 28px; }
+  p{ margin: 16px 0; }
+  em{ color: #444; }
+  strong{ color: #111; }
+  blockquote{
+    background: var(--quote-bg);
+    border-left: 4px solid var(--accent);
+    margin: 28px 0;
+    padding: 14px 22px;
+    font-style: italic;
+    color: #444;
+  }
+  figure{ margin: 28px 0; }
+  figcaption{ font-family: Arial, sans-serif; font-size: 13px; color: var(--muted); font-style: italic; margin-top: 6px; }
+  img{ max-width: 100%; display:block; border: 1px solid var(--line); }
+  .placeholder{
+    border: 2px dashed #bbb; background: #fafafa; color: #888; font-family: Arial, sans-serif;
+    font-size: 14px; padding: 40px 16px; text-align: center;
+  }
+  .placeholder b{ color:#555; display:block; margin-bottom:4px; }
+  ul, ol{ margin: 16px 0; padding-left: 28px; }
+  li{ margin: 6px 0; }
+  .section-tag{
+    display:inline-block; font-family: Arial, sans-serif; font-size:11px; text-transform:uppercase;
+    letter-spacing:.05em; color:#fff; background:#8a8a8a; padding:2px 8px; border-radius:3px; margin-bottom:6px;
+  }
+  .instructions{
+    font-family: Arial, sans-serif; background:#eef4ff; border:1px solid #cfe0fb; padding:18px 22px; margin-bottom:40px; font-size:14px; color:#1f3a5f;
+  }
+  .instructions h2{ margin-top:0; font-size:16px; }
+  .note{
+    font-family: Arial, sans-serif; font-size: 13px; color:#a15c00; background:#fff6ea; border:1px solid #f0d9ad;
+    padding:10px 14px; margin: 10px 0 28px;
+  }
+  .css-box{
+    background:#1e1e2e; border-radius: 6px; margin: 6px 0 22px; overflow:hidden;
+  }
+  .css-box .css-label{
+    font-family: Arial, sans-serif; font-size: 11px; color:#9db4ff; background:#151521;
+    padding: 5px 12px; letter-spacing:.03em; text-transform:uppercase;
+  }
+  .css-box pre{
+    margin:0; padding: 12px 14px; color:#d7dae0; font-family: Consolas, Monaco, monospace;
+    font-size: 13px; line-height:1.5; overflow-x:auto; white-space:pre;
+  }
+</style>
+</head>
+<body>
+
+<div class="instructions">
+<h2>How to use this page</h2>
+<p>This is the <strong>ideology-first version</strong> of the post. Each content block below is labeled with its Elementor widget, followed by a dark <strong>Custom CSS box</strong>. Copy the text into the widget, then open that widget's <strong>Advanced → Custom CSS</strong> panel (Elementor Pro required) and paste the matching CSS box — the keyword <code>selector</code> is Elementor's own placeholder that it automatically swaps for that exact widget's unique class, so paste it exactly as written. This reproduces the fonts, colors, spacing and blockquote/table styling from this preview inside your real Elementor page.</p>
+</div>
+
+<hr>
+
+<span class="section-tag">Heading widget (H1 / Title)</span>
+<h1>Whose Seed, Whose Data? Opening Up India's Locked Away Climate-Farming Knowledge</h1>
+<div class="css-box"><div class="css-label">Custom CSS — paste into the Title widget</div><pre>selector {
+  font-family: Arial, Helvetica, sans-serif;
+  font-size: 34px;
+  line-height: 1.25;
+  color: #2b2b2b;
+  margin-bottom: 6px;
+}</pre></div>
+
+<span class="section-tag">Text Editor — byline</span>
+<div class="byline">By Shreshth &amp; Khushi · IIT Delhi Summer Project</div>
+<div class="css-box"><div class="css-label">Custom CSS — paste into the byline Text Editor widget</div><pre>selector {
+  font-family: Arial, Helvetica, sans-serif;
+  color: #c9762c;
+  font-size: 14px;
+  margin-bottom: 28px;
+}</pre></div>
+
+<span class="section-tag">Image widget — Hero</span>
+<figure>
+  <img src="../pipeline_diagram.png" alt="Pipeline diagram">
+  <figcaption>Turning a locked government archive into knowledge every farmer can reach.</figcaption>
+</figure>
+<div class="css-box"><div class="css-label">Custom CSS — paste into the hero Image widget</div><pre>selector img {
+  border: 1px solid #e4e4e4;
+  max-width: 100%;
+}
+selector .elementor-caption,
+selector figcaption {
+  font-family: Arial, Helvetica, sans-serif;
+  font-size: 13px;
+  color: #6b6b6b;
+  font-style: italic;
+  margin-top: 6px;
+}</pre></div>
+
+<span class="section-tag">Blockquote widget</span>
+<blockquote>A seed variety proven to thrive three villages away rarely reaches the farmer who needs it most — not because it wouldn't grow there, but because no one ever told her it would.</blockquote>
+<div class="css-box"><div class="css-label">Custom CSS — paste into every Blockquote widget</div><pre>selector {
+  background: #faf7f0;
+  border-left: 4px solid #c9762c;
+  margin: 28px 0;
+  padding: 14px 22px;
+}
+selector p,
+selector .elementor-blockquote__content {
+  font-family: Georgia, 'Times New Roman', serif;
+  font-style: italic;
+  color: #444;
+  font-size: 18px;
+  line-height: 1.75;
+  margin: 0;
+}</pre></div>
+
+<span class="section-tag">Text Editor</span>
+<p>Picture a farmer in a drought-prone district, planting the same variety her family has sown for two generations, because it is the one she knows and the one the local shop sells. Somewhere in a government archive, on the other side of the country, a variety exists that was bred and proven for exactly her soil, her rainfall, her heat. It has a name, a registration number, a full record of how it performs under stress. She will likely never hear of it. Not because the knowledge doesn't exist — but because it was published as a government gazette, a dense legal-technical PDF, never meant to be read by the people it was written for.</p>
+
+<p>This is the quiet injustice at the heart of India's seed system: <strong>knowledge that could change a harvest sits locked in a format only a lawyer or a bureaucrat could love.</strong> Every month, the Protection of Plant Varieties and Farmers' Rights Authority publishes exactly this kind of record — which crop varieties exist, what conditions they were built for, how they resist heat and drought and salt. It is public information. It is also, in practice, almost entirely inaccessible.</p>
+<div class="css-box"><div class="css-label">Custom CSS — paste into every body-text Text Editor widget</div><pre>selector p {
+  font-family: Georgia, 'Times New Roman', serif;
+  font-size: 18px;
+  line-height: 1.75;
+  color: #2b2b2b;
+  margin: 16px 0;
+}
+selector strong { color: #111; }
+selector em { color: #444; }</pre></div>
+
+<!-- ============================================================ -->
+<span class="section-tag">Heading widget (H3)</span>
+<h3>Information should not require a law degree</h3>
+<div class="css-box"><div class="css-label">Custom CSS — paste into every H3 Heading widget</div><pre>selector {
+  font-family: Arial, Helvetica, sans-serif;
+  font-size: 24px;
+  color: #2b2b2b;
+  margin-top: 48px;
+  border-top: 1px solid #e4e4e4;
+  padding-top: 28px;
+}</pre></div>
+
+<span class="section-tag">Text Editor</span>
+<p>We started this project on a simple belief: <strong>data that could help a farmer survive a bad monsoon should not be trapped behind bureaucratic language and page layout.</strong> A seed variety's suitability to heat, drought or salinity is not a trade secret — it is public record, paid for and published by a public authority. But "public" only means something if it is actually reachable. Right now, that record lives across hundreds of dense, multi-column PDFs, written for compliance, not for use.</p>
+
+<p>So we set out to do something unglamorous but overdue: read every one of those records, carefully and completely, and turn them into something a person could actually search, filter, and understand — for free, with no login, no paywall, no gatekeeping.</p>
+<p><em>(same body-text CSS as above)</em></p>
+
+<span class="section-tag">Text Editor</span>
+<p>We've been working steadily through that archive, turning it into something searchable — by crop, by region, by how a variety handles heat, drought or salt — in a free public map and table that anyone can open in a browser, with more added as new records are published.</p>
+<p><em>(same body-text CSS as above)</em></p>
+
+<span class="section-tag">Text Editor</span>
+<p><strong>🔗 See it for yourself: <a href="https://agri-doc-webapp.onrender.com">https://agri-doc-webapp.onrender.com</a></strong></p>
+<div class="css-box"><div class="css-label">Custom CSS — paste into this link Text Editor widget</div><pre>selector p {
+  font-family: Georgia, 'Times New Roman', serif;
+  font-size: 18px;
+}
+selector a {
+  color: #c9762c;
+  text-decoration: underline;
+}
+selector a:hover { color: #a85f1e; }</pre></div>
+
+<span class="section-tag">Image widget — screenshot needed</span>
+<figure>
+  <div class="placeholder"><b>SCREENSHOT NEEDED</b>Live browse app — MAP view with clustered pins over India</div>
+</figure>
+<p><em>(same hero-image CSS as above, once you've swapped in the real screenshot)</em></p>
+
+<!-- ============================================================ -->
+<span class="section-tag">Heading widget (H3)</span>
+<h3>Climate doesn't read district boundaries</h3>
+<p><em>(same H3 CSS as above)</em></p>
+
+<span class="section-tag">Text Editor</span>
+<p>But making the archive readable was only half the problem. A variety's official record lists the districts where it was <em>formally registered</em> — usually wherever the breeder happened to run field trials. That is an accident of paperwork, not a boundary of where the plant can actually grow. Two neighbouring districts can share nearly identical rainfall, heat and soil — and yet, on paper, a variety proven in one is treated as unknown in the other.</p>
+
+<p>Nature does not consult a gazette before deciding where a plant will thrive. So we asked a different, more honest question: instead of "where was this variety registered?", what if we asked <strong>"where does this variety's real climate profile actually match?"</strong> — using the district's real rainfall, temperature and soil data, not the paperwork trail.</p>
+<p><em>(same body-text CSS as above)</em></p>
+
+<span class="section-tag">Blockquote widget</span>
+<blockquote>Given a district's real climate, which registered varieties would genuinely suit it — including the ones bureaucracy never formally connected to that place?</blockquote>
+<p><em>(same Blockquote CSS as above)</em></p>
+
+<span class="section-tag">Text Editor</span>
+<p>To answer that, we built a second layer beneath the archive: a climate profile for every district in India, computed from satellite and reanalysis weather data, broken down by each crop's actual growth stages — because the week a rice plant is flowering matters far more to its survival than an average taken across the whole season. Matching a variety to a place, stage by stage, rather than season by season, is closer to how a farmer actually experiences risk: not "was this a dry year," but "was it dry the week my crop needed water most."</p>
+<p><em>(same body-text CSS as above)</em></p>
+
+<span class="section-tag">Image widget — screenshot needed</span>
+<figure>
+  <div class="placeholder"><b>SCREENSHOT NEEDED</b>presentation.html — "ERA5 Climate Data Pipeline" slide, used lightly here as a supporting visual, not the focus</div>
+</figure>
+<p><em>(same hero-image CSS as above)</em></p>
+
+<!-- ============================================================ -->
+<span class="section-tag">Heading widget (H3)</span>
+<h3>Built to be given away, not sold</h3>
+<p><em>(same H3 CSS as above)</em></p>
+
+<span class="section-tag">Text Editor</span>
+<p>Every choice in this project was made with one constraint in mind: <strong>none of it should end up behind a login, a subscription, or a paywall.</strong> The gazette data is public. The climate data is public. What we built on top of it — a searchable map, a filterable table, a growing archive of registered varieties — is free to use, and we intend to keep it that way.</p>
+
+<p>This matters because the alternative already exists: seed companies with catalogs, marketing, and sales reps who reach some farmers and not others. Public data was supposed to be the counterweight to that — information that doesn't depend on who your dealer is or which company's flyer reached your village. We wanted to make sure that promise was actually kept, not just legally true but practically usable.</p>
+<p><em>(same body-text CSS as above)</em></p>
+
+<span class="section-tag">Image widget — screenshot needed</span>
+<figure>
+  <div class="placeholder"><b>SCREENSHOT NEEDED</b>Live browse app — TABLE view with the detail panel open</div>
+</figure>
+<p><em>(same hero-image CSS as above)</em></p>
+
+<!-- ============================================================ -->
+<span class="section-tag">Heading widget (H3)</span>
+<h3>Where this is going, and who we need</h3>
+<p><em>(same H3 CSS as above)</em></p>
+
+<span class="section-tag">Text Editor</span>
+<p>The archive is live and growing every month. The climate matching exists today for rice, as a pilot, with the same approach ready to extend to every other crop in the registry. What's left is turning "these varieties match your district's climate" into a tool a farmer, an extension worker, or a cooperative can actually use in the field — and that is not a problem we can, or should, solve alone.</p>
+<p><em>(same body-text CSS as above)</em></p>
+
+<span class="section-tag">List widget</span>
+<ul>
+  <li><strong>Agronomists</strong> — to check our matching logic against what actually happens on the ground, not just in the data</li>
+  <li><strong>Climate scientists</strong> — to sharpen how we read district-level risk through a crop's real growth stages</li>
+  <li><strong>Farmers and extension workers</strong> — to tell us whether any of this is actually useful, and how it needs to change to be</li>
+  <li><strong>Developers</strong> — to help us build past the archive into a real recommendation tool</li>
+</ul>
+<div class="css-box"><div class="css-label">Custom CSS — paste into the List widget</div><pre>selector li {
+  font-family: Georgia, 'Times New Roman', serif;
+  font-size: 18px;
+  line-height: 1.75;
+  color: #2b2b2b;
+  margin: 6px 0;
+}
+selector li strong { color: #111; }</pre></div>
+
+<span class="section-tag">Text Editor</span>
+<p>None of this replaces what farmers already know — generations of observation about their own land are still the deepest source of agricultural wisdom that exists. What we're trying to build is a bridge: a way for the public record, paid for by the public and meant for the public, to actually reach the people it was written for.</p>
+<p><em>(same body-text CSS as above)</em></p>
+
+<span class="section-tag">Button widget</span>
+<p><strong>Explore the archive: <a href="https://agri-doc-webapp.onrender.com">https://agri-doc-webapp.onrender.com</a></strong></p>
+<div class="css-box"><div class="css-label">Custom CSS — paste into the Button widget (set button text to "Explore the archive" and link to the URL)</div><pre>selector .elementor-button {
+  background-color: #c9762c;
+  color: #ffffff;
+  font-family: Arial, Helvetica, sans-serif;
+  font-size: 16px;
+  padding: 12px 28px;
+  border-radius: 4px;
+}
+selector .elementor-button:hover {
+  background-color: #a85f1e;
+}</pre></div>
+
+<span class="section-tag">Text Editor — small italic footer note</span>
+<p><em>This project works entirely from publicly-available PPVFRA gazette data and reproduces no copyrighted content. The archive grows every month as new gazettes are published.</em></p>
+<div class="css-box"><div class="css-label">Custom CSS — paste into the footer-note Text Editor widget</div><pre>selector p {
+  font-family: Georgia, 'Times New Roman', serif;
+  font-style: italic;
+  font-size: 14px;
+  color: #6b6b6b;
+}</pre></div>
+
+<hr>
+<div class="note">
+<strong>Screenshots still needed:</strong><br>
+☐ Live app — MAP view with clustered pins over India<br>
+☐ Live app — TABLE view with detail panel open<br>
+☐ (optional, lighter touch than before) one GEE pipeline slide from presentation.html
+</div>
+
+</body>
+</html>

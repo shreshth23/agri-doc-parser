@@ -1,0 +1,358 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "ppvfra-variety",
+  "title": "PPVFRA Plant Variety Passport Record",
+  "description": "Extracted structured data from a PPVFRA plant variety journal passport record.",
+  "type": "object",
+  "required": [
+    "denomination", "crop_name", "category", "variety_type", "classification",
+    "season", "source_pdf",
+    "dus_grouping", "dus_candidate", "dus_reference",
+    "agronomic_attributes"
+  ],
+  "additionalProperties": false,
+
+  "properties": {
+
+    "denomination": {
+      "description": "Official variety name as registered with PPVFRA.",
+      "type": ["string", "null"]
+    },
+
+    "reg_no": {
+      "description": "PPVFRA registration number, ideally REG/YYYY/NNNN. Null when not yet assigned.",
+      "type": ["string", "null"]
+    },
+
+    "crop_name": {
+      "description": "Common crop name in Title Case.",
+      "type": ["string", "null"]
+    },
+
+    "scientific_name": {
+      "description": "Full binomial / trinomial scientific name.",
+      "type": ["string", "null"]
+    },
+
+    "category": {
+      "description": "Crop category derived from crop_name.",
+      "type": ["string", "null"],
+      "enum": [
+        "Cereal", "Oilseed", "Pulse", "Vegetable", "Fruit",
+        "Flower", "Spice", "Fiber", "Timber", "Cash Crop", "Other",
+        null
+      ]
+    },
+
+    "variety_type": {
+      "description": "Type of variety as declared in the passport.",
+      "type": ["string", "null"],
+      "enum": ["New", "Farmer", "Extant (VCK)", null]
+    },
+
+    "classification": {
+      "description": "Variety classification as declared in the passport.",
+      "type": ["string", "null"],
+      "enum": [
+        "Typical", "Hybrid", "Parental Line", "Composite",
+        "Transgenic", "Other", null
+      ]
+    },
+
+    "season": {
+      "description": "Sowing season(s) for which the variety is recommended.",
+      "type": "array",
+      "items": {
+        "type": "string",
+        "enum": ["Kharif", "Rabi", "Zaid", "Summer", "Perennial"]
+      },
+      "uniqueItems": true
+    },
+
+    "maturity": {
+      "description": "Relative maturity group based on crop duration.",
+      "type": ["string", "null"],
+      "enum": ["Early", "Medium", "Late", null]
+    },
+
+    "irrigation": {
+      "description": "Production system for which the variety is recommended.",
+      "type": ["string", "null"],
+      "enum": ["Irrigated", "Rainfed", "Both", "Fertigation", null]
+    },
+
+    "soil_fertility": {
+      "description": "Soil fertility requirement.",
+      "type": ["string", "null"],
+      "enum": ["Low", "Medium", "High", "Low to High", "Medium to High", null]
+    },
+
+    "states": {
+      "description": "Indian states in the recommended suitability area.",
+      "type": "array",
+      "items": { "type": "string" }
+    },
+
+    "districts": {
+      "description": "Specific districts within the suitability area.",
+      "type": "array",
+      "items": { "type": "string" }
+    },
+
+    "filing_date": {
+      "description": "Date the application was received (DD/MM/YYYY).",
+      "type": ["string", "null"],
+      "pattern": "^\\d{2}/\\d{2}/\\d{4}$"
+    },
+
+    "acceptance_date": {
+      "description": "Date the application was accepted (DD/MM/YYYY).",
+      "type": ["string", "null"],
+      "pattern": "^\\d{2}/\\d{2}/\\d{4}$"
+    },
+
+    "commercialization_date": {
+      "description": "Date the variety was first commercialized (DD/MM/YYYY).",
+      "type": ["string", "null"],
+      "pattern": "^\\d{2}/\\d{2}/\\d{4}$"
+    },
+
+    "ref_varieties": {
+      "description": "Names of reference varieties used in DUS testing.",
+      "type": "array",
+      "items": { "type": "string" }
+    },
+
+    "applicant": {
+      "description": "Name of the applicant (person or organization).",
+      "type": ["string", "null"]
+    },
+
+    "applicant_is_human": {
+      "description": "True if the applicant is a natural person, false if an organization.",
+      "type": ["boolean", "null"]
+    },
+
+    "applicant_address": {
+      "description": "Full postal address of the applicant.",
+      "type": ["string", "null"]
+    },
+
+    "applicant_state": {
+      "description": "Indian state from the applicant's address.",
+      "type": ["string", "null"]
+    },
+
+    "applicant_district": {
+      "description": "City or district from the applicant's address.",
+      "type": ["string", "null"]
+    },
+
+    "source_pdf": {
+      "description": "Source PDF filename this record was extracted from.",
+      "type": "string"
+    },
+
+    "dus_grouping": {
+      "description": "Section A — grouping characteristics from the DUS table. Keys are snake_case trait names (parentheticals stripped); values are copied exactly from the document.",
+      "type": "object",
+      "additionalProperties": {
+        "type": ["string", "null"]
+      }
+    },
+
+    "dus_candidate": {
+      "description": "Section B — distinguishing characteristics of the candidate variety. Same key convention as dus_grouping.",
+      "type": "object",
+      "additionalProperties": {
+        "type": ["string", "null"]
+      }
+    },
+
+    "dus_reference": {
+      "description": "Section C — distinguishing characteristics of each reference variety.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["name", "characteristics"],
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "description": "Reference variety name, copied exactly from the document.",
+            "type": "string"
+          },
+          "characteristics": {
+            "description": "Trait key → value pairs, same convention as dus_candidate.",
+            "type": "object",
+            "additionalProperties": {
+              "type": ["string", "null"]
+            }
+          }
+        }
+      }
+    },
+
+    "agronomic_attributes": {
+      "description": "Section E — agronomic and commercial attributes extracted from the passport.",
+      "type": "object",
+      "additionalProperties": false,
+
+      "properties": {
+
+        "days_to_flowering": {
+          "description": "Days from sowing/transplanting to 50% flowering.",
+          "type": "integer", "minimum": 1
+        },
+        "days_to_maturity": {
+          "description": "Total crop duration in days.",
+          "type": "integer", "minimum": 1
+        },
+        "days_to_fruiting": {
+          "description": "Days from flowering/fruit-set to harvest (fruit/tree crops).",
+          "type": "integer", "minimum": 1
+        },
+
+        "yield_potential": { "$ref": "#/$defs/yield_range" },
+        "yield_lint":      { "$ref": "#/$defs/yield_range" },
+        "yield_kapas":     { "$ref": "#/$defs/yield_range" },
+        "yield_secondary": { "$ref": "#/$defs/yield_range" },
+
+        "fertilizer_n_kg_ha": { "type": "number", "minimum": 0 },
+        "fertilizer_p_kg_ha": { "type": "number", "minimum": 0 },
+        "fertilizer_k_kg_ha": { "type": "number", "minimum": 0 },
+        "fertilizer_condition": {
+          "type": ["string", "null"],
+          "enum": ["irrigated", "rainfed", "both", null]
+        },
+        "fertilizer_irrigated": { "$ref": "#/$defs/npk_split" },
+        "fertilizer_rainfed":   { "$ref": "#/$defs/npk_split" },
+
+        "seed_rate": {
+          "type": "object",
+          "required": ["min", "max", "unit"],
+          "additionalProperties": false,
+          "properties": {
+            "min":  { "type": "number", "minimum": 0 },
+            "max":  { "type": "number", "minimum": 0 },
+            "unit": { "type": "string" }
+          }
+        },
+
+        "spacing_row_cm":   { "type": "number", "minimum": 0 },
+        "spacing_plant_cm": { "type": "number", "minimum": 0 },
+
+        "seed_weight_g":       { "type": "number", "minimum": 0 },
+        "oil_content_pct":     { "type": "number", "minimum": 0, "maximum": 100 },
+        "protein_content_pct": { "type": "number", "minimum": 0, "maximum": 100 },
+
+        "fiber_length_mm":          { "type": "number", "minimum": 0 },
+        "fiber_fineness_micronaire": { "type": "number", "minimum": 0 },
+        "fiber_uniformity_pct":      { "type": "number", "minimum": 0, "maximum": 100 },
+        "fiber_colour": {
+          "type": "string",
+          "enum": ["white", "cream", "brown"]
+        },
+
+        "tolerance_temperature":      { "$ref": "#/$defs/tolerance_level" },
+        "tolerance_frost":            { "$ref": "#/$defs/tolerance_level" },
+        "tolerance_heat":             { "$ref": "#/$defs/tolerance_level" },
+        "tolerance_water_stagnation": { "$ref": "#/$defs/tolerance_level" },
+        "tolerance_drought":          { "$ref": "#/$defs/tolerance_level" },
+        "tolerance_salinity":         { "$ref": "#/$defs/tolerance_level" },
+
+        "pest_disease_resistance": {
+          "type": "object",
+          "required": ["resistant", "moderately_resistant", "tolerant", "moderately_susceptible", "susceptible", "overall"],
+          "additionalProperties": false,
+          "properties": {
+            "resistant":              { "$ref": "#/$defs/pathogen_list" },
+            "moderately_resistant":   { "$ref": "#/$defs/pathogen_list" },
+            "tolerant":               { "$ref": "#/$defs/pathogen_list" },
+            "moderately_susceptible": { "$ref": "#/$defs/pathogen_list" },
+            "susceptible":            { "$ref": "#/$defs/pathogen_list" },
+            "overall": {
+              "type": ["string", "null"],
+              "enum": ["high", "moderate", "low", null]
+            }
+          }
+        },
+
+        "growth_habit": {
+          "type": "string",
+          "enum": ["determinate", "indeterminate", "semi-determinate"]
+        },
+        "plant_form": {
+          "type": "string",
+          "enum": ["erect", "spreading", "semi-erect", "semi-spreading"]
+        },
+
+        "shelf_life_days":          { "type": "integer", "minimum": 0 },
+        "transport_potential_days": { "type": "integer", "minimum": 0 },
+        "fruit_firmness": {
+          "type": "string",
+          "enum": ["soft", "medium", "firm", "very_firm"]
+        },
+        "fruit_sweetness_brix": { "type": "number", "minimum": 0 },
+        "fruit_weight_g":       { "type": "number", "minimum": 0 },
+
+        "sucrose_pct":          { "type": "number", "minimum": 0, "maximum": 100 },
+        "pol_content_pct":      { "type": "number", "minimum": 0, "maximum": 100 },
+        "ccs_t_ha":             { "type": "number", "minimum": 0 },
+        "fat_content_pct":      { "type": "number", "minimum": 0, "maximum": 100 },
+        "nib_recovery_pct":     { "type": "number", "minimum": 0, "maximum": 100 },
+        "dry_bean_weight_g":    { "type": "number", "minimum": 0 },
+        "dry_endosperm_weight_g": { "type": "number", "minimum": 0 },
+        "kernel_pct":           { "type": "number", "minimum": 0, "maximum": 100 },
+        "shell_integrity": {
+          "type": "string",
+          "enum": ["weak", "intermediate", "strong"]
+        },
+
+        "ipm_schedule": {
+          "description": "IPM / plant protection schedule details.",
+          "type": "string"
+        },
+        "notes": {
+          "description": "Any other relevant information or unique selling proposition.",
+          "type": "string"
+        }
+      }
+    }
+  },
+
+  "$defs": {
+
+    "tolerance_level": {
+      "type": "string",
+      "enum": ["tolerant", "moderate", "sensitive"]
+    },
+
+    "yield_range": {
+      "type": "object",
+      "required": ["min", "max", "unit"],
+      "additionalProperties": false,
+      "properties": {
+        "min":  { "type": "number", "minimum": 0 },
+        "max":  { "type": "number", "minimum": 0 },
+        "unit": { "type": "string" }
+      }
+    },
+
+    "npk_split": {
+      "type": "object",
+      "required": ["n", "p", "k"],
+      "additionalProperties": false,
+      "properties": {
+        "n": { "type": "number", "minimum": 0 },
+        "p": { "type": "number", "minimum": 0 },
+        "k": { "type": "number", "minimum": 0 }
+      }
+    },
+
+    "pathogen_list": {
+      "type": "array",
+      "items": { "type": "string" },
+      "uniqueItems": true
+    }
+  }
+}

@@ -1,0 +1,262 @@
+"""
+Automated pipeline runner.
+
+Watches the `todo/` folder for PDFs, runs the full extraction pipeline on any
+that haven't been processed yet, pushes results to MongoDB, and moves each PDF
+to `data/` on success.
+
+Steps per PDF:
+  1. Extract markdown via docling  (skipped if output/<stem>/<stem>.md exists)
+  2. Chunk + LLM-extract JSON      (skipped if json/<stem>.json exists)
+  3. Push all JSON to MongoDB + normalize state names  (deduplication built-in)
+  4. Move PDF: todo/ → data/
+
+Skipped steps:
+  - add_applicant_village_points (geotagging)
+  - sync_to_atlas
+
+Usage:
+    python run.py
+
+The stem for output dirs / JSON files is the PDF filename without extension.
+Example: "pvjjune2026sign.pdf" → stem "pvjjune2026sign",
+         output/pvjjune2026sign/pvjjune2026sign.md, json/pvjjune2026sign.json
+"""
+
+import gc
+import json
+import os
+import shutil
+import sys
+from pathlib import Path
+
+os.environ.setdefault("CUDA_VISIBLE_DEVICES", "")
+
+# ── Paths ─────────────────────────────────────────────────────────────────────
+ROOT       = Path(__file__).resolve().parent
+TODO_DIR   = ROOT / "todo"
+DATA_DIR   = ROOT / "data"
+OUTPUT_DIR = ROOT / "output"
+JSON_DIR   = ROOT / "json"
+TOOLS_DIR  = ROOT / "tools"
+
+sys.path.insert(0, str(ROOT))
+sys.path.insert(0, str(TOOLS_DIR))
+
+
+def find_pending_pdfs() -> list[tuple[Path, str]]:
+    """Return list of (pdf_path, stem) for PDFs in todo/ that need processing."""
+    TODO_DIR.mkdir(exist_ok=True)
+    pdfs = sorted(TODO_DIR.glob("*.pdf"))
+    if not pdfs:
+        return []
+
+    pending = []
+    for pdf in pdfs:
+        stem    = pdf.stem
+        md_done = (OUTPUT_DIR / stem / f"{stem}.md").exists()
+        js_done = (JSON_DIR / f"{stem}.json").exists()
+        pending.append((pdf, stem, md_done, js_done))
+    return pending
+
+
+def run_extraction(pdf_path: Path, stem: str) -> bool:
+    """Steps 1 + 2: extract markdown, then LLM-extract JSON. Returns True on success."""
+    from scripts.extract import extract, get_converter
+    from scripts.chunk import split_into_varieties
+    from scripts.llm import extract_variety_json, ensure_model, CLEANUP_STATS, reset_cleanup_stats
+
+    print(f"\n{'='*60}")
+    print(f"  Processing: {pdf_path.name}  (stem: {stem})")
+    print(f"{'='*60}")
+    reset_cleanup_stats()
+
+    pdf_out_dir = OUTPUT_DIR / stem
+    pdf_out_dir.mkdir(parents=True, exist_ok=True)
+
+    # ── Step 1: extract markdown ──────────────────────────────────────────────
+    md_file = pdf_out_dir / f"{stem}.md"
+    if md_file.exists():
+        print(f"  [skip] markdown already exists: {md_file}")
+        markdown = md_file.read_text(encoding="utf-8")
+    else:
+        print(f"  [extract] running docling on {pdf_path.name} ...")
+        try:
+            converter = get_converter()
+            markdown  = extract(pdf_path, pdf_out_dir, converter, stem=stem).read_text(encoding="utf-8")
+            del converter
+            gc.collect()
+        except Exception as exc:
+            print(f"  [ERROR] extraction failed: {exc}")
+            return False
+
+        if not markdown.strip():
+            print(f"  [ERROR] extraction produced empty markdown — skipping")
+            return False
+
+    # ── Step 2: LLM extraction → JSON ────────────────────────────────────────
+    json_file = JSON_DIR / f"{stem}.json"
+    if json_file.exists():
+        print(f"  [skip] JSON already exists: {json_file}")
+        return True
+
+    varieties = split_into_varieties(markdown)
+    print(f"  [chunk] {len(varieties)} variety chunks found")
+
+    if not varieties:
+        print(f"  [WARN] no variety chunks found in markdown — saving empty JSON")
+        json_file.write_text("[]", encoding="utf-8")
+        return True
+
+    ensure_model()
+
+    results = []
+    for i, variety in enumerate(varieties):
+        print(f"  [{i+1}/{len(varieties)}] {variety['name']} ...", end=" ", flush=True)
+        try:
+            data = extract_variety_json(variety["text"])
+            data["source_pdf"] = f"{stem}.pdf"
+            results.append(data)
+            print("done")
+        except Exception as exc:
+            print(f"ERROR: {exc}")
+
+    JSON_DIR.mkdir(exist_ok=True)
+    json_file.write_text(json.dumps(results, indent=2, ensure_ascii=False), encoding="utf-8")
+    print(f"  [json] saved {len(results)} records → {json_file}")
+
+    fired = {k: v for k, v in CLEANUP_STATS.items() if v > 0}
+    if fired:
+        print(f"  [cleanup] interventions (of {len(results)} records): {fired}")
+
+    return True
+
+
+def push_to_mongo(stems_done: list[str]):
+    """Step 3: push JSON files for the given stems to MongoDB and normalize states."""
+    from pymongo import MongoClient
+    from pymongo.errors import ConnectionFailure, DuplicateKeyError
+    from normalize_states_mongo       import run_normalize
+    from normalize_variety_type_mongo import run_normalize_variety_type
+    import hashlib
+
+    MONGO_URI  = os.environ.get("MONGO_URI", "mongodb://localhost:27017")
+    DB_NAME    = "agri_db"
+    COLLECTION = "varieties"
+
+    print(f"\n{'='*60}")
+    print(f"  Pushing to MongoDB: {MONGO_URI}")
+    print(f"{'='*60}")
+
+    try:
+        client = MongoClient(MONGO_URI, serverSelectionTimeoutMS=5000)
+        client.admin.command("ping")
+    except ConnectionFailure as exc:
+        print(f"  [ERROR] Cannot connect to MongoDB: {exc}")
+        print(f"  Skipping MongoDB push — JSON files are saved and safe.")
+        return
+
+    col = client[DB_NAME][COLLECTION]
+
+    def make_id(record: dict) -> str:
+        key = "|".join([
+            record.get("denomination") or "",
+            record.get("crop_name")    or "",
+            record.get("filing_date")  or "",
+        ])
+        return hashlib.md5(key.encode()).hexdigest()
+
+    total = inserted = skipped = errors = 0
+
+    for stem in stems_done:
+        jf = JSON_DIR / f"{stem}.json"
+        if not jf.exists():
+            print(f"  [WARN] {jf} not found — skipping")
+            continue
+        records = json.loads(jf.read_text(encoding="utf-8"))
+        print(f"\n  --- {jf.name}  ({len(records)} records) ---")
+        for record in records:
+            total += 1
+            record["_id"] = make_id(record)
+            try:
+                col.insert_one(record)
+                inserted += 1
+                print(f"    [+] {record.get('denomination')} | {record.get('crop_name')}")
+            except DuplicateKeyError:
+                skipped += 1
+            except Exception as exc:
+                errors += 1
+                print(f"    [ERROR] {record.get('denomination')}: {exc}")
+
+    print(f"\n  Total: {total}  Inserted: {inserted}  Skipped (dupes): {skipped}  Errors: {errors}")
+    print(f"  DB total now: {col.count_documents({})}")
+
+    print("\n  --- Normalizing state names ---")
+    stats = run_normalize(col)
+    print(f"  Checked: {stats['total']}  Changed: {stats['changed']}  Unresolved: {stats['unresolved_docs']}")
+
+    print("\n  --- Normalizing variety_type and classification ---")
+    stats2 = run_normalize_variety_type(col)
+    print(f"  Checked: {stats2['total']}  Changed: {stats2['changed']}")
+
+    client.close()
+
+
+def move_pdf(pdf_path: Path):
+    """Move a processed PDF from todo/ to data/."""
+    DATA_DIR.mkdir(exist_ok=True)
+    dest = DATA_DIR / pdf_path.name
+    if dest.exists():
+        print(f"  [move] {pdf_path.name} already in data/ — removing from todo/")
+        pdf_path.unlink()
+    else:
+        shutil.move(str(pdf_path), str(dest))
+        print(f"  [move] {pdf_path.name} → data/")
+
+
+def main():
+    OUTPUT_DIR.mkdir(exist_ok=True)
+    JSON_DIR.mkdir(exist_ok=True)
+
+    pending = find_pending_pdfs()
+
+    if not pending:
+        print(f"No PDFs found in {TODO_DIR} — nothing to do.")
+        return
+
+    print(f"Found {len(pending)} PDF(s) in {TODO_DIR}:")
+    for pdf, stem, md_done, js_done in pending:
+        md_status = "md:done" if md_done else "md:pending"
+        js_status = "json:done" if js_done else "json:pending"
+        print(f"  {pdf.name}  [{md_status}  {js_status}]")
+
+    succeeded = []
+    failed    = []
+
+    for pdf, stem, md_done, js_done in pending:
+        if md_done and js_done:
+            print(f"\n  [skip] {pdf.name} — both md and json already exist")
+            succeeded.append(stem)
+            move_pdf(pdf)
+            continue
+
+        ok = run_extraction(pdf, stem)
+        if ok:
+            succeeded.append(stem)
+            move_pdf(pdf)
+        else:
+            failed.append(pdf.name)
+            print(f"  [FAIL] {pdf.name} — keeping in todo/, not moving to data/")
+
+    if succeeded:
+        push_to_mongo(succeeded)
+
+    print(f"\n{'='*60}")
+    print(f"  Done.  Succeeded: {len(succeeded)}  Failed: {len(failed)}")
+    if failed:
+        print(f"  Failed PDFs (still in todo/): {', '.join(failed)}")
+    print(f"{'='*60}")
+
+
+if __name__ == "__main__":
+    main()

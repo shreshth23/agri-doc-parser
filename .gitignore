@@ -7,3 +7,8 @@ json/
 .env
 *.egg-info/
 .jupyter/
+node_modules/
+.netlify/
+netlify-deploy/.env
+data/
+geodata/

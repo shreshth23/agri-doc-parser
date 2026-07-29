@@ -1,0 +1,139 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Crop Growth Stage Derived Features</title>
+<style>
+body{font-family:Arial,Helvetica,sans-serif;background:#f5f7fa;margin:40px;color:#222}
+h1,h2{text-align:center}
+table{width:100%;border-collapse:collapse;margin:25px 0;background:#fff;box-shadow:0 2px 8px rgba(0,0,0,.08)}
+th,td{border:1px solid #ccc;padding:10px 12px;vertical-align:top}
+th{background:#1f4e79;color:#fff}
+.stage{font-weight:bold;background:#eef5ff}
+.low{color:#777}.medium{color:#d98200}.high{color:#0b63c9}.very{color:#8a2be2}.critical{color:#c40000;font-weight:bold}
+ul{margin:0;padding-left:18px}
+code{background:#f1f1f1;padding:1px 4px}
+</style>
+</head>
+<body>
+
+<h1>Crop Growth Stage Derived Features (120-Day Crop)</h1>
+
+<table>
+<tr>
+<th>Growth Stage</th>
+<th>Duration</th>
+<th>Importance</th>
+<th>Derived Attributes</th>
+<th>Formula</th>
+</tr>
+
+<tr>
+<td class="stage">Establishment</td>
+<td>Day 0–15 (0–12%)</td>
+<td class="medium">Medium</td>
+<td><ul>
+<li>Rainfall</li>
+<li>Mean Temperature</li>
+<li>Mean Soil Moisture</li>
+<li>Water Balance</li>
+</ul></td>
+<td><ul>
+<li>Σ Daily Precipitation</li>
+<li>Mean(Daily Temperature)</li>
+<li>Mean(Daily Soil Moisture)</li>
+<li>Σ Rainfall − Σ PET</li>
+</ul></td>
+</tr>
+
+<tr>
+<td class="stage">Tillering</td>
+<td>Day 16–45 (13–37%)</td>
+<td class="high">High</td>
+<td><ul>
+<li>Rainfall</li><li>Water Balance</li><li>Mean Soil Moisture</li><li>Growing Degree Days (GDD)</li>
+</ul></td>
+<td><ul>
+<li>Σ Daily Precipitation</li><li>Σ Rainfall − Σ PET</li><li>Mean(Daily Soil Moisture)</li><li>Σ max(0, Tmean − 10°C)</li>
+</ul></td>
+</tr>
+
+<tr>
+<td class="stage">Panicle Initiation</td>
+<td>Day 46–70 (38–58%)</td>
+<td class="very">Very High</td>
+<td><ul>
+<li>Rainfall</li><li>Mean Temperature</li><li>Water Balance</li><li>Solar Radiation</li>
+</ul></td>
+<td><ul>
+<li>Σ Daily Precipitation</li><li>Mean(Daily Temperature)</li><li>Σ Rainfall − Σ PET</li><li>Σ Daily Solar Radiation</li>
+</ul></td>
+</tr>
+
+<tr>
+<td class="stage">Booting</td>
+<td>Day 71–80 (59–67%)</td>
+<td class="high">High</td>
+<td><ul>
+<li>Rainfall</li><li>Mean Temperature</li><li>Mean Soil Moisture</li><li>Water Balance</li>
+</ul></td>
+<td><ul>
+<li>Σ Daily Precipitation</li><li>Mean(Daily Temperature)</li><li>Mean(Daily Soil Moisture)</li><li>Σ Rainfall − Σ PET</li>
+</ul></td>
+</tr>
+
+<tr>
+<td class="stage">Flowering</td>
+<td>Day 81–95 (68–79%)</td>
+<td class="critical">Critical</td>
+<td><ul>
+<li>Rainfall</li><li>Mean Temperature</li><li>Heat Stress Days</li><li>Mean Soil Moisture</li><li>Water Balance</li>
+</ul></td>
+<td><ul>
+<li>Σ Daily Precipitation</li><li>Mean(Daily Temperature)</li><li>Count(Tmax &gt; 35°C)</li><li>Mean(Daily Soil Moisture)</li><li>Σ Rainfall − Σ PET</li>
+</ul></td>
+</tr>
+
+<tr>
+<td class="stage">Grain Filling</td>
+<td>Day 96–115 (80–96%)</td>
+<td class="high">High</td>
+<td><ul>
+<li>Rainfall</li><li>Mean Temperature</li><li>Solar Radiation</li><li>Water Balance</li><li>Growing Degree Days (GDD)</li>
+</ul></td>
+<td><ul>
+<li>Σ Daily Precipitation</li><li>Mean(Daily Temperature)</li><li>Σ Daily Solar Radiation</li><li>Σ Rainfall − Σ PET</li><li>Σ max(0, Tmean − 10°C)</li>
+</ul></td>
+</tr>
+
+<tr>
+<td class="stage">Maturity</td>
+<td>Day 116–120 (97–100%)</td>
+<td class="low">Low</td>
+<td><ul>
+<li>Rainfall</li><li>Mean Temperature</li>
+</ul></td>
+<td><ul>
+<li>Σ Daily Precipitation</li><li>Mean(Daily Temperature)</li>
+</ul></td>
+</tr>
+</table>
+
+<h2>Static Soil Features (Computed Once per District)</h2>
+
+<table>
+<tr><th>Derived Attribute</th><th>Formula</th></tr>
+<tr><td>Root Zone Clay (%)</td><td>(Clay₁ + Clay₂ + Clay₃) / 3</td></tr>
+<tr><td>Root Zone Sand (%)</td><td>(Sand₁ + Sand₂ + Sand₃) / 3</td></tr>
+<tr><td>Root Zone Silt (%)</td><td>(Silt₁ + Silt₂ + Silt₃) / 3</td></tr>
+<tr><td>Root Zone Soil Organic Carbon</td><td>(SOC₁ + SOC₂ + SOC₃) / 3</td></tr>
+<tr><td>Root Zone pH</td><td>(pH₁ + pH₂ + pH₃) / 3</td></tr>
+<tr><td>Root Zone Nitrogen</td><td>(N₁ + N₂ + N₃) / 3</td></tr>
+<tr><td>Root Zone CEC</td><td>(CEC₁ + CEC₂ + CEC₃) / 3</td></tr>
+<tr><td>Root Zone Bulk Density</td><td>(BD₁ + BD₂ + BD₃) / 3</td></tr>
+</table>
+
+</body>
+</html>

@@ -1,3 +1,4 @@
+proxy = http://10.10.78.62:3128
 # agri-doc-parser
 
 Extracts structured JSON from Plant Variety Journal of India (PVJ) PDFs published by PPVFRA.

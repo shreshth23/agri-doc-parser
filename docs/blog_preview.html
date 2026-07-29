@@ -1,0 +1,489 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Blog copy-paste source — From Gazette PDF to Climate-Matched Seed Recommendations</title>
+<style>
+  :root{
+    --text:#2b2b2b; --muted:#6b6b6b; --accent:#c9762c; --line:#e4e4e4;
+    --code-bg:#f5f5f2; --quote-bg:#faf7f0;
+  }
+  body{
+    font-family: Georgia, 'Times New Roman', serif;
+    color: var(--text);
+    max-width: 780px;
+    margin: 0 auto;
+    padding: 40px 24px 120px;
+    line-height: 1.7;
+    font-size: 18px;
+  }
+  h1{ font-family: Arial, Helvetica, sans-serif; font-size: 34px; line-height:1.25; margin-bottom: 6px; }
+  .byline{ font-family: Arial, sans-serif; color: var(--accent); font-size:14px; margin-bottom: 28px; }
+  h3{ font-family: Arial, Helvetica, sans-serif; font-size: 24px; margin-top: 48px; border-top: 1px solid var(--line); padding-top: 28px; }
+  h4{ font-family: Arial, Helvetica, sans-serif; font-size: 19px; margin-top: 28px; }
+  p{ margin: 16px 0; }
+  em{ color: #444; }
+  strong{ color: #111; }
+  blockquote{
+    background: var(--quote-bg);
+    border-left: 4px solid var(--accent);
+    margin: 28px 0;
+    padding: 14px 22px;
+    font-style: italic;
+    color: #444;
+  }
+  figure{ margin: 28px 0; }
+  figcaption{ font-family: Arial, sans-serif; font-size: 13px; color: var(--muted); font-style: italic; margin-top: 6px; }
+  img{ max-width: 100%; display:block; border: 1px solid var(--line); }
+  .placeholder{
+    border: 2px dashed #bbb;
+    background: #fafafa;
+    color: #888;
+    font-family: Arial, sans-serif;
+    font-size: 14px;
+    padding: 40px 16px;
+    text-align: center;
+  }
+  .placeholder b{ color:#555; display:block; margin-bottom:4px; }
+  table{ border-collapse: collapse; width: 100%; margin: 20px 0; font-family: Arial, sans-serif; font-size: 15px; }
+  th, td{ border: 1px solid var(--line); padding: 8px 10px; text-align: left; vertical-align: top; }
+  th{ background: #f2f2ee; }
+  code{ background: var(--code-bg); padding: 1px 5px; font-family: Consolas, Monaco, monospace; font-size: 15px; }
+  pre{ background: var(--code-bg); padding: 16px; overflow-x: auto; font-family: Consolas, Monaco, monospace; font-size: 14px; border: 1px solid var(--line); }
+  ul, ol{ margin: 16px 0; padding-left: 28px; }
+  li{ margin: 6px 0; }
+  .section-tag{
+    display:inline-block; font-family: Arial, sans-serif; font-size:11px; text-transform:uppercase;
+    letter-spacing:.05em; color:#fff; background:#8a8a8a; padding:2px 8px; border-radius:3px; margin-bottom:10px;
+  }
+  .note{
+    font-family: Arial, sans-serif; font-size: 13px; color:#a15c00; background:#fff6ea; border:1px solid #f0d9ad;
+    padding:10px 14px; margin: 10px 0 28px;
+  }
+  .instructions{
+    font-family: Arial, sans-serif; background:#eef4ff; border:1px solid #cfe0fb; padding:18px 22px; margin-bottom:40px; font-size:14px; color:#1f3a5f;
+  }
+  .instructions h2{ margin-top:0; font-size:16px; }
+</style>
+</head>
+<body>
+
+<div class="instructions">
+<h2>How to use this page</h2>
+<p>Everything below the divider is <strong>copy-paste source content</strong> for the Elementor post, laid out in the order it should appear. Each block is labeled with the Elementor widget it maps to (Heading / Text Editor / Image / Blockquote / Table / Code). Orange dashed boxes are screenshots you still need to take — see the checklist at the very bottom.</p>
+<p>Select the text inside each section (not the labels) and paste into the matching Elementor widget — pasting as plain text and re-applying bold/italic in Elementor is safest, since Elementor sometimes fights inherited formatting from pasted rich text.</p>
+</div>
+
+<hr>
+
+<span class="section-tag">Heading widget (H1 / Title)</span>
+<h1>From Gazette PDF to Climate-Matched Seed Recommendations</h1>
+<div class="byline">By Shreshth &amp; Khushi · IIT Delhi Summer Project</div>
+
+<span class="section-tag">Image widget — Hero</span>
+<figure>
+  <img src="../pipeline_diagram.png" alt="Pipeline diagram">
+  <figcaption>End-to-end pipeline: gazette PDF → structured data → climate-matched recommendations. | Credit: IIT Delhi Summer Project</figcaption>
+</figure>
+
+<span class="section-tag">Text Editor</span>
+<p>Every crop variety registered in India carries a hidden fingerprint of <em>where</em> it thrives — which states and districts it suits, how it handles heat, drought and salinity, when it matures, and what yield a farmer can expect. All of this is published, one PDF at a time, in a monthly government gazette. There is no API, no database, and no way to ask a simple question across it:</p>
+
+<span class="section-tag">Blockquote widget</span>
+<blockquote>Given a district's actual climate — its rainfall pattern, its temperature swings, its soil — which registered varieties genuinely suit it, including ones that were never formally registered there but whose profile fits?</blockquote>
+
+<span class="section-tag">Text Editor</span>
+<p>This post walks through the full pipeline we built to answer that question: from parsing gazette PDFs into structured, queryable data, all the way to computing per-district climate vectors on Google Earth Engine and joining them back to varieties to power a recommendation engine.</p>
+
+<!-- ============================================================ -->
+<span class="section-tag">Heading widget (H3)</span>
+<h3>1. The problem</h3>
+<span class="section-tag">Text Editor</span>
+<p>The <strong>Plant Variety Journal (PVJ)</strong> is published every month by the <strong>PPVFRA</strong> (Protection of Plant Varieties and Farmers' Rights Authority). Each issue is a dense, multi-column PDF containing a "passport record" for every variety applied for that month. A single record typically holds:</p>
+
+<span class="section-tag">List widget</span>
+<ul>
+  <li><strong>Denomination</strong> — the official registered variety name</li>
+  <li><strong>Crop &amp; scientific name</strong> — e.g. <em>Oryza sativa</em> (rice), <em>Pennisetum glaucum</em> (pearl millet)</li>
+  <li><strong>Applicant</strong> — a farmer, university, ICAR institute or seed company</li>
+  <li><strong>Suitability</strong> — the states and districts where the variety is recommended</li>
+  <li><strong>Agronomy</strong> — season, maturity, irrigation need, soil fertility, yield potential</li>
+  <li><strong>Stress tolerance</strong> — heat, drought, salinity, water-stagnation</li>
+  <li><strong>DUS morphology</strong> — the Distinctness, Uniformity &amp; Stability trait tables</li>
+</ul>
+
+<span class="section-tag">Text Editor</span>
+<p>We are processing <strong>18+ monthly gazette issues</strong> (December 2024 onward), covering <strong>120+ crops</strong> and <strong>over 3,000 variety records — and growing</strong>. The corpus expands every month as new gazettes are published.</p>
+<p>Answering the recommendation question needs two things working together:</p>
+<ol>
+  <li><strong>Structure the variety data</strong> — pull every record out of the PDFs and make it queryable.</li>
+  <li><strong>Join it to real climate</strong> — evaluate each variety against the actual, district-level climate through its growth stages.</li>
+</ol>
+<p>The rest of this post covers both halves.</p>
+
+<!-- ============================================================ -->
+<span class="section-tag">Heading widget (H3)</span>
+<h3>2. Architecture at a glance</h3>
+<span class="section-tag">Text Editor</span>
+<p>The system is two pipelines that meet at a shared database:</p>
+
+<span class="section-tag">Code / preformatted block</span>
+<pre>Pipeline 1  (varieties)
+  PDF gazette → Markdown → per-variety chunks → LLM extraction → JSON
+             → MongoDB → geotagging → Atlas (cloud) → browse web app
+
+Pipeline 2  (climate)
+  ERA5-Land + SoilGrids → Google Earth Engine assets (daily → weekly → growth-stage)
+             → download CSV → join to varieties → similarity vectors → kNN recommender</pre>
+
+<span class="section-tag">Image widget — screenshot needed</span>
+<figure>
+  <div class="placeholder"><b>SCREENSHOT NEEDED</b>presentation.html, slide 1 — the horizontal arrow pipeline diagram (optional, complements the hero image)</div>
+</figure>
+
+<span class="section-tag">Text Editor</span>
+<p><strong>The technology stack:</strong></p>
+
+<span class="section-tag">Table widget</span>
+<table>
+<tr><th>Component</th><th>Technology</th></tr>
+<tr><td>PDF → Markdown</td><td><strong>Docling</strong> (layout &amp; table-aware document parsing)</td></tr>
+<tr><td>Structured extraction</td><td><strong>Qwen 2.5 14B</strong> via local <strong>Ollama</strong> (offline, temperature 0)</td></tr>
+<tr><td>Database</td><td><strong>MongoDB</strong> (local) → <strong>MongoDB Atlas</strong> (cloud)</td></tr>
+<tr><td>Geotagging</td><td><strong>GADM 4.1</strong> state/district boundaries + fuzzy matching</td></tr>
+<tr><td>Browse web app</td><td><strong>FastAPI</strong> + vanilla JS + <strong>Leaflet.js</strong></td></tr>
+<tr><td>Deployment</td><td><strong>Render</strong> (free web service)</td></tr>
+<tr><td>Climate compute</td><td><strong>Google Earth Engine</strong> (server-side)</td></tr>
+<tr><td>Climate data</td><td><strong>ERA5-Land</strong> daily aggregates (~9 km)</td></tr>
+<tr><td>Soil data</td><td><strong>SoilGrids ISRIC v2</strong> (250 m)</td></tr>
+<tr><td>Admin geometries</td><td><strong>FAO GAUL 2015 Level-2</strong> (~573 Indian districts)</td></tr>
+</table>
+
+<!-- ============================================================ -->
+<span class="section-tag">Heading widget (H3)</span>
+<h3>3. Pipeline 1 — from gazette PDF to a queryable database</h3>
+
+<h4>3.1 PDF → Markdown with Docling</h4>
+<span class="section-tag">Text Editor</span>
+<p>Gazette PDFs are hostile to naive parsers: multi-column layouts, embedded morphology tables, repeated headers and footers. We use <strong>Docling</strong>, an open-source document-intelligence library, to convert each PDF into clean structured Markdown that preserves table structure.</p>
+<p>To survive on modest hardware (this was tuned to run on a CPU-only, 8 GB laptop), the converter processes each PDF in <strong>5-page batches</strong>, keeps table-structure detection on, and turns OCR off. It stops automatically when a batch returns empty — i.e. the end of the document.</p>
+
+<h4>3.2 Chunking by variety</h4>
+<span class="section-tag">Text Editor</span>
+<p>A single gazette contains dozens of variety records back to back. A rule-based parser splits the Markdown at <strong>"Application No."</strong> boundaries — the marker that begins each record — producing <strong>one clean text chunk per variety</strong>. The chunker handles the many format variations the phrase takes across different monthly issues.</p>
+
+<h4>3.3 Multi-pass LLM extraction</h4>
+<span class="section-tag">Text Editor</span>
+<p>Each variety chunk is handed to a <strong>locally-running Qwen 2.5 14B</strong> model (via Ollama, at temperature 0 so output is deterministic and never invented). Instead of asking the model for everything at once, we run <strong>five focused passes</strong>, each with a tightly-scoped prompt. Splitting the work keeps each prompt short, isolates hard sub-tasks (individual-vs-institution detection, the multi-column DUS tables), and dramatically improves accuracy over a single mega-prompt.</p>
+
+<span class="section-tag">Table widget</span>
+<table>
+<tr><th>Pass</th><th>What it extracts</th></tr>
+<tr><td><strong>1 — Identity</strong></td><td>denomination, registration no., crop &amp; scientific name, variety type, classification; crop <em>category</em> computed from a lookup table, never read from the PDF</td></tr>
+<tr><td><strong>2 — Scalars, geography &amp; dates</strong></td><td>season, maturity, irrigation, soil fertility, suitability states &amp; districts, filing/acceptance/commercialization dates, reference varieties</td></tr>
+<tr><td><strong>3 — Applicant</strong></td><td>applicant name, individual-vs-organisation flag, address, state, district</td></tr>
+<tr><td><strong>4 — DUS tables (A / B / C)</strong></td><td>grouping characteristics, candidate distinguishing traits, and per-reference-variety comparison traits</td></tr>
+<tr><td><strong>5 — Agronomic attributes</strong></td><td>yield, phenology (days to flowering/maturity), NPK fertiliser, seed rate, spacing, quality %s, stress tolerances, pest/disease resistance, growth habit</td></tr>
+</table>
+
+<span class="section-tag">Text Editor</span>
+<p>After the passes merge, a <strong>deterministic Python layer</strong> cleans the result — no LLM involved. It strips trailing UPOV codes (<code>"Late (7)" → "Late"</code>, <code>"Green (1)" → "Green"</code>) so values are consistent for downstream ML, validates enums, and rejects malformed pathogen names. A running <code>CLEANUP_STATS</code> counter tracks how often these guardrails fire, so a rising override rate signals prompt drift rather than being silently patched over.</p>
+
+<span class="section-tag">Image widget — screenshot needed</span>
+<figure>
+  <div class="placeholder"><b>SCREENSHOT NEEDED</b>presentation.html — slide "5-Pass LLM Extraction"</div>
+</figure>
+
+<span class="section-tag">Text Editor</span>
+<p>A trimmed example of one extracted record:</p>
+
+<span class="section-tag">Code / preformatted block</span>
+<pre>{
+  "denomination": "B 2038",
+  "crop_name": "Pearl Millet",
+  "scientific_name": "Pennisetum glaucum",
+  "category": "Cereal",
+  "variety_type": "Extant (VCK)",
+  "season": ["Kharif", "Rabi"],
+  "maturity": "Early",
+  "irrigation": "Both",
+  "states": ["Andhra Pradesh", "Karnataka"],
+  "districts": ["Karimnagar"],
+  "applicant": "Mahyco Private Limited",
+  "applicant_is_human": false,
+  "agronomic_attributes": { "yield_potential": "5-6 q/acre" },
+  "source_pdf": "2025_dec.pdf"
+}</pre>
+
+<h4>3.4 The schema</h4>
+<span class="section-tag">Text Editor</span>
+<p>Each record carries <strong>~22 scalar fields</strong> plus <strong>four nested sections</strong> (<code>agronomic_attributes</code> and the three DUS blocks). The <code>agronomic_attributes</code> object is intentionally ML-ready: phenology in days, yield as <code>{min, max, unit}</code> ranges, NPK split by irrigated/rainfed condition, stress tolerances as <code>tolerant | moderate | sensitive</code>, and pest/disease resistance bucketed by severity. The full public field dictionary lives in <code>FIELDS.md</code> and the machine schema in <code>variety_schema.json</code>.</p>
+
+<span class="section-tag">Image widget — ready to use</span>
+<figure>
+  <img src="../schema.png" alt="Database and record schema diagram">
+  <figcaption>The database / record schema diagram.</figcaption>
+</figure>
+
+<h4>3.5 Storage &amp; idempotent dedup</h4>
+<span class="section-tag">Text Editor</span>
+<p>Records land in MongoDB (<code>agri_db.varieties</code>). Every document's <code>_id</code> is a <strong>deterministic MD5 hash of <code>denomination | crop_name | filing_date</code></strong> — so re-running the pipeline on the same PDF never creates duplicates; it simply re-hashes to the same key. A parallel <code>locations</code> collection holds <em>only</em> geographic data, linked back by the same <code>_id</code>, so content and geometry join cleanly. State-name and variety-type normalizers run automatically after each insert.</p>
+
+<h4>3.6 Geotagging without an external API</h4>
+<span class="section-tag">Text Editor</span>
+<p>Gazettes list places as free text — "UP", "Gujrat", "Bengaluru", "North Zone". We resolve these to coordinates using <strong>GADM 4.1</strong> boundary data (36 states, 666 districts) and a <strong>four-stage matcher</strong> that stops at the first hit. All matching happens in <em>normalized space</em> (lowercase, letters only) so spacing, punctuation and case never cause a miss.</p>
+
+<span class="section-tag">Table widget</span>
+<table>
+<tr><th>Stage</th><th>Method</th><th>Example</th></tr>
+<tr><td><strong>alias</strong></td><td>Hardcoded dictionary of abbreviations, old names &amp; city→district</td><td>"UP" → Uttar Pradesh; "Bengaluru" → Bangalore</td></tr>
+<tr><td><strong>exact</strong></td><td>Normalized key lookup</td><td>"Tamil Nadu" → "tamilnadu" → found</td></tr>
+<tr><td><strong>fuzzy</strong></td><td>Sequence-similarity ratio ≥ 0.78</td><td>"Gujrat" → 0.91 → Gujarat</td></tr>
+<tr><td><strong>unresolved</strong></td><td>Below threshold — stored raw, never plotted</td><td>"North Zone", "South Western"</td></tr>
+</table>
+
+<span class="section-tag">Text Editor</span>
+<p>Districts that share a name across states (there are many "Aurangabad"s) are disambiguated by first matching <em>within the variety's suitability state</em>. Each pin uses the district centroid where resolved, else the state centroid — the most precise location available, without fabricating precision. Everything is stored as GeoJSON with 2dsphere indexes for spatial queries.</p>
+
+<h4>3.7 Cloud + the interactive browse app</h4>
+<span class="section-tag">Text Editor</span>
+<p>Local MongoDB mirrors to <strong>MongoDB Atlas</strong> via an idempotent sync (<code>ReplaceOne</code> upserts — safe to re-run, never duplicates). On top sits a <strong>FastAPI + Leaflet</strong> web app that lets anyone explore the corpus with no code:</p>
+<ul>
+  <li>A filter sidebar spanning <strong>9 dimensions</strong> (crop, category, variety type, season, state, maturity, irrigation, applicant type, and cycling stress-tolerance buttons)</li>
+  <li>A filterable, sortable data table with a slide-in detail panel showing all fields and DUS tables</li>
+  <li>An interactive India map with clustered pins — blue for the applicant's location, category-coloured for suitability regions</li>
+</ul>
+<p>A single shared <code>build_query()</code> guarantees the table and the map always respond to filters identically. The app is deployed on Render and is live:</p>
+<p><strong>🔗 Live browse app: <a href="https://agri-doc-webapp.onrender.com">https://agri-doc-webapp.onrender.com</a></strong></p>
+
+<span class="section-tag">Image widget — screenshot needed</span>
+<figure>
+  <div class="placeholder"><b>SCREENSHOT NEEDED</b>Live browse app — MAP view with clustered pins over India (visit agri-doc-webapp.onrender.com)</div>
+</figure>
+<figure>
+  <div class="placeholder"><b>SCREENSHOT NEEDED</b>Live browse app — TABLE view with the detail panel open</div>
+</figure>
+
+<!-- ============================================================ -->
+<span class="section-tag">Heading widget (H3)</span>
+<h3>4. Pipeline 2 — adding the climate layer with Google Earth Engine</h3>
+<span class="section-tag">Text Editor</span>
+<p>Structured variety data answers <em>"where is this variety registered?"</em> To make recommendations we need the inverse: <em>"what is the actual climate a crop experiences, through each of its growth stages, in every district?"</em> We compute this entirely <strong>server-side in Google Earth Engine (GEE)</strong>, so nothing gigabyte-scale is ever downloaded — only the final, compact table.</p>
+
+<h4>4.1 Data sources</h4>
+<span class="section-tag">Text Editor</span>
+<p>The environmental signal comes from two datasets — <strong>climate and soil only</strong> (no satellite vegetation indices are used):</p>
+
+<span class="section-tag">Table widget</span>
+<table>
+<tr><th>Purpose</th><th>GEE dataset ID</th><th>Resolution</th></tr>
+<tr><td>Daily climate</td><td><code>ECMWF/ERA5_LAND/DAILY_AGGR</code></td><td>~9 km</td></tr>
+<tr><td>District geometries</td><td><code>FAO/GAUL/2015/level2</code> (India, ~573 districts)</td><td>—</td></tr>
+<tr><td>Soil properties</td><td><code>projects/soilgrids-isric/*_mean</code> (SoilGrids v2)</td><td>250 m</td></tr>
+</table>
+
+<h4>4.2 The GEE asset staging chain</h4>
+<span class="section-tag">Text Editor</span>
+<p>Rather than one giant computation, the data is refined through a chain of exported GEE assets, each built from the last:</p>
+<ol>
+  <li><strong>Daily</strong> → 12 monthly assets. Each ERA5-Land band is unit-converted (Kelvin→°C, m→mm, dewpoint→relative humidity via the Magnus formula, etc.) and spatially averaged to one value per district per day with <code>reduceRegions</code>.</li>
+  <li><strong>Weekly</strong> → 4 quarterly assets. Daily data aggregates to district-weeks, adding <strong>9 derived agro-climatic indices</strong>: water balance, moisture availability index (MAI), growing degree days, heat-stress days, rainy/dry days, longest dry spell, rainfall intensity and heavy-rain days.</li>
+  <li><strong>Annual weekly</strong> → the quarterlies merge into one year-long weekly asset.</li>
+  <li><strong>Growth-stage features</strong> → the final climate asset (see 4.4).</li>
+</ol>
+
+<span class="section-tag">Image widget — screenshot needed</span>
+<figure>
+  <div class="placeholder"><b>SCREENSHOT NEEDED</b>presentation.html — the "ERA5 Climate Data Pipeline — GEE Assets" slide</div>
+</figure>
+
+<h4>4.3 Monsoon onset — the sowing anchor</h4>
+<span class="section-tag">Text Editor</span>
+<p>You cannot align a crop's growth stages to a calendar without knowing when it was sown, and in rain-fed India that is anchored to the <strong>monsoon onset</strong>. For each district we detect it directly from the weekly data (an IMD-inspired rule):</p>
+
+<span class="section-tag">Blockquote widget</span>
+<blockquote>Onset = the <strong>first week in the window 18–38</strong> (≈ May–Sep) where <strong>weekly rainfall ≥ 20 mm AND rainy days ≥ 3</strong>. Fallback: week 24 (≈ mid-June) if no week qualifies.</blockquote>
+
+<span class="section-tag">Text Editor</span>
+<p>The 2025 result matches the real monsoon's geography — arriving first on the SW coast and NE, progressing last into the NW plains:</p>
+
+<span class="section-tag">Table widget</span>
+<table>
+<tr><th>Onset week</th><th>Approx. date</th><th>Districts</th><th>Representative states</th></tr>
+<tr><td>18</td><td>May 1–7</td><td>146</td><td>Kerala, NE states, Sikkim</td></tr>
+<tr><td>19</td><td>May 8–14</td><td>79</td><td>Uttarakhand, Gujarat</td></tr>
+<tr><td>20</td><td>May 15–21</td><td>88</td><td>Karnataka, Jharkhand, Odisha</td></tr>
+<tr><td>21</td><td>May 22–28</td><td>115</td><td>Maharashtra, Andhra Pradesh, Bihar</td></tr>
+<tr><td>22–24</td><td>May 29 – Jun 18</td><td>14</td><td>Punjab, arid Rajasthan (fallback)</td></tr>
+<tr><td>25</td><td>Jun 19–25</td><td>125</td><td>Haryana, Uttar Pradesh, Delhi</td></tr>
+<tr><td>26–29</td><td>Jun 26+</td><td>6</td><td>Chandigarh, deep NW</td></tr>
+</table>
+
+<span class="section-tag">Image widget — optional, generatable</span>
+<figure>
+  <div class="placeholder"><b>OPTIONAL CHART</b>Bar chart: onset week (x-axis) vs. district count (y-axis) — ask to have this generated if wanted</div>
+</figure>
+
+<h4>4.4 Growth-stage feature vectors</h4>
+<span class="section-tag">Text Editor</span>
+<p>Once each district has a sowing week, we slice its year into <strong>7 crop growth stages</strong>, defined as fixed fractions of total crop duration, for <strong>3 duration classes</strong> (short 90 days, medium 120, long 150). Each stage's absolute weeks are computed as <code>sowing_week + offset</code>. Crucially, each stage aggregates only the climate features that are agronomically decisive <em>for that stage</em> — for example, heat-stress days and humidity at <strong>flowering</strong>, the sterility-critical window.</p>
+
+<span class="section-tag">Table widget</span>
+<table>
+<tr><th>#</th><th>Stage</th><th>% of duration</th><th>Key features aggregated</th></tr>
+<tr><td>s1</td><td>Establishment</td><td>0–12.5%</td><td>rainfall, soil moisture, mean temp, water balance</td></tr>
+<tr><td>s2</td><td>Tillering</td><td>12.5–37.5%</td><td>rainfall, GDD, soil moisture, water balance</td></tr>
+<tr><td>s3</td><td>Panicle initiation</td><td>37.5–58.3%</td><td>rainfall, soil moisture, solar, temp, water balance</td></tr>
+<tr><td>s4</td><td>Booting</td><td>58.3–66.7%</td><td>rainfall, soil moisture, temp, water balance</td></tr>
+<tr><td>s5</td><td><strong>Flowering ★</strong></td><td>66.7–79.2%</td><td>rainfall, <strong>heat-stress days</strong>, <strong>relative humidity</strong>, soil moisture, temp, water balance</td></tr>
+<tr><td>s6</td><td>Grain filling</td><td>79.2–95.8%</td><td>rainfall, temp, solar, GDD, water balance</td></tr>
+<tr><td>s7</td><td>Maturity</td><td>95.8–100%</td><td>rainfall, temp</td></tr>
+</table>
+
+<span class="section-tag">Text Editor</span>
+<p>The per-stage features are computed with transparent, documented formulas:</p>
+
+<span class="section-tag">Code / preformatted block</span>
+<pre>Water Balance   = Σ Rainfall − Σ PET
+Growing Degree  = Σ max(0, Tmean − 10°C)
+Heat Stress Days= Count(Tmax > 35°C)
+Root-zone soil  = (layer1 + layer2 + layer3) / 3     # clay, SOC, pH, N, CEC, ...</pre>
+
+<span class="section-tag">Text Editor</span>
+<p>The result is the asset <code>era5_stage_features_2025</code>: <strong>573 districts × 3 duration classes = 1,719 rows</strong>, each with <strong>30 climate features</strong>.</p>
+
+<span class="section-tag">Image widget — screenshot needed</span>
+<figure>
+  <div class="placeholder"><b>SCREENSHOT NEEDED</b>Crop_Growth_Stage_Features.html — the per-stage formula table (or the "Stage Feature Asset" slide from presentation.html)</div>
+</figure>
+
+<h4>4.5 Downloading the final CSV</h4>
+<span class="section-tag">Text Editor</span>
+<p>A paginating downloader pulls the finished asset out of GEE into a local file:</p>
+
+<span class="section-tag">Code / preformatted block</span>
+<pre>era5/downloads/era5_stage_features_2025.csv   →  1,719 rows × 37 columns</pre>
+
+<span class="section-tag">Text Editor</span>
+<p>This compact table is the bridge back to the variety data.</p>
+
+<!-- ============================================================ -->
+<span class="section-tag">Heading widget (H3)</span>
+<h3>5. Tying it together — crop similarity vectors</h3>
+<span class="section-tag">Text Editor</span>
+<p>Conceptually, we designed a <strong>"suitability vector"</strong> as three crop lifecycle events — <em>sowing &amp; area sown</em>, <em>gap-filling &amp; field health</em>, and <em>emergence success &amp; yield</em> — each mapped to specific parsed-JSON fields (documented in <code>suitability_vector.html</code>). In the current numeric implementation, each variety's vector is built as:</p>
+
+<span class="section-tag">Blockquote widget</span>
+<blockquote>the variety's crop-duration class (from the parsed JSON) × the growth-stage climate of the districts where it is registered.</blockquote>
+
+<span class="section-tag">Text Editor</span>
+<p>We built this end-to-end for <strong>rice</strong> as the pilot crop.</p>
+
+<span class="section-tag">Image widget — screenshot needed</span>
+<figure>
+  <div class="placeholder"><b>SCREENSHOT NEEDED</b>suitability_vector.html — the 3-event → field-mapping table</div>
+</figure>
+
+<h4>5.1 Classifying variety duration</h4>
+<span class="section-tag">Text Editor</span>
+<p>Each rice variety is sorted into short / medium / long using a <strong>3-tier priority</strong> — the first signal that lands in a valid range wins, with sanity gates that reject OCR extraction errors:</p>
+
+<span class="section-tag">Table widget</span>
+<table>
+<tr><th>Priority</th><th>Source field</th><th>Thresholds</th><th>Sanity range</th></tr>
+<tr><td>1</td><td><code>days_to_flowering</code></td><td>&lt; 82 short · 82–98 medium · ≥ 99 long</td><td>45–130 days</td></tr>
+<tr><td>2</td><td><code>days_to_maturity</code></td><td>≤ 115 short · 116–143 medium · &gt; 143 long</td><td>80–200 days</td></tr>
+<tr><td>3</td><td><code>maturity</code> text</td><td>Early → short · Medium → medium · Late → long</td><td>—</td></tr>
+</table>
+
+<span class="section-tag">Text Editor</span>
+<p>Across <strong>463 rice varieties</strong> in the database:</p>
+
+<span class="section-tag">Table widget</span>
+<table>
+<tr><th>Class</th><th>Count</th><th>Share</th></tr>
+<tr><td>short (90d)</td><td>81</td><td>17%</td></tr>
+<tr><td>medium (120d)</td><td>191</td><td>41%</td></tr>
+<tr><td>long (150d)</td><td>118</td><td>26%</td></tr>
+<tr><td>unclassifiable</td><td>73</td><td>16%</td></tr>
+</table>
+
+<h4>5.2 Building the vectors</h4>
+<span class="section-tag">Text Editor</span>
+<p>Each classified variety is matched <strong>only to its own suitability districts</strong> (never cross-joined against all 573) against the stage-features table, keyed on <code>(district, duration_class)</code>. A variety registered for three districts produces three rows. The corpus funnels down cleanly:</p>
+
+<span class="section-tag">Table widget</span>
+<table>
+<tr><th>Stage</th><th>Count</th><th>Reason</th></tr>
+<tr><td>Start — all rice varieties</td><td>463</td><td>in MongoDB</td></tr>
+<tr><td>− unclassifiable</td><td>−73</td><td>no duration signal</td></tr>
+<tr><td>− no suitability districts</td><td>−281</td><td>PDF listed only states</td></tr>
+<tr><td>− district name mismatch</td><td>−28</td><td>name not in the GAUL district set</td></tr>
+<tr><td><strong>Built</strong></td><td><strong>186</strong></td><td>one row per (variety × district)</td></tr>
+</table>
+
+<h4>5.3 The output &amp; how recommendation will work</h4>
+<span class="section-tag">Text Editor</span>
+<p>The build writes two files (<strong>186 rows × 41 columns</strong> = 11 identity + 30 climate):</p>
+
+<span class="section-tag">Code / preformatted block</span>
+<pre>era5/suitability_vectors/rice_similarity_vectors_2025.csv
+era5/suitability_vectors/rice_similarity_vectors_2025_normalized.csv</pre>
+
+<span class="section-tag">Table widget</span>
+<table>
+<tr><th>Column group</th><th>Type</th><th>Source</th></tr>
+<tr><td><code>variety_id</code>, <code>denomination</code></td><td>string</td><td>MongoDB <code>_id</code>, variety name</td></tr>
+<tr><td><code>duration_class</code>, <code>duration_days</code></td><td>short/med/long · 90/120/150</td><td>classified above</td></tr>
+<tr><td><code>dtf</code>, <code>dtm</code></td><td>int / null</td><td>parsed agronomic attributes</td></tr>
+<tr><td><code>ADM1_NAME</code>, <code>ADM2_NAME</code>, <code>ADM2_CODE</code></td><td>string / int</td><td>district identity</td></tr>
+<tr><td><code>monsoon_onset_week</code></td><td>int (18–29)</td><td>per-district GEE detection</td></tr>
+<tr><td><code>s1_*</code> … <code>s7_*</code> (30 cols)</td><td>float</td><td>stage-features table by duration class</td></tr>
+</table>
+
+<span class="section-tag">Text Editor</span>
+<p>The <strong>normalized</strong> twin scales every feature to <code>[0, 1]</code> with in-corpus min-max, so no single variable (say, GDD in the hundreds) drowns out a small-range one (heat-stress days, 0–5).</p>
+<p>That normalization sets up the recommendation step. The intended matcher is a <strong>k-nearest-neighbours search by Euclidean distance</strong> — <em>not</em> cosine similarity:</p>
+
+<span class="section-tag">Code / preformatted block</span>
+<pre>query_vec = climate_vector(new_district, duration_class)
+distances = euclidean(query_vec, normalized_vectors[feature_cols])
+recommend = distances.nsmallest(10)["denomination"].unique()</pre>
+
+<span class="section-tag">Text Editor</span>
+<p>For any district and duration class, you compute its climate vector, find the nearest stored variety vectors, and surface those varieties — including ones never formally registered there but whose climate profile fits. <em>(This kNN scoring step is designed and documented; wiring it into the live app is the next milestone.)</em></p>
+
+<!-- ============================================================ -->
+<span class="section-tag">Heading widget (H3)</span>
+<h3>6. Where this is going</h3>
+<span class="section-tag">Text Editor</span>
+<p>The variety data is fully structured, geotagged, cloud-hosted and publicly browsable. The climate layer is built as reproducible GEE assets, and the first crop-specific similarity vectors exist for rice. What remains is joining the two into a live recommendation UI and extending the vector build beyond rice.</p>
+<p>We would love collaborators:</p>
+<ul>
+  <li><strong>Agronomists</strong> to validate the extraction schema and the growth-stage windows against real practice</li>
+  <li><strong>Climate scientists</strong> interested in the district-climate ↔ variety-suitability matching</li>
+  <li><strong>Developers</strong> who want to contribute to the extraction pipeline, the GEE code, or the dashboard</li>
+</ul>
+
+<span class="section-tag">Button widget</span>
+<p><strong>Explore the data yourself:</strong> <a href="https://agri-doc-webapp.onrender.com">https://agri-doc-webapp.onrender.com</a></p>
+
+<span class="section-tag">Text Editor — small italic footer note</span>
+<p><em>This project processes publicly-available PPVFRA gazette data and does not reproduce any copyrighted content. Figures reflect an actively-growing corpus and change as new gazettes are added.</em></p>
+
+<hr>
+
+<div class="note">
+<strong>Screenshot checklist before publishing:</strong><br>
+☐ presentation.html — slide 1 (pipeline arrow diagram)<br>
+☐ presentation.html — "5-Pass LLM Extraction" slide<br>
+☐ presentation.html — "ERA5 Climate Data Pipeline — GEE Assets" slide<br>
+☐ Crop_Growth_Stage_Features.html — per-stage formula table<br>
+☐ suitability_vector.html — 3-event → field-mapping table<br>
+☐ Live app (agri-doc-webapp.onrender.com) — MAP view<br>
+☐ Live app (agri-doc-webapp.onrender.com) — TABLE view with detail panel open<br>
+☐ (optional) monsoon onset bar chart
+</div>
+
+</body>
+</html>

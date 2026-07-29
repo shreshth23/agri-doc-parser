@@ -1,0 +1,991 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>VARTA-Seeds — Suitability States</title>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+    font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    background: #f1f5f9;
+    color: #1e293b;
+    padding: 32px 24px;
+}
+.page-title {
+    font-size: 22px;
+    font-weight: 700;
+    color: #0f172a;
+    margin-bottom: 4px;
+}
+.page-sub {
+    font-size: 13px;
+    color: #64748b;
+    margin-bottom: 24px;
+}
+.search-wrap {
+    margin-bottom: 16px;
+}
+.search-wrap input {
+    width: 320px;
+    padding: 8px 14px;
+    border: 1px solid #cbd5e1;
+    border-radius: 8px;
+    font-size: 13px;
+    outline: none;
+    background: white;
+}
+.search-wrap input:focus { border-color: #3b82f6; box-shadow: 0 0 0 3px rgba(59,130,246,0.12); }
+.card {
+    background: white;
+    border-radius: 12px;
+    box-shadow: 0 1px 4px rgba(0,0,0,0.08);
+    overflow: hidden;
+}
+table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+}
+thead th {
+    background: #1e3a5f;
+    color: white;
+    font-weight: 600;
+    padding: 11px 16px;
+    text-align: left;
+    font-size: 12px;
+    letter-spacing: 0.03em;
+    white-space: nowrap;
+}
+thead th.num { text-align: right; }
+tbody tr { border-bottom: 1px solid #f1f5f9; transition: background 0.1s; }
+tbody tr:last-child { border-bottom: none; }
+tbody tr:hover { background: #f8fafc; }
+tbody tr.even { background: #fafafa; }
+tbody tr.even:hover { background: #f1f5f9; }
+td { padding: 9px 16px; vertical-align: middle; }
+td.num { text-align: right; font-variant-numeric: tabular-nums; }
+td.rank { color: #94a3b8; font-size: 12px; text-align: right; }
+.bar-cell { width: 160px; }
+.bar-wrap { display: flex; align-items: center; gap: 8px; }
+.bar-bg { flex: 1; background: #e2e8f0; border-radius: 99px; height: 7px; }
+.bar-fill { height: 7px; border-radius: 99px; background: #3b82f6; }
+.bar-pct { font-size: 11px; color: #64748b; white-space: nowrap; min-width: 38px; text-align: right; }
+.badge {
+    display: inline-block;
+    padding: 2px 9px;
+    border-radius: 99px;
+    font-size: 11px;
+    font-weight: 600;
+}
+.badge-yes  { background: #dcfce7; color: #15803d; }
+.badge-no   { background: #fee2e2; color: #b91c1c; }
+.hidden { display: none; }
+</style>
+</head>
+<body>
+<div class="page-title">All Suitability States</div>
+<div class="page-sub">PPVFRA Plant Variety Journal · 73 unique state entries · 2223 total mentions across 1138 records · Green = canonical, Red = needs normalization</div>
+<div class="search-wrap">
+  <input id="stateSearch" type="text" placeholder="Search state name..." oninput="filter('stateSearch','stateTable')">
+</div>
+<div class="card">
+<table id="stateTable">
+  <thead>
+    <tr>
+      <th class="num" style="width:48px">#</th>
+      <th>State / Label</th>
+      <th class="num" style="width:100px">Mentions</th>
+      <th style="width:200px">Share of Records</th>
+      <th style="width:130px">Status</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr class="even">
+      <td class="rank">1</td>
+      <td>Madhya Pradesh</td>
+      <td class="num">199</td>
+      <td class="bar-cell">
+        <div class="bar-wrap">
+          <div class="bar-bg"><div class="bar-fill" style="width:100%;background:#0891b2"></div></div>
+          <span class="bar-pct">17.5%</span>
+        </div>
+      </td>
+      <td><span class="badge badge-yes">Canonical</span></td>
+    </tr>
+    <tr class="">
+      <td class="rank">2</td>
+      <td>Andhra Pradesh</td>
+      <td class="num">169</td>
+      <td class="bar-cell">
+        <div class="bar-wrap">
+          <div class="bar-bg"><div class="bar-fill" style="width:85%;background:#0891b2"></div></div>
+          <span class="bar-pct">14.9%</span>
+        </div>
+      </td>
+      <td><span class="badge badge-yes">Canonical</span></td>
+    </tr>
+    <tr class="even">
+      <td class="rank">3</td>
+      <td>Maharashtra</td>
+      <td class="num">165</td>
+      <td class="bar-cell">
+        <div class="bar-wrap">
+          <div class="bar-bg"><div class="bar-fill" style="width:83%;background:#0891b2"></div></div>
+          <span class="bar-pct">14.5%</span>
+        </div>
+      </td>
+      <td><span class="badge badge-yes">Canonical</span></td>
+    </tr>
+    <tr class="">
+      <td class="rank">4</td>
+      <td>Karnataka</td>
+      <td class="num">161</td>
+      <td class="bar-cell">
+        <div class="bar-wrap">
+          <div class="bar-bg"><div class="bar-fill" style="width:81%;background:#0891b2"></div></div>
+          <span class="bar-pct">14.1%</span>
+        </div>
+      </td>
+      <td><span class="badge badge-yes">Canonical</span></td>
+    </tr>
+    <tr class="even">
+      <td class="rank">5</td>
+      <td>Telangana</td>
+      <td class="num">160</td>
+      <td class="bar-cell">
+        <div class="bar-wrap">
+          <div class="bar-bg"><div class="bar-fill" style="width:80%;background:#0891b2"></div></div>
+          <span class="bar-pct">14.1%</span>
+        </div>
+      </td>
+      <td><span class="badge badge-yes">Canonical</span></td>
+    </tr>
+    <tr class="">
+      <td class="rank">6</td>
+      <td>All India</td>
+      <td class="num">141</td>
+      <td class="bar-cell">
+        <div class="bar-wrap">
+          <div class="bar-bg"><div class="bar-fill" style="width:71%;background:#0891b2"></div></div>
+          <span class="bar-pct">12.4%</span>
+        </div>
+      </td>
+      <td><span class="badge badge-yes">Canonical</span></td>
+    </tr>
+    <tr class="even">
+      <td class="rank">7</td>
+      <td>West Bengal</td>
+      <td class="num">139</td>
+      <td class="bar-cell">
+        <div class="bar-wrap">
+          <div class="bar-bg"><div class="bar-fill" style="width:70%;background:#0891b2"></div></div>
+          <span class="bar-pct">12.2%</span>
+        </div>
+      </td>
+      <td><span class="badge badge-yes">Canonical</span></td>
+    </tr>
+    <tr class="">
+      <td class="rank">8</td>
+      <td>Uttar Pradesh</td>
+      <td class="num">130</td>
+      <td class="bar-cell">
+        <div class="bar-wrap">
+          <div class="bar-bg"><div class="bar-fill" style="width:65%;background:#0891b2"></div></div>
+          <span class="bar-pct">11.4%</span>
+        </div>
+      </td>
+      <td><span class="badge badge-yes">Canonical</span></td>
+    </tr>
+    <tr class="even">
+      <td class="rank">9</td>
+      <td>Gujarat</td>
+      <td class="num">129</td>
+      <td class="bar-cell">
+        <div class="bar-wrap">
+          <div class="bar-bg"><div class="bar-fill" style="width:65%;background:#0891b2"></div></div>
+          <span class="bar-pct">11.3%</span>
+        </div>
+      </td>
+      <td><span class="badge badge-yes">Canonical</span></td>
+    </tr>
+    <tr class="">
+      <td class="rank">10</td>
+      <td>Tamil Nadu</td>
+      <td class="num">96</td>
+      <td class="bar-cell">
+        <div class="bar-wrap">
+          <div class="bar-bg"><div class="bar-fill" style="width:48%;background:#0891b2"></div></div>
+          <span class="bar-pct">8.4%</span>
+        </div>
+      </td>
+      <td><span class="badge badge-yes">Canonical</span></td>
+    </tr>
+    <tr class="even">
+      <td class="rank">11</td>
+      <td>Rajasthan</td>
+      <td class="num">87</td>
+      <td class="bar-cell">
+        <div class="bar-wrap">
+          <div class="bar-bg"><div class="bar-fill" style="width:44%;background:#0891b2"></div></div>
+          <span class="bar-pct">7.6%</span>
+        </div>
+      </td>
+      <td><span class="badge badge-yes">Canonical</span></td>
+    </tr>
+    <tr class="">
+      <td class="rank">12</td>
+      <td>Bihar</td>
+      <td class="num">82</td>
+      <td class="bar-cell">
+        <div class="bar-wrap">
+          <div class="bar-bg"><div class="bar-fill" style="width:41%;background:#0891b2"></div></div>
+          <span class="bar-pct">7.2%</span>
+        </div>
+      </td>
+      <td><span class="badge badge-yes">Canonical</span></td>
+    </tr>
+    <tr class="even">
+      <td class="rank">13</td>
+      <td>Chhattisgarh</td>
+      <td class="num">79</td>
+      <td class="bar-cell">
+        <div class="bar-wrap">
+          <div class="bar-bg"><div class="bar-fill" style="width:40%;background:#0891b2"></div></div>
+          <span class="bar-pct">6.9%</span>
+        </div>
+      </td>
+      <td><span class="badge badge-yes">Canonical</span></td>
+    </tr>
+    <tr class="">
+      <td class="rank">14</td>
+      <td>Jharkhand</td>
+      <td class="num">68</td>
+      <td class="bar-cell">
+        <div class="bar-wrap">
+          <div class="bar-bg"><div class="bar-fill" style="width:34%;background:#0891b2"></div></div>
+          <span class="bar-pct">6.0%</span>
+        </div>
+      </td>
+      <td><span class="badge badge-yes">Canonical</span></td>
+    </tr>
+    <tr class="even">
+      <td class="rank">15</td>
+      <td>Odisha</td>
+      <td class="num">62</td>
+      <td class="bar-cell">
+        <div class="bar-wrap">
+          <div class="bar-bg"><div class="bar-fill" style="width:31%;background:#0891b2"></div></div>
+          <span class="bar-pct">5.4%</span>
+        </div>
+      </td>
+      <td><span class="badge badge-yes">Canonical</span></td>
+    </tr>
+    <tr class="">
+      <td class="rank">16</td>
+      <td>Punjab</td>
+      <td class="num">57</td>
+      <td class="bar-cell">
+        <div class="bar-wrap">
+          <div class="bar-bg"><div class="bar-fill" style="width:29%;background:#0891b2"></div></div>
+          <span class="bar-pct">5.0%</span>
+        </div>
+      </td>
+      <td><span class="badge badge-yes">Canonical</span></td>
+    </tr>
+    <tr class="even">
+      <td class="rank">17</td>
+      <td>Haryana</td>
+      <td class="num">55</td>
+      <td class="bar-cell">
+        <div class="bar-wrap">
+          <div class="bar-bg"><div class="bar-fill" style="width:28%;background:#0891b2"></div></div>
+          <span class="bar-pct">4.8%</span>
+        </div>
+      </td>
+      <td><span class="badge badge-yes">Canonical</span></td>
+    </tr>
+    <tr class="">
+      <td class="rank">18</td>
+      <td>Uttarakhand</td>
+      <td class="num">47</td>
+      <td class="bar-cell">
+        <div class="bar-wrap">
+          <div class="bar-bg"><div class="bar-fill" style="width:24%;background:#0891b2"></div></div>
+          <span class="bar-pct">4.1%</span>
+        </div>
+      </td>
+      <td><span class="badge badge-yes">Canonical</span></td>
+    </tr>
+    <tr class="even">
+      <td class="rank">19</td>
+      <td>Jammu & Kashmir</td>
+      <td class="num">20</td>
+      <td class="bar-cell">
+        <div class="bar-wrap">
+          <div class="bar-bg"><div class="bar-fill" style="width:10%;background:#0891b2"></div></div>
+          <span class="bar-pct">1.8%</span>
+        </div>
+      </td>
+      <td><span class="badge badge-yes">Canonical</span></td>
+    </tr>
+    <tr class="">
+      <td class="rank">20</td>
+      <td>Tripura</td>
+      <td class="num">19</td>
+      <td class="bar-cell">
+        <div class="bar-wrap">
+          <div class="bar-bg"><div class="bar-fill" style="width:10%;background:#0891b2"></div></div>
+          <span class="bar-pct">1.7%</span>
+        </div>
+      </td>
+      <td><span class="badge badge-yes">Canonical</span></td>
+    </tr>
+    <tr class="even">
+      <td class="rank">21</td>
+      <td>Kerala</td>
+      <td class="num">18</td>
+      <td class="bar-cell">
+        <div class="bar-wrap">
+          <div class="bar-bg"><div class="bar-fill" style="width:9%;background:#0891b2"></div></div>
+          <span class="bar-pct">1.6%</span>
+        </div>
+      </td>
+      <td><span class="badge badge-yes">Canonical</span></td>
+    </tr>
+    <tr class="">
+      <td class="rank">22</td>
+      <td>Assam</td>
+      <td class="num">16</td>
+      <td class="bar-cell">
+        <div class="bar-wrap">
+          <div class="bar-bg"><div class="bar-fill" style="width:8%;background:#0891b2"></div></div>
+          <span class="bar-pct">1.4%</span>
+        </div>
+      </td>
+      <td><span class="badge badge-yes">Canonical</span></td>
+    </tr>
+    <tr class="even">
+      <td class="rank">23</td>
+      <td>Delhi</td>
+      <td class="num">14</td>
+      <td class="bar-cell">
+        <div class="bar-wrap">
+          <div class="bar-bg"><div class="bar-fill" style="width:7%;background:#0891b2"></div></div>
+          <span class="bar-pct">1.2%</span>
+        </div>
+      </td>
+      <td><span class="badge badge-yes">Canonical</span></td>
+    </tr>
+    <tr class="">
+      <td class="rank">24</td>
+      <td>Orissa</td>
+      <td class="num">9</td>
+      <td class="bar-cell">
+        <div class="bar-wrap">
+          <div class="bar-bg"><div class="bar-fill" style="width:5%;background:#f87171"></div></div>
+          <span class="bar-pct">0.8%</span>
+        </div>
+      </td>
+      <td><span class="badge badge-no">Needs norm.</span></td>
+    </tr>
+    <tr class="even">
+      <td class="rank">25</td>
+      <td>Himachal Pradesh</td>
+      <td class="num">8</td>
+      <td class="bar-cell">
+        <div class="bar-wrap">
+          <div class="bar-bg"><div class="bar-fill" style="width:4%;background:#0891b2"></div></div>
+          <span class="bar-pct">0.7%</span>
+        </div>
+      </td>
+      <td><span class="badge badge-yes">Canonical</span></td>
+    </tr>
+    <tr class="">
+      <td class="rank">26</td>
+      <td>Manipur</td>
+      <td class="num">6</td>
+      <td class="bar-cell">
+        <div class="bar-wrap">
+          <div class="bar-bg"><div class="bar-fill" style="width:3%;background:#0891b2"></div></div>
+          <span class="bar-pct">0.5%</span>
+        </div>
+      </td>
+      <td><span class="badge badge-yes">Canonical</span></td>
+    </tr>
+    <tr class="even">
+      <td class="rank">27</td>
+      <td>UP</td>
+      <td class="num">5</td>
+      <td class="bar-cell">
+        <div class="bar-wrap">
+          <div class="bar-bg"><div class="bar-fill" style="width:3%;background:#f87171"></div></div>
+          <span class="bar-pct">0.4%</span>
+        </div>
+      </td>
+      <td><span class="badge badge-no">Needs norm.</span></td>
+    </tr>
+    <tr class="">
+      <td class="rank">28</td>
+      <td>Nagaland</td>
+      <td class="num">4</td>
+      <td class="bar-cell">
+        <div class="bar-wrap">
+          <div class="bar-bg"><div class="bar-fill" style="width:2%;background:#0891b2"></div></div>
+          <span class="bar-pct">0.4%</span>
+        </div>
+      </td>
+      <td><span class="badge badge-yes">Canonical</span></td>
+    </tr>
+    <tr class="even">
+      <td class="rank">29</td>
+      <td>Southern Karnataka</td>
+      <td class="num">4</td>
+      <td class="bar-cell">
+        <div class="bar-wrap">
+          <div class="bar-bg"><div class="bar-fill" style="width:2%;background:#f87171"></div></div>
+          <span class="bar-pct">0.4%</span>
+        </div>
+      </td>
+      <td><span class="badge badge-no">Needs norm.</span></td>
+    </tr>
+    <tr class="">
+      <td class="rank">30</td>
+      <td>North zone</td>
+      <td class="num">4</td>
+      <td class="bar-cell">
+        <div class="bar-wrap">
+          <div class="bar-bg"><div class="bar-fill" style="width:2%;background:#f87171"></div></div>
+          <span class="bar-pct">0.4%</span>
+        </div>
+      </td>
+      <td><span class="badge badge-no">Needs norm.</span></td>
+    </tr>
+    <tr class="even">
+      <td class="rank">31</td>
+      <td>Meghalaya</td>
+      <td class="num">3</td>
+      <td class="bar-cell">
+        <div class="bar-wrap">
+          <div class="bar-bg"><div class="bar-fill" style="width:2%;background:#0891b2"></div></div>
+          <span class="bar-pct">0.3%</span>
+        </div>
+      </td>
+      <td><span class="badge badge-yes">Canonical</span></td>
+    </tr>
+    <tr class="">
+      <td class="rank">32</td>
+      <td>Sikkim</td>
+      <td class="num">3</td>
+      <td class="bar-cell">
+        <div class="bar-wrap">
+          <div class="bar-bg"><div class="bar-fill" style="width:2%;background:#0891b2"></div></div>
+          <span class="bar-pct">0.3%</span>
+        </div>
+      </td>
+      <td><span class="badge badge-yes">Canonical</span></td>
+    </tr>
+    <tr class="even">
+      <td class="rank">33</td>
+      <td>Arunachal Pradesh</td>
+      <td class="num">3</td>
+      <td class="bar-cell">
+        <div class="bar-wrap">
+          <div class="bar-bg"><div class="bar-fill" style="width:2%;background:#0891b2"></div></div>
+          <span class="bar-pct">0.3%</span>
+        </div>
+      </td>
+      <td><span class="badge badge-yes">Canonical</span></td>
+    </tr>
+    <tr class="">
+      <td class="rank">34</td>
+      <td>Goa</td>
+      <td class="num">3</td>
+      <td class="bar-cell">
+        <div class="bar-wrap">
+          <div class="bar-bg"><div class="bar-fill" style="width:2%;background:#0891b2"></div></div>
+          <span class="bar-pct">0.3%</span>
+        </div>
+      </td>
+      <td><span class="badge badge-yes">Canonical</span></td>
+    </tr>
+    <tr class="even">
+      <td class="rank">35</td>
+      <td>South western</td>
+      <td class="num">3</td>
+      <td class="bar-cell">
+        <div class="bar-wrap">
+          <div class="bar-bg"><div class="bar-fill" style="width:2%;background:#f87171"></div></div>
+          <span class="bar-pct">0.3%</span>
+        </div>
+      </td>
+      <td><span class="badge badge-no">Needs norm.</span></td>
+    </tr>
+    <tr class="">
+      <td class="rank">36</td>
+      <td>North East</td>
+      <td class="num">3</td>
+      <td class="bar-cell">
+        <div class="bar-wrap">
+          <div class="bar-bg"><div class="bar-fill" style="width:2%;background:#f87171"></div></div>
+          <span class="bar-pct">0.3%</span>
+        </div>
+      </td>
+      <td><span class="badge badge-no">Needs norm.</span></td>
+    </tr>
+    <tr class="even">
+      <td class="rank">37</td>
+      <td>North west</td>
+      <td class="num">3</td>
+      <td class="bar-cell">
+        <div class="bar-wrap">
+          <div class="bar-bg"><div class="bar-fill" style="width:2%;background:#f87171"></div></div>
+          <span class="bar-pct">0.3%</span>
+        </div>
+      </td>
+      <td><span class="badge badge-no">Needs norm.</span></td>
+    </tr>
+    <tr class="">
+      <td class="rank">38</td>
+      <td>South Indian states</td>
+      <td class="num">3</td>
+      <td class="bar-cell">
+        <div class="bar-wrap">
+          <div class="bar-bg"><div class="bar-fill" style="width:2%;background:#f87171"></div></div>
+          <span class="bar-pct">0.3%</span>
+        </div>
+      </td>
+      <td><span class="badge badge-no">Needs norm.</span></td>
+    </tr>
+    <tr class="even">
+      <td class="rank">39</td>
+      <td>Pondicherry</td>
+      <td class="num">2</td>
+      <td class="bar-cell">
+        <div class="bar-wrap">
+          <div class="bar-bg"><div class="bar-fill" style="width:1%;background:#f87171"></div></div>
+          <span class="bar-pct">0.2%</span>
+        </div>
+      </td>
+      <td><span class="badge badge-no">Needs norm.</span></td>
+    </tr>
+    <tr class="">
+      <td class="rank">40</td>
+      <td>Central and Western Parts of Uttar Pradesh</td>
+      <td class="num">2</td>
+      <td class="bar-cell">
+        <div class="bar-wrap">
+          <div class="bar-bg"><div class="bar-fill" style="width:1%;background:#f87171"></div></div>
+          <span class="bar-pct">0.2%</span>
+        </div>
+      </td>
+      <td><span class="badge badge-no">Needs norm.</span></td>
+    </tr>
+    <tr class="even">
+      <td class="rank">41</td>
+      <td>North Zone</td>
+      <td class="num">2</td>
+      <td class="bar-cell">
+        <div class="bar-wrap">
+          <div class="bar-bg"><div class="bar-fill" style="width:1%;background:#f87171"></div></div>
+          <span class="bar-pct">0.2%</span>
+        </div>
+      </td>
+      <td><span class="badge badge-no">Needs norm.</span></td>
+    </tr>
+    <tr class="">
+      <td class="rank">42</td>
+      <td>South Zone</td>
+      <td class="num">2</td>
+      <td class="bar-cell">
+        <div class="bar-wrap">
+          <div class="bar-bg"><div class="bar-fill" style="width:1%;background:#f87171"></div></div>
+          <span class="bar-pct">0.2%</span>
+        </div>
+      </td>
+      <td><span class="badge badge-no">Needs norm.</span></td>
+    </tr>
+    <tr class="even">
+      <td class="rank">43</td>
+      <td>HR</td>
+      <td class="num">2</td>
+      <td class="bar-cell">
+        <div class="bar-wrap">
+          <div class="bar-bg"><div class="bar-fill" style="width:1%;background:#f87171"></div></div>
+          <span class="bar-pct">0.2%</span>
+        </div>
+      </td>
+      <td><span class="badge badge-no">Needs norm.</span></td>
+    </tr>
+    <tr class="">
+      <td class="rank">44</td>
+      <td>PB</td>
+      <td class="num">2</td>
+      <td class="bar-cell">
+        <div class="bar-wrap">
+          <div class="bar-bg"><div class="bar-fill" style="width:1%;background:#f87171"></div></div>
+          <span class="bar-pct">0.2%</span>
+        </div>
+      </td>
+      <td><span class="badge badge-no">Needs norm.</span></td>
+    </tr>
+    <tr class="even">
+      <td class="rank">45</td>
+      <td>BH</td>
+      <td class="num">2</td>
+      <td class="bar-cell">
+        <div class="bar-wrap">
+          <div class="bar-bg"><div class="bar-fill" style="width:1%;background:#f87171"></div></div>
+          <span class="bar-pct">0.2%</span>
+        </div>
+      </td>
+      <td><span class="badge badge-no">Needs norm.</span></td>
+    </tr>
+    <tr class="">
+      <td class="rank">46</td>
+      <td>Utter Pradesh</td>
+      <td class="num">2</td>
+      <td class="bar-cell">
+        <div class="bar-wrap">
+          <div class="bar-bg"><div class="bar-fill" style="width:1%;background:#f87171"></div></div>
+          <span class="bar-pct">0.2%</span>
+        </div>
+      </td>
+      <td><span class="badge badge-no">Needs norm.</span></td>
+    </tr>
+    <tr class="even">
+      <td class="rank">47</td>
+      <td>Mizoram</td>
+      <td class="num">2</td>
+      <td class="bar-cell">
+        <div class="bar-wrap">
+          <div class="bar-bg"><div class="bar-fill" style="width:1%;background:#0891b2"></div></div>
+          <span class="bar-pct">0.2%</span>
+        </div>
+      </td>
+      <td><span class="badge badge-yes">Canonical</span></td>
+    </tr>
+    <tr class="">
+      <td class="rank">48</td>
+      <td>MP</td>
+      <td class="num">2</td>
+      <td class="bar-cell">
+        <div class="bar-wrap">
+          <div class="bar-bg"><div class="bar-fill" style="width:1%;background:#f87171"></div></div>
+          <span class="bar-pct">0.2%</span>
+        </div>
+      </td>
+      <td><span class="badge badge-no">Needs norm.</span></td>
+    </tr>
+    <tr class="even">
+      <td class="rank">49</td>
+      <td>Gujrat</td>
+      <td class="num">2</td>
+      <td class="bar-cell">
+        <div class="bar-wrap">
+          <div class="bar-bg"><div class="bar-fill" style="width:1%;background:#f87171"></div></div>
+          <span class="bar-pct">0.2%</span>
+        </div>
+      </td>
+      <td><span class="badge badge-no">Needs norm.</span></td>
+    </tr>
+    <tr class="">
+      <td class="rank">50</td>
+      <td>Central zone</td>
+      <td class="num">1</td>
+      <td class="bar-cell">
+        <div class="bar-wrap">
+          <div class="bar-bg"><div class="bar-fill" style="width:1%;background:#f87171"></div></div>
+          <span class="bar-pct">0.1%</span>
+        </div>
+      </td>
+      <td><span class="badge badge-no">Needs norm.</span></td>
+    </tr>
+    <tr class="even">
+      <td class="rank">51</td>
+      <td>Purulia</td>
+      <td class="num">1</td>
+      <td class="bar-cell">
+        <div class="bar-wrap">
+          <div class="bar-bg"><div class="bar-fill" style="width:1%;background:#f87171"></div></div>
+          <span class="bar-pct">0.1%</span>
+        </div>
+      </td>
+      <td><span class="badge badge-no">Needs norm.</span></td>
+    </tr>
+    <tr class="">
+      <td class="rank">52</td>
+      <td>Western Maharashtra</td>
+      <td class="num">1</td>
+      <td class="bar-cell">
+        <div class="bar-wrap">
+          <div class="bar-bg"><div class="bar-fill" style="width:1%;background:#f87171"></div></div>
+          <span class="bar-pct">0.1%</span>
+        </div>
+      </td>
+      <td><span class="badge badge-no">Needs norm.</span></td>
+    </tr>
+    <tr class="even">
+      <td class="rank">53</td>
+      <td>Khagaria</td>
+      <td class="num">1</td>
+      <td class="bar-cell">
+        <div class="bar-wrap">
+          <div class="bar-bg"><div class="bar-fill" style="width:1%;background:#f87171"></div></div>
+          <span class="bar-pct">0.1%</span>
+        </div>
+      </td>
+      <td><span class="badge badge-no">Needs norm.</span></td>
+    </tr>
+    <tr class="">
+      <td class="rank">54</td>
+      <td>Northern plains</td>
+      <td class="num">1</td>
+      <td class="bar-cell">
+        <div class="bar-wrap">
+          <div class="bar-bg"><div class="bar-fill" style="width:1%;background:#f87171"></div></div>
+          <span class="bar-pct">0.1%</span>
+        </div>
+      </td>
+      <td><span class="badge badge-no">Needs norm.</span></td>
+    </tr>
+    <tr class="even">
+      <td class="rank">55</td>
+      <td>West</td>
+      <td class="num">1</td>
+      <td class="bar-cell">
+        <div class="bar-wrap">
+          <div class="bar-bg"><div class="bar-fill" style="width:1%;background:#f87171"></div></div>
+          <span class="bar-pct">0.1%</span>
+        </div>
+      </td>
+      <td><span class="badge badge-no">Needs norm.</span></td>
+    </tr>
+    <tr class="">
+      <td class="rank">56</td>
+      <td>RJ</td>
+      <td class="num">1</td>
+      <td class="bar-cell">
+        <div class="bar-wrap">
+          <div class="bar-bg"><div class="bar-fill" style="width:1%;background:#f87171"></div></div>
+          <span class="bar-pct">0.1%</span>
+        </div>
+      </td>
+      <td><span class="badge badge-no">Needs norm.</span></td>
+    </tr>
+    <tr class="even">
+      <td class="rank">57</td>
+      <td>WB</td>
+      <td class="num">1</td>
+      <td class="bar-cell">
+        <div class="bar-wrap">
+          <div class="bar-bg"><div class="bar-fill" style="width:1%;background:#f87171"></div></div>
+          <span class="bar-pct">0.1%</span>
+        </div>
+      </td>
+      <td><span class="badge badge-no">Needs norm.</span></td>
+    </tr>
+    <tr class="">
+      <td class="rank">58</td>
+      <td>West Zone</td>
+      <td class="num">1</td>
+      <td class="bar-cell">
+        <div class="bar-wrap">
+          <div class="bar-bg"><div class="bar-fill" style="width:1%;background:#f87171"></div></div>
+          <span class="bar-pct">0.1%</span>
+        </div>
+      </td>
+      <td><span class="badge badge-no">Needs norm.</span></td>
+    </tr>
+    <tr class="even">
+      <td class="rank">59</td>
+      <td>Central and East india</td>
+      <td class="num">1</td>
+      <td class="bar-cell">
+        <div class="bar-wrap">
+          <div class="bar-bg"><div class="bar-fill" style="width:1%;background:#f87171"></div></div>
+          <span class="bar-pct">0.1%</span>
+        </div>
+      </td>
+      <td><span class="badge badge-no">Needs norm.</span></td>
+    </tr>
+    <tr class="">
+      <td class="rank">60</td>
+      <td>Northern Karnataka</td>
+      <td class="num">1</td>
+      <td class="bar-cell">
+        <div class="bar-wrap">
+          <div class="bar-bg"><div class="bar-fill" style="width:1%;background:#f87171"></div></div>
+          <span class="bar-pct">0.1%</span>
+        </div>
+      </td>
+      <td><span class="badge badge-no">Needs norm.</span></td>
+    </tr>
+    <tr class="even">
+      <td class="rank">61</td>
+      <td>West and South</td>
+      <td class="num">1</td>
+      <td class="bar-cell">
+        <div class="bar-wrap">
+          <div class="bar-bg"><div class="bar-fill" style="width:1%;background:#f87171"></div></div>
+          <span class="bar-pct">0.1%</span>
+        </div>
+      </td>
+      <td><span class="badge badge-no">Needs norm.</span></td>
+    </tr>
+    <tr class="">
+      <td class="rank">62</td>
+      <td>South &Central Zone</td>
+      <td class="num">1</td>
+      <td class="bar-cell">
+        <div class="bar-wrap">
+          <div class="bar-bg"><div class="bar-fill" style="width:1%;background:#f87171"></div></div>
+          <span class="bar-pct">0.1%</span>
+        </div>
+      </td>
+      <td><span class="badge badge-no">Needs norm.</span></td>
+    </tr>
+    <tr class="even">
+      <td class="rank">63</td>
+      <td>North east</td>
+      <td class="num">1</td>
+      <td class="bar-cell">
+        <div class="bar-wrap">
+          <div class="bar-bg"><div class="bar-fill" style="width:1%;background:#f87171"></div></div>
+          <span class="bar-pct">0.1%</span>
+        </div>
+      </td>
+      <td><span class="badge badge-no">Needs norm.</span></td>
+    </tr>
+    <tr class="">
+      <td class="rank">64</td>
+      <td>Ladakh</td>
+      <td class="num">1</td>
+      <td class="bar-cell">
+        <div class="bar-wrap">
+          <div class="bar-bg"><div class="bar-fill" style="width:1%;background:#0891b2"></div></div>
+          <span class="bar-pct">0.1%</span>
+        </div>
+      </td>
+      <td><span class="badge badge-yes">Canonical</span></td>
+    </tr>
+    <tr class="even">
+      <td class="rank">65</td>
+      <td>CG</td>
+      <td class="num">1</td>
+      <td class="bar-cell">
+        <div class="bar-wrap">
+          <div class="bar-bg"><div class="bar-fill" style="width:1%;background:#f87171"></div></div>
+          <span class="bar-pct">0.1%</span>
+        </div>
+      </td>
+      <td><span class="badge badge-no">Needs norm.</span></td>
+    </tr>
+    <tr class="">
+      <td class="rank">66</td>
+      <td>TN</td>
+      <td class="num">1</td>
+      <td class="bar-cell">
+        <div class="bar-wrap">
+          <div class="bar-bg"><div class="bar-fill" style="width:1%;background:#f87171"></div></div>
+          <span class="bar-pct">0.1%</span>
+        </div>
+      </td>
+      <td><span class="badge badge-no">Needs norm.</span></td>
+    </tr>
+    <tr class="even">
+      <td class="rank">67</td>
+      <td>JH</td>
+      <td class="num">1</td>
+      <td class="bar-cell">
+        <div class="bar-wrap">
+          <div class="bar-bg"><div class="bar-fill" style="width:1%;background:#f87171"></div></div>
+          <span class="bar-pct">0.1%</span>
+        </div>
+      </td>
+      <td><span class="badge badge-no">Needs norm.</span></td>
+    </tr>
+    <tr class="">
+      <td class="rank">68</td>
+      <td>NE</td>
+      <td class="num">1</td>
+      <td class="bar-cell">
+        <div class="bar-wrap">
+          <div class="bar-bg"><div class="bar-fill" style="width:1%;background:#f87171"></div></div>
+          <span class="bar-pct">0.1%</span>
+        </div>
+      </td>
+      <td><span class="badge badge-no">Needs norm.</span></td>
+    </tr>
+    <tr class="even">
+      <td class="rank">69</td>
+      <td>NW</td>
+      <td class="num">1</td>
+      <td class="bar-cell">
+        <div class="bar-wrap">
+          <div class="bar-bg"><div class="bar-fill" style="width:1%;background:#f87171"></div></div>
+          <span class="bar-pct">0.1%</span>
+        </div>
+      </td>
+      <td><span class="badge badge-no">Needs norm.</span></td>
+    </tr>
+    <tr class="">
+      <td class="rank">70</td>
+      <td>Central</td>
+      <td class="num">1</td>
+      <td class="bar-cell">
+        <div class="bar-wrap">
+          <div class="bar-bg"><div class="bar-fill" style="width:1%;background:#f87171"></div></div>
+          <span class="bar-pct">0.1%</span>
+        </div>
+      </td>
+      <td><span class="badge badge-no">Needs norm.</span></td>
+    </tr>
+    <tr class="even">
+      <td class="rank">71</td>
+      <td>Western Uttar Pradesh</td>
+      <td class="num">1</td>
+      <td class="bar-cell">
+        <div class="bar-wrap">
+          <div class="bar-bg"><div class="bar-fill" style="width:1%;background:#f87171"></div></div>
+          <span class="bar-pct">0.1%</span>
+        </div>
+      </td>
+      <td><span class="badge badge-no">Needs norm.</span></td>
+    </tr>
+    <tr class="">
+      <td class="rank">72</td>
+      <td>Eastern Uttar Pradesh</td>
+      <td class="num">1</td>
+      <td class="bar-cell">
+        <div class="bar-wrap">
+          <div class="bar-bg"><div class="bar-fill" style="width:1%;background:#f87171"></div></div>
+          <span class="bar-pct">0.1%</span>
+        </div>
+      </td>
+      <td><span class="badge badge-no">Needs norm.</span></td>
+    </tr>
+    <tr class="even">
+      <td class="rank">73</td>
+      <td>Puducherry</td>
+      <td class="num">1</td>
+      <td class="bar-cell">
+        <div class="bar-wrap">
+          <div class="bar-bg"><div class="bar-fill" style="width:1%;background:#0891b2"></div></div>
+          <span class="bar-pct">0.1%</span>
+        </div>
+      </td>
+      <td><span class="badge badge-yes">Canonical</span></td>
+    </tr>
+  </tbody>
+</table>
+</div>
+<script>
+function filter(inputId, tableId) {
+    const q = document.getElementById(inputId).value.toLowerCase();
+    document.querySelectorAll('#' + tableId + ' tbody tr').forEach(tr => {
+        tr.classList.toggle('hidden', !tr.textContent.toLowerCase().includes(q));
+    });
+}
+</script>
+</body>
+</html>

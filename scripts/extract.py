@@ -10,16 +10,26 @@ def get_converter():
     pipeline_options = PdfPipelineOptions()
     pipeline_options.do_ocr = False
     pipeline_options.do_table_structure = True
-    pipeline_options.images_scale = 0.5
+    pipeline_options.images_scale = 0.25  # lower = faster on image-heavy PDFs
+
+    # Force CPU to avoid CUDA init errors on servers with outdated GPU drivers.
+    # AcceleratorOptions was added in docling v2 — skip gracefully on older builds.
+    try:
+        from docling.datamodel.pipeline_options import AcceleratorOptions, AcceleratorDevice
+        pipeline_options.accelerator_options = AcceleratorOptions(
+            num_threads=4, device=AcceleratorDevice.CPU
+        )
+    except ImportError:
+        pass
 
     return DocumentConverter(
         format_options={InputFormat.PDF: PdfFormatOption(pipeline_options=pipeline_options)}
     )
 
 
-def extract(pdf_path: Path, output_dir: Path, converter) -> Path:
+def extract(pdf_path: Path, output_dir: Path, converter, stem: str = None) -> Path:
     all_md = []
-    table_idx = 0
+    out_name = stem if stem else pdf_path.stem
 
     for start in range(1, 10001, BATCH_SIZE):
         end = start + BATCH_SIZE - 1
@@ -32,20 +42,17 @@ def extract(pdf_path: Path, output_dir: Path, converter) -> Path:
                 print("end of document")
                 break
             all_md.append(md)
+            print(f"ok ({len(md):,} chars)")
 
-            for table in doc.tables:
-                df = table.export_to_dataframe(doc)
-                df.to_csv(output_dir / f"table_{table_idx}.csv", index=False)
-                table_idx += 1
-
-            print(f"ok ({len(md):,} chars, {len(doc.tables)} tables)")
-
-        except Exception:
-            print("end of document")
+        except Exception as e:
+            if all_md:
+                print("end of document")
+            else:
+                print(f"ERROR: {e}")
             break
 
     full_md = "\n\n".join(all_md)
-    out = output_dir / f"{pdf_path.stem}.md"
+    out = output_dir / f"{out_name}.md"
     out.write_text(full_md, encoding="utf-8")
-    print(f"  extracted {len(full_md):,} chars, {table_idx} tables -> {out.name}")
+    print(f"  extracted {len(full_md):,} chars -> {out.name}")
     return out

@@ -1,0 +1,901 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PPVFRA Document Parser — Project Update</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Segoe UI', system-ui, sans-serif; background: #fff; color: #111; display: flex; height: 100vh; overflow: hidden; }
+
+  #sidebar {
+    width: 56px; min-width: 56px; background: #f5f5f5; border-right: 1px solid #ddd;
+    display: flex; flex-direction: column; align-items: center; padding-top: 20px; gap: 8px;
+    overflow-y: auto;
+  }
+  .nav-btn {
+    width: 36px; height: 36px; border-radius: 50%; border: 1px solid #ccc;
+    background: #fff; color: #555; font-size: 12px; font-weight: 600;
+    cursor: pointer; display: flex; align-items: center; justify-content: center;
+    transition: all 0.15s; flex-shrink: 0;
+  }
+  .nav-btn:hover { background: #111; color: #fff; border-color: #111; }
+  .nav-btn.active { background: #111; color: #fff; border-color: #111; }
+
+  #main { flex: 1; display: flex; flex-direction: column; overflow: hidden; }
+  #slide-area { flex: 1; overflow-y: auto; padding: 48px 64px; }
+
+  #bottom-bar {
+    padding: 12px 64px; border-top: 1px solid #e5e5e5;
+    display: flex; justify-content: space-between; align-items: center;
+    background: #fafafa;
+  }
+  .arrow-btn {
+    background: none; border: 1px solid #ccc; color: #333; padding: 6px 18px;
+    border-radius: 4px; cursor: pointer; font-size: 13px; font-weight: 500;
+    transition: all 0.15s;
+  }
+  .arrow-btn:hover { background: #111; color: #fff; border-color: #111; }
+  .arrow-btn:disabled { opacity: 0.25; cursor: default; }
+  #counter { font-size: 12px; color: #999; }
+
+  .slide { display: none; animation: fadeIn 0.18s ease; }
+  .slide.active { display: block; }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: translateY(0); } }
+
+  h1 { font-size: 26px; font-weight: 700; color: #111; margin-bottom: 6px; }
+  .sub { font-size: 14px; color: #888; margin-bottom: 28px; }
+  h2 { font-size: 15px; font-weight: 700; color: #111; margin: 24px 0 10px; border-bottom: 1px solid #e5e5e5; padding-bottom: 6px; }
+  h3 { font-size: 13px; font-weight: 700; color: #333; margin: 14px 0 5px; }
+  p  { font-size: 13.5px; color: #444; line-height: 1.7; margin-bottom: 10px; }
+
+  ul { padding-left: 18px; margin: 5px 0 12px; }
+  li { font-size: 13px; color: #444; margin-bottom: 4px; line-height: 1.6; }
+  li strong { color: #111; }
+
+  pre {
+    background: #f7f7f7; border: 1px solid #e0e0e0; border-radius: 6px;
+    padding: 14px 16px; overflow-x: auto; font-size: 12px; line-height: 1.75;
+    color: #222; font-family: 'Cascadia Code', 'Fira Code', 'Consolas', monospace; margin: 8px 0;
+  }
+  code { font-family: 'Cascadia Code', 'Fira Code', 'Consolas', monospace; font-size: 12px; background: #f0f0f0; padding: 1px 5px; border-radius: 3px; }
+  .cm { color: #999; } .key { color: #222; font-weight: 600; } .str { color: #555; }
+
+  .grid { display: grid; gap: 14px; margin-top: 4px; }
+  .grid.col2 { grid-template-columns: 1fr 1fr; }
+  .grid.col3 { grid-template-columns: 1fr 1fr 1fr; }
+  .grid.col4 { grid-template-columns: 1fr 1fr 1fr 1fr; }
+  .box { background: #fafafa; border: 1px solid #e0e0e0; border-radius: 6px; padding: 14px 16px; }
+  .box-title { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 1px; color: #888; margin-bottom: 8px; }
+
+  table { width: 100%; border-collapse: collapse; font-size: 13px; margin: 10px 0; }
+  th { background: #f5f5f5; padding: 8px 12px; text-align: left; font-size: 11px; text-transform: uppercase; letter-spacing: 0.7px; color: #777; border-bottom: 1px solid #ddd; }
+  td { padding: 8px 12px; border-bottom: 1px solid #eee; color: #444; vertical-align: top; }
+  tr:last-child td { border-bottom: none; }
+
+  .tag { display: inline-block; padding: 2px 8px; border-radius: 3px; font-size: 11px; font-weight: 600; }
+  .tag-ok   { background: #e8f5e9; color: #2e7d32; border: 1px solid #c8e6c9; }
+  .tag-warn { background: #fff8e1; color: #f57f17; border: 1px solid #ffe082; }
+  .tag-no   { background: #fce4ec; color: #c62828; border: 1px solid #f8bbd9; }
+  .tag-blue { background: #e3f2fd; color: #1565c0; border: 1px solid #bbdefb; }
+
+  .note { background: #f9f9f9; border-left: 3px solid #bbb; padding: 10px 14px; margin: 12px 0; font-size: 13px; color: #555; line-height: 1.6; }
+
+  /* pipeline arrow diagram */
+  .pipeline { display: flex; align-items: center; gap: 0; margin: 20px 0; flex-wrap: wrap; }
+  .pipe-step {
+    background: #f5f5f5; border: 1px solid #ddd; border-radius: 6px;
+    padding: 12px 16px; text-align: center; min-width: 110px;
+  }
+  .pipe-step .ps-icon { font-size: 22px; margin-bottom: 4px; }
+  .pipe-step .ps-label { font-size: 11px; font-weight: 700; color: #333; }
+  .pipe-step .ps-sub   { font-size: 10px; color: #888; margin-top: 2px; }
+  .pipe-arrow { font-size: 18px; color: #bbb; padding: 0 6px; }
+
+  /* match-type legend */
+  .mt { display: inline-block; padding: 1px 7px; border-radius: 3px; font-size: 11px; font-weight: 600; margin-right: 4px; }
+  .mt-exact  { background: #e8f5e9; color: #2e7d32; }
+  .mt-alias  { background: #e3f2fd; color: #1565c0; }
+  .mt-fuzzy  { background: #fff8e1; color: #e65100; }
+  .mt-none   { background: #fce4ec; color: #c62828; }
+</style>
+</head>
+<body>
+
+<div id="sidebar"></div>
+<div id="main">
+  <div id="slide-area"></div>
+  <div id="bottom-bar">
+    <button class="arrow-btn" id="prev" onclick="navigate(-1)">← Prev</button>
+    <span id="counter"></span>
+    <button class="arrow-btn" id="next" onclick="navigate(1)">Next →</button>
+  </div>
+</div>
+
+<script>
+const slides = [
+
+// ── 1. Title / overview ───────────────────────────────────────────────────────
+{ content: `
+<h1>PPVFRA Document Parser</h1>
+<p class="sub">End-to-end pipeline — gazette PDFs → structured data → geo-tagged → cloud → interactive map</p>
+
+<div class="pipeline">
+  <div class="pipe-step"><div class="ps-icon">📄</div><div class="ps-label">PDF Gazette</div><div class="ps-sub">PPVFRA journals</div></div>
+  <div class="pipe-arrow">→</div>
+  <div class="pipe-step"><div class="ps-icon">✂️</div><div class="ps-label">Chunk</div><div class="ps-sub">one variety per chunk</div></div>
+  <div class="pipe-arrow">→</div>
+  <div class="pipe-step"><div class="ps-icon">🤖</div><div class="ps-label">5-Pass LLM</div><div class="ps-sub">Ollama / local</div></div>
+  <div class="pipe-arrow">→</div>
+  <div class="pipe-step"><div class="ps-icon">🗂️</div><div class="ps-label">JSON</div><div class="ps-sub">382 records · 8 months</div></div>
+  <div class="pipe-arrow">→</div>
+  <div class="pipe-step"><div class="ps-icon">🍃</div><div class="ps-label">MongoDB</div><div class="ps-sub">varieties collection</div></div>
+  <div class="pipe-arrow">→</div>
+  <div class="pipe-step"><div class="ps-icon">🗺️</div><div class="ps-label">Geotagging</div><div class="ps-sub">GADM + fuzzy match</div></div>
+  <div class="pipe-arrow">→</div>
+  <div class="pipe-step"><div class="ps-icon">☁️</div><div class="ps-label">Atlas Sync</div><div class="ps-sub">cloud MongoDB</div></div>
+  <div class="pipe-arrow">→</div>
+  <div class="pipe-step"><div class="ps-icon">🌐</div><div class="ps-label">Web App</div><div class="ps-sub">FastAPI + Leaflet</div></div>
+</div>
+
+<div class="grid col3" style="margin-top:8px">
+  <div class="box">
+    <div class="box-title">Data Scale</div>
+    <ul>
+      <li><strong>8 months</strong> of gazette journals processed</li>
+      <li><strong>382 variety records</strong> extracted</li>
+      <li><strong>22 fields</strong> per record + 4 nested sections</li>
+      <li>DUS morphology tables, agronomic attributes, applicant geo</li>
+    </ul>
+  </div>
+  <div class="box">
+    <div class="box-title">MongoDB Collections</div>
+    <ul>
+      <li><strong>varieties</strong> — all extracted fields, same <code>_id</code></li>
+      <li><strong>locations</strong> — geo coordinates only, linked by <code>_id</code></li>
+      <li>2dsphere indexes on state + district points</li>
+      <li>Mirrored to Atlas for deployment</li>
+    </ul>
+  </div>
+  <div class="box">
+    <div class="box-title">Web Interface</div>
+    <ul>
+      <li>Dark UI — filterable table with 9 filter dimensions</li>
+      <li>Full detail panel — all 22 fields + DUS tables</li>
+      <li>Map view — light India map, clustered pins</li>
+      <li>Click any pin → detail panel slides open</li>
+    </ul>
+  </div>
+</div>
+` },
+
+// ── 2. JSON Schema ────────────────────────────────────────────────────────────
+{ content: `
+<h1>JSON Output Structure</h1>
+<p class="sub">One record per plant variety — 22 scalar fields + 4 nested sections</p>
+<div class="grid col2">
+<div>
+<pre>{
+  <span class="cm">// ── Identity ──────────────────────────</span>
+  <span class="key">"denomination"</span>:           <span class="str">"B 2038"</span>,
+  <span class="key">"reg_no"</span>:                 <span class="str">"REG/2022/0185"</span>,
+  <span class="key">"crop_name"</span>:              <span class="str">"Pearl Millet"</span>,
+  <span class="key">"scientific_name"</span>:        <span class="str">"Pennisetum glaucum"</span>,
+  <span class="key">"category"</span>:               <span class="str">"Cereal"</span>,         <span class="cm">// computed, not read from PDF</span>
+  <span class="key">"variety_type"</span>:           <span class="str">"Extant (VCK)"</span>,
+  <span class="key">"classification"</span>:         <span class="str">"Typical"</span>,
+
+  <span class="cm">// ── Agronomic scalars ─────────────────</span>
+  <span class="key">"season"</span>:        [<span class="str">"Kharif"</span>, <span class="str">"Rabi"</span>],
+  <span class="key">"maturity"</span>:               <span class="str">"Early"</span>,
+  <span class="key">"irrigation"</span>:             <span class="str">"Both"</span>,
+  <span class="key">"soil_fertility"</span>:         <span class="str">"Low to High"</span>,
+  <span class="key">"states"</span>:        [<span class="str">"Andhra Pradesh"</span>, <span class="str">"Karnataka"</span>],
+  <span class="key">"districts"</span>:     [<span class="str">"Karimnagar"</span>],
+
+  <span class="cm">// ── Applicant ─────────────────────────</span>
+  <span class="key">"applicant"</span>:              <span class="str">"Mahyco Private Limited"</span>,
+  <span class="key">"applicant_is_human"</span>:     false,
+  <span class="key">"applicant_address"</span>:      <span class="str">"Dawalwadi, Jalna"</span>,
+  <span class="key">"applicant_state"</span>:        <span class="str">"Maharashtra"</span>,
+  <span class="key">"applicant_district"</span>:     <span class="str">"Jalna"</span>,
+  <span class="key">"filing_date"</span>:            <span class="str">"21/05/2007"</span>,
+  <span class="key">"acceptance_date"</span>:        <span class="str">"18/12/2025"</span>,
+  <span class="key">"ref_varieties"</span>: [<span class="str">"Nandi 8"</span>],
+
+  <span class="cm">// ── Nested sections ───────────────────</span>
+  <span class="key">"agronomic_attributes"</span>: { <span class="str">"yield_potential"</span>: <span class="str">"5-6 q/acre"</span>, ... },
+  <span class="key">"dus_grouping"</span>:   { <span class="str">"spike_shape"</span>: <span class="str">"Conical"</span>, ... },
+  <span class="key">"dus_candidate"</span>:  { <span class="str">"spike_density"</span>: <span class="str">"Semi-compact"</span> },
+  <span class="key">"dus_reference"</span>:  [{ <span class="str">"name"</span>: <span class="str">"Nandi 8"</span>, <span class="str">"characteristics"</span>: {...} }],
+  <span class="key">"source_pdf"</span>: <span class="str">"2025_dec.pdf"</span>
+}</pre>
+</div>
+<div>
+<h2>Field Domains</h2>
+<table>
+  <thead><tr><th>Field</th><th>Values</th></tr></thead>
+  <tbody>
+    <tr><td>category</td><td>Cereal · Oilseed · Pulse · Vegetable · Fruit · Flower · Spice · Fiber · Timber · Cash Crop · Medicinal · Forage · Other</td></tr>
+    <tr><td>variety_type</td><td>New · Farmer · Extant (VCK)</td></tr>
+    <tr><td>classification</td><td>Typical · Hybrid · Parental Line</td></tr>
+    <tr><td>season</td><td>Kharif · Rabi · Zaid · Perennial</td></tr>
+    <tr><td>maturity</td><td>Early (&lt;90d) · Medium · Late (&gt;120d)</td></tr>
+    <tr><td>irrigation</td><td>Irrigated · Rainfed · Both</td></tr>
+    <tr><td>applicant_is_human</td><td>true · false · null</td></tr>
+    <tr><td>states</td><td>Standard state/UT names · "All India"</td></tr>
+    <tr><td>dates</td><td>DD/MM/YYYY string · null</td></tr>
+  </tbody>
+</table>
+<div class="note">
+  <strong>_id</strong> is a deterministic MD5 hash of <code>denomination | crop_name | filing_date</code> — identical across local MongoDB and Atlas, so the <code>varieties</code> and <code>locations</code> collections join cleanly by <code>_id</code>.
+</div>
+</div>
+</div>
+` },
+
+// ── 3. 5-Pass LLM ─────────────────────────────────────────────────────────────
+{ content: `
+<h1>5-Pass LLM Extraction</h1>
+<p class="sub">One PDF chunk per variety → 5 focused Ollama calls → merged JSON record</p>
+
+<div class="grid col3">
+  <div class="box">
+    <div class="box-title">Pass 1 — Variety Identity</div>
+    <ul>
+      <li>denomination, reg_no, crop_name, scientific_name</li>
+      <li>variety_type, classification</li>
+      <li><strong>category</strong> — computed from crop_name via lookup table, never read from document</li>
+    </ul>
+  </div>
+  <div class="box">
+    <div class="box-title">Pass 2 — Scalars + Geography</div>
+    <ul>
+      <li>season mapped from sowing month text</li>
+      <li>maturity · irrigation · soil_fertility</li>
+      <li>states → standardised to official names</li>
+      <li>districts captured separately</li>
+      <li>filing / acceptance / commercialization dates → DD/MM/YYYY</li>
+      <li>ref_varieties — tracking codes stripped</li>
+    </ul>
+  </div>
+  <div class="box">
+    <div class="box-title">Pass 3 — Applicant Block</div>
+    <ul>
+      <li>applicant name only (stops before address)</li>
+      <li>applicant_is_human — individual vs company/institute/govt</li>
+      <li>applicant_address, applicant_state, applicant_district</li>
+      <li>Isolated so individual-detection logic gets full attention</li>
+    </ul>
+  </div>
+</div>
+<div class="grid col2" style="margin-top:14px">
+  <div class="box">
+    <div class="box-title">Pass 4 — DUS Sections A + B + C</div>
+    <ul>
+      <li>Section A: grouping characteristics table (2-col or 3-col)</li>
+      <li>Section B: candidate distinguishing characters</li>
+      <li>Section C: reference varieties — one entry per variety name</li>
+      <li>Trait keys → snake_case, parentheticals stripped</li>
+      <li>"Absent" / "Present" kept as values, never coerced to null</li>
+    </ul>
+  </div>
+  <div class="box">
+    <div class="box-title">Pass 5 — Agronomic Attributes (Section E)</div>
+    <ul>
+      <li>Only reads tables after "D. Date of commercialization"</li>
+      <li>Skips rows already in scalar fields</li>
+      <li>Canonical key map: fertilizer_npk, yield_potential, days_to_flowering, pest_disease_resistance, seed_weight, oil_content, spacing, seed_rate…</li>
+      <li>DUS morphology traits explicitly excluded</li>
+    </ul>
+  </div>
+</div>
+<h2>Post-processing (Python, not LLM)</h2>
+<p>After merging 5 pass results, a deterministic regex strips trailing UPOV numeric codes: <code>"Late (7)"</code> → <code>"Late"</code>, <code>"Green (1)"</code> → <code>"Green"</code>. Some PDFs include these codes, others don't — stripping makes values consistent for ML downstream.</p>
+` },
+
+// ── 4. MongoDB Schema ─────────────────────────────────────────────────────────
+{ content: `
+<h1>MongoDB Schema</h1>
+<p class="sub">Two collections linked by the same deterministic <code>_id</code> — varieties for content, locations for geo</p>
+
+<div class="grid col2">
+<div>
+<h2>agri_db.varieties</h2>
+<p>All 22 extracted fields. Queried by the browse API for filtering, sorting, full-text search.</p>
+<pre>{
+  <span class="key">"_id"</span>: <span class="str">"c16721a8..."</span>,          <span class="cm">// MD5 hash</span>
+  <span class="key">"denomination"</span>: <span class="str">"B 2038"</span>,
+  <span class="key">"crop_name"</span>: <span class="str">"Pearl Millet"</span>,
+  <span class="key">"category"</span>: <span class="str">"Cereal"</span>,
+  <span class="key">"applicant"</span>: <span class="str">"Mahyco Private Limited"</span>,
+  <span class="key">"applicant_is_human"</span>: false,
+  <span class="key">"applicant_state"</span>: <span class="str">"Maharashtra"</span>,
+  <span class="key">"applicant_district"</span>: <span class="str">"Jalna"</span>,
+  <span class="key">"states"</span>: [<span class="str">"Andhra Pradesh"</span>],
+  <span class="key">"districts"</span>: [<span class="str">"Karimnagar"</span>],
+  <span class="key">"agronomic_attributes"</span>: { ... },
+  <span class="key">"dus_grouping"</span>: { ... },
+  ...
+}</pre>
+</div>
+<div>
+<h2>agri_db.locations</h2>
+<p>Only geo data. Same <code>_id</code> links back to varieties. 2dsphere-indexed for spatial queries.</p>
+<pre>{
+  <span class="key">"_id"</span>: <span class="str">"c16721a8..."</span>,          <span class="cm">// same _id</span>
+  <span class="key">"applicant_geo"</span>: {
+    <span class="key">"state"</span>: <span class="str">"Maharashtra"</span>,
+    <span class="key">"district"</span>: <span class="str">"Jalna"</span>,
+    <span class="key">"state_point"</span>:    { <span class="key">"type"</span>: <span class="str">"Point"</span>, <span class="key">"coordinates"</span>: [76.3, 19.8] },
+    <span class="key">"district_point"</span>: { <span class="key">"type"</span>: <span class="str">"Point"</span>, <span class="key">"coordinates"</span>: [75.9, 19.9] },
+    <span class="key">"state_match"</span>: <span class="str">"exact"</span>,
+    <span class="key">"district_match"</span>: <span class="str">"fuzzy:0.91"</span>
+  },
+  <span class="key">"suitability_states"</span>: [
+    { <span class="key">"name"</span>: <span class="str">"Andhra Pradesh"</span>, <span class="key">"point"</span>: {...}, <span class="key">"match_type"</span>: <span class="str">"exact"</span> }
+  ],
+  <span class="key">"suitability_districts"</span>: [
+    { <span class="key">"district"</span>: <span class="str">"Karimnagar"</span>, <span class="key">"state"</span>: <span class="str">"Telangana"</span>, <span class="key">"point"</span>: {...} }
+  ],
+  <span class="key">"suitability_states_unresolved"</span>: [<span class="str">"North Zone"</span>]
+}</pre>
+</div>
+</div>
+
+<div class="note">
+  Unresolved entries (zones like "North Zone", non-geographic labels) are kept in <code>suitability_states_unresolved</code> as raw strings rather than discarded — the 2dsphere index only indexes the resolved array which never contains null coordinates.
+</div>
+` },
+
+// ── 5. Geotagging ─────────────────────────────────────────────────────────────
+{ content: `
+<h1>Geotagging System</h1>
+<p class="sub">Free-text state/district names → GADM centroids using fuzzy matching — no external geo API</p>
+
+<div class="grid col2">
+<div>
+<h2>Data Source — GADM 4.1</h2>
+<ul>
+  <li><strong>gadm41_IND_1.json</strong> — 36 states/UTs, each as a MultiPolygon</li>
+  <li><strong>gadm41_IND_2.json</strong> — 666 districts across all states</li>
+  <li>Centroid: pick largest polygon by vertex count (mainland), average coordinates</li>
+  <li>Stored as GeoJSON Point <code>[lon, lat]</code> for MongoDB 2dsphere indexing</li>
+</ul>
+<h2>The Matching Pipeline</h2>
+<p>Every raw string goes through 4 stages in order — stops at the first hit:</p>
+<table>
+  <thead><tr><th>Stage</th><th>Method</th><th>Example</th></tr></thead>
+  <tbody>
+    <tr><td><span class="mt mt-alias">alias</span></td><td>Hardcoded dict — abbreviations, old names, city→district</td><td>"UP" → Uttar Pradesh<br>"Bengaluru" → Bangalore, Karnataka</td></tr>
+    <tr><td><span class="mt mt-exact">exact</span></td><td>Normalized key lookup (lowercase, letters only)</td><td>"Tamil Nadu" → "tamilnadu" → found</td></tr>
+    <tr><td><span class="mt mt-fuzzy">fuzzy</span></td><td>SequenceMatcher ratio ≥ 0.78 against all keys</td><td>"Gujrat" → 0.91 match → Gujarat</td></tr>
+    <tr><td><span class="mt mt-none">unresolved</span></td><td>Below threshold — stored raw, not plotted</td><td>"North Zone", "South Western"</td></tr>
+  </tbody>
+</table>
+</div>
+<div>
+<h2>Name Normalisation</h2>
+<p>All matching happens in normalised space — strip non-letters, lowercase everything. Eliminates spaces, punctuation, and case as sources of mismatch.</p>
+<pre>"Uttar Pradesh" → "uttarpradesh"
+"U.P."          → "up"  → alias → Uttar Pradesh
+"Gujrat"        → "gujrat" → alias → Gujarat
+"Orissa"        → "orissa" → alias → Odisha
+"NCTofDelhi"    → hardcoded fix → "Delhi"</pre>
+
+<h2>District Granularity Strategy</h2>
+<p>Districts with the same name exist in multiple states (e.g. "Aurangabad" in both Maharashtra and Telangana). Match order:</p>
+<ol style="padding-left:18px;font-size:13px;line-height:1.8;color:#444">
+  <li>Alias table (city names not in GADM: Bengaluru, Secunderabad, New Delhi)</li>
+  <li>Exact match <em>within</em> the variety's suitability state</li>
+  <li>Exact match globally — only if unique across all states</li>
+  <li>Fuzzy within state (threshold 0.78)</li>
+  <li>Fuzzy globally — last resort</li>
+</ol>
+
+<h2>Map Priority</h2>
+<p>For each pin on the map: district centroid is used if resolved, otherwise state centroid. This gives the most granular available location without fabricating precision.</p>
+</div>
+</div>
+` },
+
+// ── 6. Web App ────────────────────────────────────────────────────────────────
+{ content: `
+<h1>Browse Data Web App</h1>
+<p class="sub">FastAPI backend · dark table UI · interactive India map — all in one <code>index.html</code> + <code>main.py</code></p>
+
+<div class="grid col2">
+<div>
+<h2>Backend — FastAPI</h2>
+<table>
+  <thead><tr><th>Endpoint</th><th>Purpose</th></tr></thead>
+  <tbody>
+    <tr><td><code>GET /</code></td><td>Serves index.html</td></tr>
+    <tr><td><code>GET /api/meta</code></td><td>All filter option values + total count</td></tr>
+    <tr><td><code>GET /api/varieties</code></td><td>Paginated, filtered, sorted table rows</td></tr>
+    <tr><td><code>GET /api/variety/{id}</code></td><td>Full record for detail panel</td></tr>
+    <tr><td><code>GET /api/locations</code></td><td>Geo points for map (respects all filters)</td></tr>
+    <tr><td><code>GET /api/geodata/states</code></td><td>GADM L1 GeoJSON for India map overlay</td></tr>
+  </tbody>
+</table>
+<p>All filter params (<code>category</code>, <code>variety_type</code>, <code>season</code>, <code>state</code>, <code>applicant_type</code>…) accepted as multi-value query strings. A single <code>build_query()</code> function shared by both <code>/api/varieties</code> and <code>/api/locations</code> ensures filters apply identically to table and map.</p>
+
+<h2>Filters Available</h2>
+<div class="grid col2" style="margin-top:4px">
+  <ul>
+    <li>Source PDF (journal month)</li>
+    <li>Category (Cereal, Oilseed…)</li>
+    <li>Variety Type</li>
+    <li>Classification</li>
+  </ul>
+  <ul>
+    <li>Season (Kharif, Rabi…)</li>
+    <li>Irrigation</li>
+    <li>Maturity</li>
+    <li>Applicant Type (Individual / Org)</li>
+  </ul>
+</div>
+</div>
+<div>
+<h2>Map View — Leaflet.js</h2>
+<ul>
+  <li><strong>Light CartoDB Positron</strong> base tiles — no API key needed</li>
+  <li><strong>India-only</strong>: turf.js unions all 36 state polygons → mask layer grays out rest of world; <code>maxBounds</code> prevents panning outside India</li>
+  <li><strong>State border lines</strong> from GADM L1 overlay</li>
+  <li><strong>Marker clustering</strong> (Leaflet.markercluster) — nearby pins collapse into numbered bubbles, click to expand</li>
+  <li><strong>Blue pins</strong> — applicant location (district if resolved, else state)</li>
+  <li><strong>Colored pins</strong> — suitability regions, color = crop category; district-level where available, state-level fallback</li>
+  <li><strong>Click any pin</strong> → full detail panel slides open from the right (same panel as table view)</li>
+</ul>
+
+<h2>Detail Panel</h2>
+<p>Slides in from the right when a table row or map pin is clicked. Shows all 22 fields grouped into sections: Identity · Agronomic · Applicant · Dates · DUS tables (A/B/C) · Agronomic Attributes.</p>
+</div>
+</div>
+` },
+
+// ── 7. Deployment ─────────────────────────────────────────────────────────────
+{ content: `
+<h1>Deployment</h1>
+<p class="sub">Local MongoDB → MongoDB Atlas (cloud) via idempotent sync script</p>
+
+<div class="grid col2">
+<div>
+<h2>sync_to_atlas.py</h2>
+<p>Copies both collections from local to Atlas. Safe to re-run — uses <code>ReplaceOne</code> upserts, never duplicates.</p>
+<pre>python tools/sync_to_atlas.py --dry-run
+<span class="cm"># shows counts, writes nothing</span>
+
+python tools/sync_to_atlas.py
+<span class="cm"># syncs varieties + locations</span>
+
+python tools/sync_to_atlas.py --collection varieties
+<span class="cm"># one collection only</span></pre>
+
+<h2>What it does</h2>
+<ul>
+  <li>Connects to local <code>mongodb://localhost:27017</code> and Atlas using <code>ServerApi("1")</code></li>
+  <li>Streams documents in batches of 200</li>
+  <li><code>ReplaceOne(upsert=True)</code> on each — new docs inserted, changed docs updated</li>
+  <li>Preserves <code>_id</code> values so <code>varieties ↔ locations</code> join still works on Atlas</li>
+  <li>Live progress counter during sync</li>
+  <li>Per-collection summary: docs before/after, upserted, modified</li>
+</ul>
+</div>
+<div>
+<h2>Full Deployment Checklist</h2>
+<table>
+  <thead><tr><th>Step</th><th>Command / Action</th></tr></thead>
+  <tbody>
+    <tr><td>1. Push JSON → local MongoDB</td><td><code>python tools/push_to_mongo.py</code></td></tr>
+    <tr><td>2. Run geotagging</td><td><code>python scripts/geotagging/geotag_mongo.py</code></td></tr>
+    <tr><td>3. Sync to Atlas</td><td><code>python tools/sync_to_atlas.py</code></td></tr>
+    <tr><td>4. Point web app to Atlas</td><td>Update <code>MONGO_URI</code> in <code>main.py</code></td></tr>
+    <tr><td>5. Start server</td><td><code>uvicorn main:app --port 8000</code></td></tr>
+  </tbody>
+</table>
+
+<h2>Atlas Setup (one-time)</h2>
+<ul>
+  <li>Free M0 cluster on <strong>cloud.mongodb.com</strong></li>
+  <li>Database user with <code>readWrite</code> on <code>agri_db</code></li>
+  <li>Network Access — whitelist server IP</li>
+  <li>Connection string: <code>mongodb+srv://user:pass@cluster.mongodb.net/</code></li>
+  <li><code>@</code> in password must be URL-encoded as <code>%40</code></li>
+</ul>
+
+<div class="note">
+  Re-running <code>sync_to_atlas.py</code> at any time is safe. New varieties extracted from new journal PDFs simply get upserted — existing Atlas records are untouched unless their content changed.
+</div>
+</div>
+</div>
+` },
+
+{ content: `
+<h1>ERA5 Climate Data Pipeline — GEE Assets</h1>
+<p class="sub">All computation server-side in Google Earth Engine · 573 Indian districts · 2025</p>
+
+<div class="pipeline" style="margin-bottom:20px">
+  <div class="pipe-step"><div class="ps-icon">🛰️</div><div class="ps-label">ERA5-Land</div><div class="ps-sub">GEE ImageCollection</div></div>
+  <div class="pipe-arrow">-&gt;</div>
+  <div class="pipe-step"><div class="ps-icon">📅</div><div class="ps-label">Daily Asset</div><div class="ps-sub">573 x 365 = 209k rows</div></div>
+  <div class="pipe-arrow">-&gt;</div>
+  <div class="pipe-step"><div class="ps-icon">📆</div><div class="ps-label">Weekly Asset</div><div class="ps-sub">573 x 52 = 29.8k rows</div></div>
+  <div class="pipe-arrow">-&gt;</div>
+  <div class="pipe-step"><div class="ps-icon">🌾</div><div class="ps-label">Stage Features</div><div class="ps-sub">573 x 3 = 1,719 rows</div></div>
+</div>
+
+<div class="grid col2">
+<div>
+<h2>Asset 1 — era5_daily_{year}_{MM}</h2>
+<p style="font-size:12px;color:#666;margin-bottom:8px">12 assets/year · one row per (district x day) · 19 columns</p>
+<table style="font-size:12px">
+  <thead><tr><th>Column</th><th>Unit</th><th>Description</th></tr></thead>
+  <tbody>
+    <tr><td><code>ADM1_NAME / ADM2_NAME / ADM2_CODE</code></td><td>—</td><td>State / District / GAUL code</td></tr>
+    <tr><td><code>date · year · month · week · day_of_year</code></td><td>—</td><td>Temporal identifiers</td></tr>
+    <tr><td><code>temp_mean_C · temp_max_C · temp_min_C</code></td><td>°C</td><td>Air temperature</td></tr>
+    <tr><td><code>dewpoint_C</code></td><td>°C</td><td>Dew point</td></tr>
+    <tr><td><code>precipitation_mm</code></td><td>mm</td><td>Daily total</td></tr>
+    <tr><td><code>wind_speed_mps</code></td><td>m/s</td><td>Wind magnitude</td></tr>
+    <tr><td><code>relative_humidity_pct</code></td><td>%</td><td>Derived from dewpoint</td></tr>
+    <tr><td><code>pressure_hPa</code></td><td>hPa</td><td>Surface pressure</td></tr>
+    <tr><td><code>solar_radiation_MJ_m2</code></td><td>MJ/m²</td><td>Downward shortwave</td></tr>
+    <tr><td><code>soil_moisture_m3m3</code></td><td>m³/m³</td><td>Volumetric soil water 0–7cm</td></tr>
+    <tr><td><code>pet_mm</code></td><td>mm</td><td>Potential evapotranspiration</td></tr>
+  </tbody>
+</table>
+
+<h2 style="margin-top:16px">Asset 2 — era5_weekly_{year}</h2>
+<p style="font-size:12px;color:#666;margin-bottom:8px">Aggregated from daily · 4 quarterly tasks merged · 22 columns</p>
+<table style="font-size:12px">
+  <thead><tr><th>Type</th><th>Columns</th></tr></thead>
+  <tbody>
+    <tr><td>Metadata</td><td><code>year · week_num · week_start</code> + admin</td></tr>
+    <tr><td>Raw agg (10)</td><td><code>weekly_precip_mm</code> (SUM) · <code>weekly_pet_mm</code> (SUM) · <code>weekly_temp_mean/max/min_C</code> · <code>weekly_rh_pct</code> · <code>weekly_soil_moisture_m3m3</code> · <code>weekly_solar_MJ_m2</code> · <code>weekly_wind_speed_mps</code> · <code>weekly_pressure_hPa</code></td></tr>
+    <tr><td>Derived (9)</td><td><code>water_balance_mm</code> · <code>mai</code> · <code>weekly_gdd</code> · <code>heat_stress_days</code> · <code>rainy_days</code> · <code>dry_days</code> · <code>longest_dry_spell</code> · <code>rainfall_intensity</code> · <code>heavy_rain_days</code></td></tr>
+  </tbody>
+</table>
+</div>
+
+<div>
+<h2>Monsoon Onset Detection (per district)</h2>
+<p style="font-size:12px;margin-bottom:8px">Computed server-side in GEE from weekly asset — sowing week anchor for all stage windows.</p>
+<div style="background:#f4f8ff;border-left:3px solid #3b82f6;padding:10px 14px;margin:0 0 12px;font-size:12px;border-radius:0 4px 4px 0">
+  <strong>Criterion:</strong> First week &ge; 18 (May 1) where<br>
+  &nbsp;&nbsp;<code>weekly_precip_mm &ge; 20</code> AND <code>rainy_days &ge; 3</code><br>
+  <strong>Search window:</strong> weeks 18–38<br>
+  <strong>Fallback:</strong> week 24 (approx June 16) if no qualifying week found
+</div>
+
+<h2>Onset distribution — 2025 (573 districts)</h2>
+<table style="font-size:12px">
+  <thead><tr><th>Week</th><th>Approx Date</th><th>Districts</th><th>Key States</th></tr></thead>
+  <tbody>
+    <tr><td>18</td><td>May 1–7</td><td><strong>146</strong></td><td>Kerala, NE states, Sikkim</td></tr>
+    <tr><td>19</td><td>May 8–14</td><td>79</td><td>Uttarakhand, Gujarat</td></tr>
+    <tr><td>20</td><td>May 15–21</td><td>88</td><td>Karnataka, Jharkhand, Odisha</td></tr>
+    <tr><td>21</td><td>May 22–28</td><td><strong>115</strong></td><td>Maharashtra, AP, Bihar</td></tr>
+    <tr><td>22–23</td><td>May 29–Jun 11</td><td>5</td><td>Punjab</td></tr>
+    <tr><td>24</td><td>Jun 12–18</td><td>9</td><td>Arid Rajasthan (fallback)</td></tr>
+    <tr><td>25</td><td>Jun 19–25</td><td><strong>125</strong></td><td>Haryana, UP, Delhi</td></tr>
+    <tr><td>26–29</td><td>Jun 26+</td><td>6</td><td>Chandigarh, deep NW</td></tr>
+  </tbody>
+</table>
+<div class="note" style="margin-top:10px;font-size:12px">Geographic pattern is correct — monsoon progresses SW coast and NE inward to NW plains. Kerala earliest (wk 18), Delhi/Chandigarh latest (wk 25–29).</div>
+</div>
+</div>
+` },
+
+{ content: `
+<h1>Stage Feature Asset — era5_stage_features_{year}</h1>
+<p class="sub">1,719 rows (573 districts x 3 duration classes) · 37 columns · one GEE task ~10 min</p>
+
+<h2>7-Stage Structure — Week Offsets from Sowing Week per Duration Class</h2>
+<table style="font-size:12px;margin-bottom:16px">
+  <thead>
+    <tr>
+      <th style="width:4%">#</th>
+      <th style="width:18%">Stage</th>
+      <th style="width:10%">% of dur.</th>
+      <th style="width:13%">Short 90d</th>
+      <th style="width:13%">Medium 120d</th>
+      <th style="width:13%">Long 150d</th>
+      <th>Output columns</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr style="background:#fafafa">
+      <td><strong>s1</strong></td><td>Establishment</td><td>0–12.5%</td>
+      <td>days 0–11<br><span style="color:#888;font-size:10px">wk +0 to +1</span></td>
+      <td>days 0–15<br><span style="color:#888;font-size:10px">wk +0 to +2</span></td>
+      <td>days 0–19<br><span style="color:#888;font-size:10px">wk +0 to +2</span></td>
+      <td><code>s1_rainfall_mm</code> · <code>s1_temp_mean_C</code> · <code>s1_soil_moisture</code> · <code>s1_water_balance_mm</code></td>
+    </tr>
+    <tr>
+      <td><strong>s2</strong></td><td>Tillering</td><td>12.5–37.5%</td>
+      <td>days 11–33<br><span style="color:#888;font-size:10px">wk +1 to +4</span></td>
+      <td>days 15–45<br><span style="color:#888;font-size:10px">wk +2 to +6</span></td>
+      <td>days 19–56<br><span style="color:#888;font-size:10px">wk +2 to +8</span></td>
+      <td><code>s2_rainfall_mm</code> · <code>s2_water_balance_mm</code> · <code>s2_soil_moisture</code> · <code>s2_GDD</code></td>
+    </tr>
+    <tr style="background:#fafafa">
+      <td><strong>s3</strong></td><td>Panicle Init.</td><td>37.5–58.3%</td>
+      <td>days 33–52<br><span style="color:#888;font-size:10px">wk +4 to +7</span></td>
+      <td>days 45–70<br><span style="color:#888;font-size:10px">wk +6 to +10</span></td>
+      <td>days 56–87<br><span style="color:#888;font-size:10px">wk +8 to +12</span></td>
+      <td><code>s3_rainfall_mm</code> · <code>s3_temp_mean_C</code> · <code>s3_soil_moisture</code> · <code>s3_water_balance_mm</code> · <code>s3_solar_MJ</code></td>
+    </tr>
+    <tr>
+      <td><strong>s4</strong></td><td>Booting</td><td>58.3–66.7%</td>
+      <td>days 52–60<br><span style="color:#888;font-size:10px">wk +7 to +8</span></td>
+      <td>days 70–80<br><span style="color:#888;font-size:10px">wk +10 to +11</span></td>
+      <td>days 87–100<br><span style="color:#888;font-size:10px">wk +12 to +14</span></td>
+      <td><code>s4_rainfall_mm</code> · <code>s4_temp_mean_C</code> · <code>s4_soil_moisture</code> · <code>s4_water_balance_mm</code></td>
+    </tr>
+    <tr style="background:#fff5f5">
+      <td><strong>s5</strong></td><td>Flowering ★</td><td>66.7–79.2%</td>
+      <td>days 60–71<br><span style="color:#888;font-size:10px">wk +8 to +10</span></td>
+      <td>days 80–95<br><span style="color:#888;font-size:10px">wk +11 to +13</span></td>
+      <td>days 100–119<br><span style="color:#888;font-size:10px">wk +14 to +17</span></td>
+      <td><code>s5_rainfall_mm</code> · <code>s5_temp_mean_C</code> · <code>s5_heat_stress_days</code> · <code>s5_soil_moisture</code> · <code>s5_water_balance_mm</code> · <code>s5_relative_humidity</code></td>
+    </tr>
+    <tr style="background:#fafafa">
+      <td><strong>s6</strong></td><td>Grain Filling</td><td>79.2–95.8%</td>
+      <td>days 71–86<br><span style="color:#888;font-size:10px">wk +10 to +12</span></td>
+      <td>days 95–115<br><span style="color:#888;font-size:10px">wk +13 to +16</span></td>
+      <td>days 119–144<br><span style="color:#888;font-size:10px">wk +17 to +20</span></td>
+      <td><code>s6_rainfall_mm</code> · <code>s6_temp_mean_C</code> · <code>s6_solar_MJ</code> · <code>s6_water_balance_mm</code> · <code>s6_GDD</code></td>
+    </tr>
+    <tr>
+      <td><strong>s7</strong></td><td>Maturity</td><td>95.8–100%</td>
+      <td>days 86–90<br><span style="color:#888;font-size:10px">wk +12</span></td>
+      <td>days 115–120<br><span style="color:#888;font-size:10px">wk +16 to +17</span></td>
+      <td>days 144–150<br><span style="color:#888;font-size:10px">wk +20 to +21</span></td>
+      <td><code>s7_rainfall_mm</code> · <code>s7_temp_mean_C</code></td>
+    </tr>
+  </tbody>
+</table>
+
+<h2>Karnal, Haryana 2025 — monsoon onset week 25 · all 30 stage features</h2>
+<div style="overflow-x:auto">
+<table style="font-size:10.5px;min-width:1400px;border-collapse:collapse">
+  <thead>
+    <tr style="background:#f0f0f0">
+      <th rowspan="2" style="min-width:90px">duration<br>class</th>
+      <th colspan="4" style="background:#e8f5e9;border-bottom:2px solid #81c784">s1 · Establishment</th>
+      <th colspan="4" style="background:#e3f2fd;border-bottom:2px solid #64b5f6">s2 · Tillering</th>
+      <th colspan="5" style="background:#f3e5f5;border-bottom:2px solid #ba68c8">s3 · Panicle Init.</th>
+      <th colspan="4" style="background:#fff8e1;border-bottom:2px solid #ffd54f">s4 · Booting</th>
+      <th colspan="6" style="background:#fce4ec;border-bottom:2px solid #f48fb1">s5 · Flowering ★</th>
+      <th colspan="5" style="background:#e0f2f1;border-bottom:2px solid #4db6ac">s6 · Grain Filling</th>
+      <th colspan="2" style="background:#efebe9;border-bottom:2px solid #a1887f">s7 · Maturity</th>
+    </tr>
+    <tr style="font-size:10px">
+      <th style="background:#e8f5e9">rain<br>mm</th><th style="background:#e8f5e9">soil<br>m³/m³</th><th style="background:#e8f5e9">temp<br>°C</th><th style="background:#e8f5e9">wb<br>mm</th>
+      <th style="background:#e3f2fd">GDD</th><th style="background:#e3f2fd">rain<br>mm</th><th style="background:#e3f2fd">soil<br>m³/m³</th><th style="background:#e3f2fd">wb<br>mm</th>
+      <th style="background:#f3e5f5">rain<br>mm</th><th style="background:#f3e5f5">soil<br>m³/m³</th><th style="background:#f3e5f5">solar<br>MJ</th><th style="background:#f3e5f5">temp<br>°C</th><th style="background:#f3e5f5">wb<br>mm</th>
+      <th style="background:#fff8e1">rain<br>mm</th><th style="background:#fff8e1">soil<br>m³/m³</th><th style="background:#fff8e1">temp<br>°C</th><th style="background:#fff8e1">wb<br>mm</th>
+      <th style="background:#fce4ec">heat<br>days</th><th style="background:#fce4ec">rain<br>mm</th><th style="background:#fce4ec">RH<br>%</th><th style="background:#fce4ec">soil<br>m³/m³</th><th style="background:#fce4ec">temp<br>°C</th><th style="background:#fce4ec">wb<br>mm</th>
+      <th style="background:#e0f2f1">GDD</th><th style="background:#e0f2f1">rain<br>mm</th><th style="background:#e0f2f1">solar<br>MJ</th><th style="background:#e0f2f1">temp<br>°C</th><th style="background:#e0f2f1">wb<br>mm</th>
+      <th style="background:#efebe9">rain<br>mm</th><th style="background:#efebe9">temp<br>°C</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><span class="tag tag-blue">short 90d</span></td>
+      <td style="background:#e8f5e9">111.2</td><td style="background:#e8f5e9">0.317</td><td style="background:#e8f5e9">29.6</td><td style="background:#e8f5e9">26.4</td>
+      <td style="background:#e3f2fd">527.8</td><td style="background:#e3f2fd">201.6</td><td style="background:#e3f2fd">0.373</td><td style="background:#e3f2fd">47.4</td>
+      <td style="background:#f3e5f5">173.0</td><td style="background:#f3e5f5">0.385</td><td style="background:#f3e5f5">409.2</td><td style="background:#f3e5f5">28.3</td><td style="background:#f3e5f5">35.5</td>
+      <td style="background:#fff8e1">76.3</td><td style="background:#fff8e1">0.390</td><td style="background:#fff8e1">28.1</td><td style="background:#fff8e1">15.1</td>
+      <td style="background:#fce4ec">0</td><td style="background:#fce4ec;font-weight:700;color:#1b5e20">203.4</td><td style="background:#fce4ec">85.8</td><td style="background:#fce4ec">0.390</td><td style="background:#fce4ec">27.8</td><td style="background:#fce4ec">113.8</td>
+      <td style="background:#e0f2f1">358.6</td><td style="background:#e0f2f1">327.2</td><td style="background:#e0f2f1">288.3</td><td style="background:#e0f2f1">27.1</td><td style="background:#e0f2f1">230.5</td>
+      <td style="background:#efebe9">5.9</td><td style="background:#efebe9">27.9</td>
+    </tr>
+    <tr style="background:#fafafa">
+      <td><span class="tag tag-ok">med 120d</span></td>
+      <td style="background:#e8f5e9">158.8</td><td style="background:#e8f5e9">0.341</td><td style="background:#e8f5e9">29.4</td><td style="background:#e8f5e9">36.7</td>
+      <td style="background:#e3f2fd">646.4</td><td style="background:#e3f2fd">264.6</td><td style="background:#e3f2fd">0.387</td><td style="background:#e3f2fd">91.0</td>
+      <td style="background:#f3e5f5">187.8</td><td style="background:#f3e5f5">0.388</td><td style="background:#f3e5f5">392.9</td><td style="background:#f3e5f5">28.1</td><td style="background:#f3e5f5">62.6</td>
+      <td style="background:#fff8e1">354.1</td><td style="background:#fff8e1">0.396</td><td style="background:#fff8e1">27.2</td><td style="background:#fff8e1">263.5</td>
+      <td style="background:#fce4ec">0</td><td style="background:#fce4ec;font-weight:700;color:#1b5e20">204.3</td><td style="background:#fce4ec">82.1</td><td style="background:#fce4ec">0.350</td><td style="background:#fce4ec">27.4</td><td style="background:#fce4ec">93.9</td>
+      <td style="background:#e0f2f1">465.4</td><td style="background:#e0f2f1">57.9</td><td style="background:#e0f2f1">504.8</td><td style="background:#e0f2f1">26.6</td><td style="background:#e0f2f1">-103.9</td>
+      <td style="background:#efebe9">41.7</td><td style="background:#efebe9">23.3</td>
+    </tr>
+    <tr>
+      <td><span class="tag tag-warn">long 150d</span></td>
+      <td style="background:#e8f5e9">158.8</td><td style="background:#e8f5e9">0.341</td><td style="background:#e8f5e9">29.4</td><td style="background:#e8f5e9">36.7</td>
+      <td style="background:#e3f2fd">899.6</td><td style="background:#e3f2fd">340.9</td><td style="background:#e3f2fd">0.388</td><td style="background:#e3f2fd">106.1</td>
+      <td style="background:#f3e5f5">403.9</td><td style="background:#f3e5f5">0.386</td><td style="background:#f3e5f5">492.7</td><td style="background:#f3e5f5">27.5</td><td style="background:#f3e5f5">243.9</td>
+      <td style="background:#fff8e1">10.4</td><td style="background:#fff8e1">0.290</td><td style="background:#fff8e1">28.0</td><td style="background:#fff8e1">-122.6</td>
+      <td style="background:#fce4ec">0</td><td style="background:#fce4ec;font-weight:700;color:#c62828">54.1</td><td style="background:#fce4ec">73.6</td><td style="background:#fce4ec">0.270</td><td style="background:#fce4ec">26.2</td><td style="background:#fce4ec">-67.7</td>
+      <td style="background:#e0f2f1">455.3</td><td style="background:#e0f2f1">42.2</td><td style="background:#e0f2f1">588.5</td><td style="background:#e0f2f1">23.0</td><td style="background:#e0f2f1">-147.5</td>
+      <td style="background:#efebe9">0.01</td><td style="background:#efebe9">19.8</td>
+    </tr>
+  </tbody>
+</table>
+</div>
+<div class="note" style="margin-top:10px;font-size:12px">
+  ★ <strong>All 30 stage features shown.</strong> Flowering (s5) rainfall: short/medium capture 200mm+ during peak monsoon; long variety flowers Sep–Oct post-withdrawal (54mm, negative wb). s4 booting wb swings from +263mm (medium, monsoon peak) to -123mm (long, dry spell). s6 grain fill wb goes negative for medium/long as monsoon retreats. s7 temp drops 27.9→23.3→19.8°C confirming progressive harvest into winter.
+</div>
+` },
+
+{ content: `
+<h1>Rice Variety Classification & Similarity Vectors</h1>
+<p class="sub">tools/era5_gee/build_similarity_vectors.py · MongoDB agri_db.varieties · 2025</p>
+
+<div class="grid col2">
+<div>
+
+<h2>Duration Classification — 3-tier Priority</h2>
+<p style="font-size:12px;color:#666;margin-bottom:10px">Applied per variety. First signal that hits a valid range wins; unclassifiable varieties are skipped entirely.</p>
+
+<table style="font-size:12px">
+  <thead>
+    <tr><th style="width:8%">Priority</th><th style="width:30%">MongoDB field</th><th style="width:28%">Thresholds</th><th>Sanity range</th></tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><strong>1</strong></td>
+      <td><code>agronomic_attributes.<br>days_to_flowering</code></td>
+      <td>
+        &lt; 82 → <span class="tag tag-blue">short</span><br>
+        82–98 → <span class="tag tag-ok">medium</span><br>
+        ≥ 99 → <span class="tag tag-warn">long</span>
+      </td>
+      <td>45–130 days<br><span style="color:#888;font-size:10px">rejects OCR extraction errors</span></td>
+    </tr>
+    <tr style="background:#f9f9f9">
+      <td><strong>2</strong></td>
+      <td><code>agronomic_attributes.<br>days_to_maturity</code></td>
+      <td>
+        ≤ 115 → <span class="tag tag-blue">short</span><br>
+        116–143 → <span class="tag tag-ok">medium</span><br>
+        &gt; 143 → <span class="tag tag-warn">long</span>
+      </td>
+      <td>80–200 days</td>
+    </tr>
+    <tr>
+      <td><strong>3</strong></td>
+      <td><code>maturity</code> (text from PDF)</td>
+      <td>
+        "Early" → <span class="tag tag-blue">short</span><br>
+        "Medium" / "Mid" → <span class="tag tag-ok">medium</span><br>
+        "Late" → <span class="tag tag-warn">long</span>
+      </td>
+      <td>—</td>
+    </tr>
+    <tr style="background:#fff5f5">
+      <td>skip</td>
+      <td colspan="3">No signal found — variety excluded from all output files</td>
+    </tr>
+  </tbody>
+</table>
+
+<h2 style="margin-top:18px">Classification Results — 463 Rice Varieties</h2>
+<table style="font-size:12px">
+  <thead><tr><th>Class</th><th>Count</th><th>%</th></tr></thead>
+  <tbody>
+    <tr><td><span class="tag tag-blue">short · 90d</span></td><td>81</td><td>17%</td></tr>
+    <tr style="background:#f9f9f9"><td><span class="tag tag-ok">medium · 120d</span></td><td>191</td><td>41%</td></tr>
+    <tr><td><span class="tag tag-warn">long · 150d</span></td><td>118</td><td>26%</td></tr>
+    <tr style="background:#fff5f5"><td><span style="color:#c00">unclassifiable</span> — no DTF/DTM/maturity</td><td>73</td><td>16%</td></tr>
+    <tr style="font-weight:700;border-top:2px solid #ddd"><td>Total classifiable</td><td>390</td><td>84%</td></tr>
+  </tbody>
+</table>
+
+<h2 style="margin-top:14px">Vector Build — Why Only 186 Rows</h2>
+<table style="font-size:12px">
+  <thead><tr><th>Stage</th><th>Count</th><th>Reason</th></tr></thead>
+  <tbody>
+    <tr><td>Start</td><td>463</td><td>All rice varieties in MongoDB</td></tr>
+    <tr style="background:#fff5f5"><td>- Unclassifiable</td><td style="color:#c00">-73</td><td>No DTF, DTM, or maturity text in PDF</td></tr>
+    <tr style="background:#fff5f5"><td>- No suitability districts</td><td style="color:#c00">-281</td><td><code>districts</code> field empty — PDF only listed states</td></tr>
+    <tr style="background:#fff5f5"><td>- District name mismatch</td><td style="color:#c00">-28 entries</td><td>Name not in GEE GAUL set (e.g. "Khammam")</td></tr>
+    <tr style="font-weight:700;border-top:2px solid #ddd;background:#e8f5e9"><td>Built</td><td style="color:#1b5e20">186</td><td>One row per (variety × suitability district) match</td></tr>
+  </tbody>
+</table>
+<div class="note" style="margin-top:8px;font-size:11px">
+  Each variety is matched only to its own suitability districts from MongoDB — not cross-joined with all 573. A variety listed for 3 districts produces 3 rows.
+</div>
+
+</div>
+<div>
+
+<h2>Output Files</h2>
+<div style="background:#f4f8ff;border-left:3px solid #3b82f6;padding:10px 14px;margin-bottom:12px;font-size:12px;border-radius:0 4px 4px 0">
+  <code>era5/suitability_vectors/rice_similarity_vectors_2025.csv</code><br>
+  <code>era5/suitability_vectors/rice_similarity_vectors_2025_normalized.csv</code><br>
+  <span style="color:#666">186 rows · 41 columns · one row per (variety × suitability district)</span>
+</div>
+
+<h2>Output Schema — 41 Columns</h2>
+<table style="font-size:12px">
+  <thead><tr><th style="width:35%">Column(s)</th><th>Type</th><th>Source</th></tr></thead>
+  <tbody>
+    <tr><td><code>variety_id</code></td><td>string</td><td>MongoDB _id</td></tr>
+    <tr style="background:#f9f9f9"><td><code>denomination</code></td><td>string</td><td>Variety name</td></tr>
+    <tr><td><code>duration_class</code></td><td>short/medium/long</td><td>Classified above</td></tr>
+    <tr style="background:#f9f9f9"><td><code>duration_days</code></td><td>90 / 120 / 150</td><td>Fixed per class</td></tr>
+    <tr><td><code>dtf · dtm</code></td><td>int or null</td><td>MongoDB agronomic_attributes</td></tr>
+    <tr style="background:#f9f9f9"><td><code>year</code></td><td>int</td><td>2025</td></tr>
+    <tr><td><code>ADM1_NAME · ADM2_NAME · ADM2_CODE</code></td><td>string/int</td><td>Stage features CSV</td></tr>
+    <tr style="background:#f9f9f9"><td><code>monsoon_onset_week</code></td><td>int (18–29)</td><td>Per-district GEE detection</td></tr>
+    <tr style="border-top:2px solid #ddd"><td><code>s1_* · s2_* · … · s7_*</code><br><span style="font-size:10px;color:#888">30 feature columns</span></td><td>float</td><td>era5_stage_features_2025.csv<br><span style="font-size:10px;color:#888">matched by duration_class</span></td></tr>
+  </tbody>
+</table>
+
+<h2 style="margin-top:16px">How Similarity Works</h2>
+<div style="font-size:12px;line-height:1.7">
+  <p>The 30 stage feature columns form the <strong>climate vector</strong> for that (district, duration class) combination. All variety rows in the same district + duration class share identical feature values — the variety identity columns tag <em>which varieties are historically suitable</em> for that climate profile.</p>
+  <div style="background:#f9f9f9;border:1px solid #e0e0e0;border-radius:4px;padding:8px 12px;margin-top:8px;font-family:monospace;font-size:11px">
+    query_vec = climate_vector(new_district, duration_class)<br>
+    distances = euclidean(query_vec, normalized_vectors[feature_cols])<br>
+    top_k     = sort(distances).head(10)<br>
+    recommend = top_k["denomination"].unique()
+  </div>
+  <p style="margin-top:8px;color:#666">The normalized CSV scales all 30 features to [0,1] using in-corpus min-max so no single variable (e.g. s2_GDD ~500–900) dominates over a count variable (e.g. s5_heat_stress_days ~0–5).</p>
+</div>
+
+<div class="note" style="margin-top:12px;font-size:12px">
+  Run: <code>python -m tools.era5_gee.build_similarity_vectors --year 2025</code><br>
+  Check: <code>python -m tools.era5_gee.build_similarity_vectors --check</code><br>
+  Single class: <code>--duration short | medium | long</code>
+</div>
+
+</div>
+</div>
+` },
+
+];
+
+let cur = 0;
+
+function buildSidebar() {
+  const sb = document.getElementById('sidebar');
+  slides.forEach((_, i) => {
+    const b = document.createElement('button');
+    b.className = 'nav-btn' + (i === 0 ? ' active' : '');
+    b.textContent = i + 1;
+    b.onclick = () => goTo(i);
+    b.id = `nb-${i}`;
+    sb.appendChild(b);
+  });
+}
+
+function buildSlides() {
+  const area = document.getElementById('slide-area');
+  slides.forEach((s, i) => {
+    const d = document.createElement('div');
+    d.className = 'slide' + (i === 0 ? ' active' : '');
+    d.id = `s-${i}`;
+    d.innerHTML = s.content;
+    area.appendChild(d);
+  });
+}
+
+function goTo(i) {
+  document.getElementById(`s-${cur}`).classList.remove('active');
+  document.getElementById(`nb-${cur}`).classList.remove('active');
+  cur = i;
+  document.getElementById(`s-${cur}`).classList.add('active');
+  document.getElementById(`nb-${cur}`).classList.add('active');
+  document.getElementById('slide-area').scrollTop = 0;
+  document.getElementById('counter').textContent = `${cur + 1} / ${slides.length}`;
+  document.getElementById('prev').disabled = cur === 0;
+  document.getElementById('next').disabled = cur === slides.length - 1;
+}
+
+function navigate(d) { goTo(Math.max(0, Math.min(slides.length - 1, cur + d))); }
+
+document.addEventListener('keydown', e => {
+  if (e.key === 'ArrowRight' || e.key === 'ArrowDown') navigate(1);
+  if (e.key === 'ArrowLeft'  || e.key === 'ArrowUp')   navigate(-1);
+});
+
+buildSidebar();
+buildSlides();
+goTo(0);
+</script>
+</body>
+</html>

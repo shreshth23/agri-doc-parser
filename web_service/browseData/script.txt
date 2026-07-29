@@ -1,0 +1,52 @@
+============================================================
+  PPVFRA VARIETY BROWSER — 30-SECOND DEMO SCRIPT
+============================================================
+
+[0s - 4s]
+ACTION : Show the full browser UI with the table loaded (all records visible, no filters active)
+SAY    : "This is the PPVFRA Variety Browser — a tool we built to
+          interactively explore plant variety data extracted directly
+          from PPVFRA's official PDF journals."
+
+[5s - 9s]
+ACTION : Slowly scroll the table down a few rows
+SAY    : "Each row is a variety record — with its crop name, category,
+          classification, season, and filing date — all parsed
+          automatically from the source PDF."
+
+[10s - 14s]
+ACTION : Click the "Cereal" pill under Category, then also click "Pulse"
+         (watch the table update live with each click)
+SAY    : "On the left panel we have toggle filters. Click any pill to
+          instantly narrow results — and you can select multiple at once."
+
+[15s - 19s]
+ACTION : Click "Kharif" under Season, then "Farmer" under Variety Type
+SAY    : "You can combine filters across groups — here I'm filtering for
+          Kharif season Farmer varieties — results update in real time."
+
+[20s - 23s]
+ACTION : Click the "Filed" column header once (sorts asc), then click again (sorts desc)
+SAY    : "The column headers are sortable — clicking Filed sorts by date
+          ascending or descending."
+
+[24s - 26s]
+ACTION : Click any row — the detail panel slides in from the right
+SAY    : "Clicking any row opens a full detail panel showing the complete
+          variety passport and DUS characteristics."
+
+[27s - 30s]
+ACTION : Hold on detail panel with DUS section visible, then zoom out to show the full UI
+SAY    : "All of this data was extracted from raw PDFs using our document
+          parsing pipeline — making agricultural variety records fully
+          searchable and explorable."
+
+============================================================
+  RECORDING TIPS
+============================================================
+- Clear all filters before hitting record (click "Clear All")
+- Use OBS Studio or Windows Game Bar (Win + G) to capture the window
+- Record at 1920x1080, browser in full screen / maximised
+- Speak at a calm, steady pace — 30 seconds is tighter than it feels
+- Keep mouse movements slow and deliberate so viewers can follow
+============================================================

@@ -1,0 +1,66 @@
+{
+  "crop": "rice",
+  "season": "kharif",
+  "duration_class": "Long",
+  "total_days": 150,
+  "mongodb_crop_regex": "^rice$",
+
+  "classification": {
+    "dtf": { "min_valid": 45, "max_valid": 130, "min_for_class": 99 },
+    "dtm": { "min_valid": 80, "max_valid": 200, "min_for_class": 143 },
+    "maturity_text": "Late"
+  },
+
+  "thresholds": {
+    "gdd_base_C": 10,
+    "heat_stress_tmax_C": 35,
+    "warm_night_tmin_C": 25
+  },
+
+  "season_features": {
+    "season_rainfall_mm":      "rainfall_mm",
+    "season_solar_MJ":         "solar_MJ",
+    "season_heat_stress_days": "heat_stress_days",
+    "season_warm_night_index": "warm_night_index",
+    "season_water_balance_mm": "water_balance_mm",
+    "season_GDD_total":        "GDD"
+  },
+
+  "stages": [
+    {
+      "number": 1, "slug": "s1", "name": "Establishment",
+      "phase": "Establishment", "day_start": 0, "day_end": 19,
+      "features": ["rainfall_mm", "soil_moisture", "temp_mean_C", "water_balance_mm"]
+    },
+    {
+      "number": 2, "slug": "s2", "name": "Tillering",
+      "phase": "Vegetative", "day_start": 19, "day_end": 56,
+      "features": ["GDD", "rainfall_mm", "soil_moisture", "water_balance_mm"]
+    },
+    {
+      "number": 3, "slug": "s3", "name": "Panicle Init.",
+      "phase": "Vegetative", "day_start": 56, "day_end": 87,
+      "features": ["rainfall_mm", "soil_moisture", "solar_MJ", "temp_mean_C", "water_balance_mm"]
+    },
+    {
+      "number": 4, "slug": "s4", "name": "Booting",
+      "phase": "Reproductive", "day_start": 87, "day_end": 100,
+      "features": ["rainfall_mm", "soil_moisture", "temp_mean_C", "water_balance_mm"]
+    },
+    {
+      "number": 5, "slug": "s5", "name": "Flowering",
+      "phase": "Critical", "day_start": 100, "day_end": 119, "is_critical": true,
+      "features": ["heat_stress_days", "rainfall_mm", "relative_humidity", "soil_moisture", "temp_mean_C", "water_balance_mm"]
+    },
+    {
+      "number": 6, "slug": "s6", "name": "Grain Filling",
+      "phase": "Ripening", "day_start": 119, "day_end": 144,
+      "features": ["GDD", "rainfall_mm", "solar_MJ", "temp_mean_C", "water_balance_mm"]
+    },
+    {
+      "number": 7, "slug": "s7", "name": "Maturity",
+      "phase": "Ripening", "day_start": 144, "day_end": 150,
+      "features": ["rainfall_mm", "temp_mean_C"]
+    }
+  ]
+}

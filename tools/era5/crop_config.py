@@ -14,7 +14,7 @@ Adding a new crop or duration means writing a new JSON — no Python changes nee
 from __future__ import annotations
 
 import json
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Optional
 
@@ -58,6 +58,9 @@ class CropConfig:
     stages: list[StageConfig]
     # col_name → source_key in simplified feature dict (e.g. "season_GDD_total" → "GDD")
     season_features: dict[str, str]
+    # feature col_name → max abs difference allowed to count as "matched" in
+    # climate_similarity.py. Cols absent here don't participate in scoring.
+    similarity_thresholds: dict[str, float] = field(default_factory=dict)
 
     @property
     def stage_by_slug(self) -> dict[str, StageConfig]:
@@ -106,6 +109,7 @@ def load_config(path: str | Path) -> CropConfig:
         thresholds=data["thresholds"],
         stages=stages,
         season_features=data["season_features"],
+        similarity_thresholds=data.get("similarity_thresholds", {}),
     )
 
 

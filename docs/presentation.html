@@ -847,6 +847,305 @@ python tools/sync_to_atlas.py --collection varieties
 </div>
 ` },
 
+{ content: `
+<h1>Climate-Analog Similarity Scoring — Current Methodology</h1>
+<p class="sub">tools/era5/climate_similarity.py · threshold-matched feature count · implemented, in production use</p>
+<div class="note" style="font-size:12px;margin-bottom:14px">
+  This is <strong>what runs today</strong>. Every candidate location is scored against one source by counting how many climate features fall within a crop-specific tolerance of it — a plain match count, no weighting or distance metric. The following pages propose extensions on top of this baseline.
+</div>
+
+<h2>Inputs</h2>
+<table style="font-size:12px;margin-bottom:14px">
+  <thead><tr><th style="width:22%">Symbol</th><th style="width:38%">Meaning</th><th>Comes from</th></tr></thead>
+  <tbody>
+    <tr><td><code>source</code></td><td>the (district, year, offset) row being queried</td><td><code>--district --year --source-offset</code></td></tr>
+    <tr style="background:#f9f9f9"><td><code>candidate</code></td><td>one other (district, year, offset) row from the pool</td><td>every row in <code>--years</code> × <code>--target-offsets</code></td></tr>
+    <tr><td><code>F</code></td><td>set of scored feature columns</td><td><code>config.similarity_thresholds</code> keys, e.g. <code>s5_heat_stress_days</code></td></tr>
+    <tr style="background:#f9f9f9"><td><code>tol(c)</code></td><td>tolerance for feature <code>c</code></td><td><code>config.similarity_thresholds[c]</code>, crop-specific JSON</td></tr>
+  </tbody>
+</table>
+
+<h2>Scoring Pipeline</h2>
+<div class="pipeline" style="margin-bottom:18px">
+  <div class="pipe-step"><div class="ps-icon">📍</div><div class="ps-label">Source + Candidate</div><div class="ps-sub">2 stage-feature rows</div></div>
+  <div class="pipe-arrow">→</div>
+  <div class="pipe-step"><div class="ps-icon">➖</div><div class="ps-label">diff(c) per feature</div><div class="ps-sub">|source − candidate|</div></div>
+  <div class="pipe-arrow">→</div>
+  <div class="pipe-step"><div class="ps-icon">🚦</div><div class="ps-label">Threshold check</div><div class="ps-sub">diff(c) ≤ tol(c) ?</div></div>
+  <div class="pipe-arrow">→</div>
+  <div class="pipe-step"><div class="ps-icon">➕</div><div class="ps-label">Sum matches</div><div class="ps-sub">matched, compared</div></div>
+  <div class="pipe-arrow">→</div>
+  <div class="pipe-step"><div class="ps-icon">🏆</div><div class="ps-label">Rank top-N</div><div class="ps-sub">by (matched, compared)</div></div>
+</div>
+
+<h2>Does This Avoid Cosine's Linearity? — Aggregate-Level Check</h2>
+<p style="font-size:12px;color:#666;margin-bottom:6px">Per-feature, <code>match(c)</code> is a hard cliff (chart below-left) — clearly not cosine. But at the <strong>whole-vector</strong> level, take N=35 configured features and let k of them be within tolerance, the rest badly off. Both idealized cosine similarity (aligned dims &asymp;1, mismatched &asymp;0) and today's shipped score (<code>matched/compared = k/N</code>) turn out to be <strong>exactly linear in k, and identical</strong> — that's worth stating plainly rather than glossing over.</p>
+<svg viewBox="0 0 340 175" style="width:100%;max-width:420px;height:auto;display:block;margin:8px auto" role="img" aria-label="Aggregate score versus fraction of features matched: cosine similarity and the current shipped score are identical straight diagonal lines; the proposed weighted score falls in a shaded band above or below the diagonal depending on whether critical features happen to match first or last">
+  <line x1="40" y1="135" x2="300" y2="135" stroke="#e0e0e0" stroke-width="1"/>
+  <line x1="40" y1="25" x2="40" y2="135" stroke="#e0e0e0" stroke-width="1"/>
+  <polygon points="40,135 84.6,102.8 300,25 255.4,57.2" fill="#eb6834" fill-opacity="0.1"/>
+  <path d="M40,135 L84.6,102.8 L300,25" fill="none" stroke="#eb6834" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="4,2.5"/>
+  <path d="M40,135 L255.4,57.2 L300,25" fill="none" stroke="#eb6834" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="4,2.5"/>
+  <path d="M40,135 L300,25" fill="none" stroke="#2a78d6" stroke-width="2" stroke-linecap="round"/>
+  <circle cx="40" cy="135" r="4" fill="#2a78d6" stroke="#fff" stroke-width="2"/>
+  <circle cx="300" cy="25" r="4" fill="#2a78d6" stroke="#fff" stroke-width="2"/>
+  <text x="40" y="148" font-size="9" fill="#999" text-anchor="middle">0</text>
+  <text x="300" y="148" font-size="9" fill="#999" text-anchor="middle">1 (all matched)</text>
+  <text x="33" y="28" font-size="9" fill="#999" text-anchor="end">1</text>
+  <text x="33" y="138" font-size="9" fill="#999" text-anchor="end">0</text>
+  <text x="170" y="163" font-size="9" fill="#999" text-anchor="middle">k / N — fraction of features matched</text>
+  <text x="150" y="72" font-size="10" fill="#2a78d6" font-weight="600" text-anchor="middle">cosine ≈ v1 shipped score</text>
+  <text x="150" y="84" font-size="9" fill="#2a78d6" text-anchor="middle">(identical, both linear)</text>
+  <text x="95" y="112" font-size="9" fill="#c26327" text-anchor="middle">critical matched first</text>
+  <text x="245" y="48" font-size="9" fill="#c26327" text-anchor="middle">critical matched last</text>
+</svg>
+<p style="font-size:11px;color:#888;text-align:center;margin:-4px 0 16px">Orange band = proposed weighted score (rice-short: 6 critical features at 2×, 29 at 1×) — same k, different score depending on <em>which</em> features they are. That order-dependence, not curve shape, is where weighting genuinely breaks linearity.</p>
+
+<div class="grid col2">
+<div>
+
+<h2>1. Per-feature match</h2>
+<p style="font-size:12px;color:#666;margin-bottom:6px">For every feature <code>c &isin; F</code> where BOTH source and candidate have a non-null value:</p>
+<div style="background:#f9f9f9;border:1px solid #e0e0e0;border-radius:4px;padding:10px 14px;margin:6px 0;font-family:monospace;font-size:12px;line-height:2">
+diff(c)  = | source[c] &minus; candidate[c] |<br>
+match(c) = 1 &nbsp;if&nbsp; diff(c) &le; tol(c) &nbsp;&nbsp;else&nbsp; 0
+</div>
+<p style="font-size:12px;color:#666">If either value is null, <code>c</code> is skipped entirely — it counts toward neither <code>matched</code> nor <code>compared</code> below.</p>
+
+<svg viewBox="0 0 320 165" style="width:100%;max-width:320px;height:auto;display:block;margin:10px auto" role="img" aria-label="Binary match function: match equals 1 when the difference is within tolerance, 0 beyond it">
+  <line x1="40" y1="135" x2="300" y2="135" stroke="#e0e0e0" stroke-width="1"/>
+  <line x1="40" y1="25" x2="40" y2="135" stroke="#e0e0e0" stroke-width="1"/>
+  <line x1="170" y1="25" x2="170" y2="135" stroke="#ccc" stroke-width="1" stroke-dasharray="3,3"/>
+  <path d="M40,25 L170,25 L170,135 L300,135" fill="none" stroke="#3b82f6" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+  <circle cx="40" cy="25" r="4" fill="#3b82f6" stroke="#fff" stroke-width="2"/>
+  <circle cx="170" cy="135" r="4" fill="#3b82f6" stroke="#fff" stroke-width="2"/>
+  <circle cx="300" cy="135" r="4" fill="#3b82f6" stroke="#fff" stroke-width="2"/>
+  <text x="105" y="18" font-size="10" fill="#666" text-anchor="middle">match(c) = 1</text>
+  <text x="235" y="122" font-size="10" fill="#666" text-anchor="middle">match(c) = 0</text>
+  <text x="40" y="148" font-size="9" fill="#999" text-anchor="middle">0</text>
+  <text x="170" y="148" font-size="9" fill="#999" text-anchor="middle">tol(c)</text>
+  <text x="300" y="148" font-size="9" fill="#999" text-anchor="middle">2·tol(c)</text>
+  <text x="33" y="28" font-size="9" fill="#999" text-anchor="end">1</text>
+  <text x="33" y="138" font-size="9" fill="#999" text-anchor="end">0</text>
+  <text x="170" y="161" font-size="9" fill="#999" text-anchor="middle">diff(c)</text>
+</svg>
+
+<h2>2. Aggregate score</h2>
+<div style="background:#f9f9f9;border:1px solid #e0e0e0;border-radius:4px;padding:10px 14px;margin:6px 0;font-family:monospace;font-size:12px;line-height:2">
+compared = &sum;<sub>c&isin;F</sub> &nbsp;[ source[c] and candidate[c] both present ]<br>
+matched &nbsp;&nbsp;= &sum;<sub>c&isin;F</sub> &nbsp;match(c)
+</div>
+<p style="font-size:12px;color:#666"><strong>matched</strong> is the similarity score itself — a plain count, out of a possible <strong>compared</strong> (&le; |F|). No weighting, no averaging, no distance metric.</p>
+
+<h2>3. Onset-offset anchor (defines the vector)</h2>
+<div style="background:#f9f9f9;border:1px solid #e0e0e0;border-radius:4px;padding:10px 14px;margin:6px 0;font-family:monospace;font-size:12px;line-height:2">
+stage1_week(offset) = monsoon_onset_week + offset<br>
+offset &isin; { 0, 1, 2 }
+</div>
+<p style="font-size:12px;color:#666">Each offset produces a distinct stage-features row per (district, year) — <code>_on0</code> / <code>_on1</code> / <code>_on2</code> CSVs. This is what <code>source</code> and <code>candidate</code> are read from.</p>
+
+</div>
+<div>
+
+<h2>4. Candidate pool &amp; exclusion</h2>
+<div style="background:#f9f9f9;border:1px solid #e0e0e0;border-radius:4px;padding:10px 14px;margin:6px 0;font-family:monospace;font-size:12px;line-height:1.9">
+pool = { (d, y, o) :<br>
+&nbsp;&nbsp;o &isin; target_offsets,<br>
+&nbsp;&nbsp;y &isin; years,<br>
+&nbsp;&nbsp;d &isin; all districts }<br>
+&nbsp;&nbsp;&minus; { (district, year, source_offset) }
+</div>
+<p style="font-size:12px;color:#666">Only the exact source triple is removed. The <em>same</em> district at a different offset legitimately stays in the pool and can appear in results (tagged with its offset) — source and candidates are allowed to sit at different offsets.</p>
+
+<h2>5. Ranking</h2>
+<div style="background:#f9f9f9;border:1px solid #e0e0e0;border-radius:4px;padding:10px 14px;margin:6px 0;font-family:monospace;font-size:12px">
+sort(pool, key = (matched, compared), order = descending)<br>
+result = top_n
+</div>
+
+<h2>6. Output row schema</h2>
+<table style="font-size:12px">
+  <thead><tr><th>Column</th><th>Value</th></tr></thead>
+  <tbody>
+    <tr><td><code>district, year, offset</code></td><td>identifies the candidate</td></tr>
+    <tr style="background:#f9f9f9"><td><code>matched</code></td><td>the score — count of features that matched</td></tr>
+    <tr><td><code>compared</code></td><td>count of features where both values existed (&le; |F|)</td></tr>
+    <tr style="background:#f9f9f9"><td><code>matched_features</code></td><td>semicolon-joined names of the matched columns</td></tr>
+  </tbody>
+</table>
+<div class="note" style="font-size:12px;margin-top:10px">
+  Written as a CSV named after the source: <code>era5/similarity/{district}_{year}_on{source_offset}.csv</code>
+</div>
+
+</div>
+</div>
+` },
+
+// ── Similarity scoring — proposed extension: weighted & normalized ────────────
+{ content: `
+<h1>Scoring Extension (Proposed) — Weighted &amp; Normalized Matching</h1>
+<p class="sub">Not implemented yet · generalizes the current match-count score, doesn't replace it</p>
+
+<div class="note" style="font-size:12px;margin-bottom:14px">
+  <strong>Problem with a raw count:</strong> every matched feature is worth exactly 1 point, so a match on <code>s5_heat_stress_days</code> during flowering (agronomically critical) counts the same as a match on <code>s7_rainfall_mm</code> during maturity (much less consequential). A raw count is also not comparable across configs with a different number of thresholds — 22/35 and 22/40 aren't the same strength of match.
+</div>
+
+<div class="grid col2">
+<div>
+
+<h2>1. Per-feature weight</h2>
+<p style="font-size:12px;color:#666;margin-bottom:6px">New config block, same pattern as <code>similarity_thresholds</code>, keyed the same way:</p>
+<pre style="font-size:11px">"similarity_weights": {
+  <span class="key">"s5_heat_stress_days"</span>: 2.0,
+  <span class="key">"s5_rainfall_mm"</span>:       2.0,
+  <span class="key">"s1_rainfall_mm"</span>:       1.0,
+  ...
+}</pre>
+<p style="font-size:12px;color:#666">Default weight = 1 for any feature not listed &rarr; collapses to today's plain count when no weights are configured. Natural starting point: give every feature belonging to a <code>StageConfig.is_critical</code> stage (already flagged for Flowering, <code>crop_config.py</code>) a higher weight — no new data needed, the flag already exists.</p>
+
+<svg viewBox="0 0 340 172" style="width:100%;max-width:340px;height:auto;display:block;margin:10px auto" role="img" aria-label="Proposed per-stage feature weight: 1.0 for every stage except Flowering (s5), which carries 2.0 as the critical stage">
+  <line x1="30" y1="140" x2="320" y2="140" stroke="#e0e0e0" stroke-width="1"/>
+  <text x="24" y="93" font-size="9" fill="#999" text-anchor="end">1.0</text>
+  <line x1="30" y1="90" x2="320" y2="90" stroke="#f2f2f2" stroke-width="1"/>
+  <text x="24" y="43" font-size="9" fill="#999" text-anchor="end">2.0</text>
+  <line x1="30" y1="40" x2="320" y2="40" stroke="#f2f2f2" stroke-width="1"/>
+  <path d="M38,140 L38,94 Q38,90 42,90 L58,90 Q62,90 62,94 L62,140 Z" fill="#d8d8d8"/>
+  <text x="50" y="84" font-size="10" fill="#666" text-anchor="middle">1.0×</text>
+  <text x="50" y="154" font-size="10" fill="#666" text-anchor="middle">s1</text>
+  <path d="M78,140 L78,94 Q78,90 82,90 L98,90 Q102,90 102,94 L102,140 Z" fill="#d8d8d8"/>
+  <text x="90" y="84" font-size="10" fill="#666" text-anchor="middle">1.0×</text>
+  <text x="90" y="154" font-size="10" fill="#666" text-anchor="middle">s2</text>
+  <path d="M118,140 L118,94 Q118,90 122,90 L138,90 Q142,90 142,94 L142,140 Z" fill="#d8d8d8"/>
+  <text x="130" y="84" font-size="10" fill="#666" text-anchor="middle">1.0×</text>
+  <text x="130" y="154" font-size="10" fill="#666" text-anchor="middle">s3</text>
+  <path d="M158,140 L158,94 Q158,90 162,90 L178,90 Q182,90 182,94 L182,140 Z" fill="#d8d8d8"/>
+  <text x="170" y="84" font-size="10" fill="#666" text-anchor="middle">1.0×</text>
+  <text x="170" y="154" font-size="10" fill="#666" text-anchor="middle">s4</text>
+  <path d="M198,140 L198,44 Q198,40 202,40 L218,40 Q222,40 222,44 L222,140 Z" fill="#c62828"/>
+  <text x="210" y="34" font-size="10" fill="#c62828" font-weight="700" text-anchor="middle">2.0×</text>
+  <text x="210" y="154" font-size="10" fill="#c62828" font-weight="700" text-anchor="middle">s5 ★</text>
+  <path d="M238,140 L238,94 Q238,90 242,90 L258,90 Q262,90 262,94 L262,140 Z" fill="#d8d8d8"/>
+  <text x="250" y="84" font-size="10" fill="#666" text-anchor="middle">1.0×</text>
+  <text x="250" y="154" font-size="10" fill="#666" text-anchor="middle">s6</text>
+  <path d="M278,140 L278,94 Q278,90 282,90 L298,90 Q302,90 302,94 L302,140 Z" fill="#d8d8d8"/>
+  <text x="290" y="84" font-size="10" fill="#666" text-anchor="middle">1.0×</text>
+  <text x="290" y="154" font-size="10" fill="#666" text-anchor="middle">s7</text>
+  <text x="210" y="20" font-size="9" fill="#c62828" text-anchor="middle">critical (Flowering)</text>
+</svg>
+<p style="font-size:11px;color:#888;text-align:center;margin-top:-2px">Illustrative default — s5 = Flowering (<code>is_critical: true</code>), weighted 2× · all other stages default to 1×</p>
+
+<h2>2. Weighted aggregate</h2>
+<div style="background:#f9f9f9;border:1px solid #e0e0e0;border-radius:4px;padding:10px 14px;margin:6px 0;font-family:monospace;font-size:12px;line-height:2">
+w_matched &nbsp;= &sum;<sub>c&isin;F</sub> &nbsp;weight(c) &middot; match(c)<br>
+w_compared = &sum;<sub>c&isin;F</sub> &nbsp;weight(c) &middot; [ both present ]
+</div>
+<p style="font-size:12px;color:#666">Sums only over <code>c</code> where source and candidate both have a value, same as today.</p>
+
+</div>
+<div>
+
+<h2>3. Normalized score</h2>
+<div style="background:#f9f9f9;border:1px solid #e0e0e0;border-radius:4px;padding:10px 14px;margin:6px 0;font-family:monospace;font-size:12px;line-height:2">
+score = w_matched / w_compared &nbsp;&nbsp;&isin; [0, 1]<br>
+&nbsp;&nbsp;&nbsp;&nbsp;(0 if w_compared = 0)
+</div>
+<p style="font-size:12px;color:#666">A percentage rather than a raw count — comparable across crops/durations with different numbers of configured thresholds, and across candidates with different amounts of missing data (fewer compared features doesn't automatically deflate the score the way a raw count would).</p>
+
+<h2>Relationship to current scoring</h2>
+<table style="font-size:12px">
+  <thead><tr><th>All weights = 1</th><th>Result</th></tr></thead>
+  <tbody>
+    <tr><td>Ranking by <code>w_matched</code></td><td>identical order to today's <code>matched</code></td></tr>
+    <tr style="background:#f9f9f9"><td>Ranking by <code>score</code></td><td>re-ranks by match <em>rate</em> instead of raw count — a candidate compared on fewer features can now outrank one compared on more, if its match rate is higher</td></tr>
+  </tbody>
+</table>
+<div class="note" style="font-size:12px;margin-top:10px">
+  Open question to settle before implementing: rank by <code>w_matched</code> (favors breadth of comparison) or by <code>score</code> (favors match rate, penalizes nothing for missing data)? These can disagree.
+</div>
+
+</div>
+</div>
+` },
+
+// ── Similarity scoring — proposed extension: graded matching + veto ───────────
+{ content: `
+<h1>Scoring Extension (Proposed) — Graded Matching &amp; Critical-Stage Veto</h1>
+<p class="sub">Not implemented yet · replaces the binary match(c) with a continuous degree of match</p>
+
+<div class="note" style="font-size:12px;margin-bottom:14px">
+  Today's <code>match(c)</code> is a hard cliff: a candidate <code>0.01</code> inside tolerance scores identically to one exactly at the boundary, while a candidate <code>0.01</code> outside scores zero credit for that feature. This is the "threshold then linear/sigmoid" idea from the original scoring discussion, revisited as a documented alternative to the binary cutoff actually shipped in v1.
+</div>
+
+<h2>All Three Methods, Overlaid</h2>
+<svg viewBox="0 0 340 180" style="width:100%;max-width:420px;height:auto;display:block;margin:6px auto" role="img" aria-label="Comparison of three grading functions against normalized difference from source: binary step, linear ramp, and sigmoid, all crossing zero credit at the tolerance boundary">
+  <line x1="40" y1="80" x2="300" y2="80" stroke="#f2f2f2" stroke-width="1"/>
+  <text x="33" y="83" font-size="9" fill="#ccc" text-anchor="end">0.5</text>
+  <line x1="40" y1="135" x2="300" y2="135" stroke="#e0e0e0" stroke-width="1"/>
+  <line x1="40" y1="25" x2="40" y2="135" stroke="#e0e0e0" stroke-width="1"/>
+  <line x1="170" y1="25" x2="170" y2="135" stroke="#ccc" stroke-width="1" stroke-dasharray="3,3"/>
+  <path d="M40,25 L170,135 L300,135" fill="none" stroke="#eb6834" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="7,4"/>
+  <path d="M40.0,25.3 46.5,25.4 53.0,25.5 59.5,25.7 66.0,25.9 72.5,26.2 79.0,26.6 85.5,27.2 92.0,27.9 98.5,28.9 105.0,30.2 111.5,31.9 118.0,34.1 124.5,37.0 131.0,40.6 137.5,45.1 144.0,50.5 150.5,56.8 157.0,64.0 163.5,71.8 170.0,80.0 176.5,88.2 183.0,96.0 189.5,103.2 196.0,109.5 202.5,114.9 209.0,119.4 215.5,123.0 222.0,125.9 228.5,128.1 235.0,129.8 241.5,131.1 248.0,132.1 254.5,132.8 261.0,133.4 267.5,133.8 274.0,134.1 280.5,134.3 287.0,134.5 293.5,134.6 300.0,134.7" fill="none" stroke="#1baf7a" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="1,3"/>
+  <path d="M40,25 L170,25 L170,135 L300,135" fill="none" stroke="#2a78d6" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+  <text x="40" y="148" font-size="9" fill="#999" text-anchor="middle">0</text>
+  <text x="170" y="148" font-size="9" fill="#999" text-anchor="middle">tol(c)</text>
+  <text x="300" y="148" font-size="9" fill="#999" text-anchor="middle">2·tol(c)</text>
+  <text x="33" y="28" font-size="9" fill="#999" text-anchor="end">1</text>
+  <text x="33" y="138" font-size="9" fill="#999" text-anchor="end">0</text>
+  <text x="170" y="163" font-size="9" fill="#999" text-anchor="middle">diff(c)</text>
+</svg>
+<div style="display:flex;gap:20px;justify-content:center;margin-top:2px;margin-bottom:16px;font-size:11px;color:#444">
+  <span style="display:inline-flex;align-items:center;gap:5px"><svg width="18" height="10"><line x1="0" y1="5" x2="18" y2="5" stroke="#2a78d6" stroke-width="2"/></svg> Binary (shipped)</span>
+  <span style="display:inline-flex;align-items:center;gap:5px"><svg width="18" height="10"><line x1="0" y1="5" x2="18" y2="5" stroke="#eb6834" stroke-width="2" stroke-dasharray="4,2.5"/></svg> Linear (proposed)</span>
+  <span style="display:inline-flex;align-items:center;gap:5px"><svg width="18" height="10"><line x1="0" y1="5" x2="18" y2="5" stroke="#1baf7a" stroke-width="2" stroke-dasharray="1,2"/></svg> Sigmoid (proposed)</span>
+</div>
+
+<div class="grid col2">
+<div>
+
+<h2>1. Linear graded match</h2>
+<div style="background:#f9f9f9;border:1px solid #e0e0e0;border-radius:4px;padding:10px 14px;margin:6px 0;font-family:monospace;font-size:12px;line-height:2">
+grade(c) = clip( 1 &minus; diff(c)/tol(c), &nbsp;0, &nbsp;1 )
+</div>
+<p style="font-size:12px;color:#666">1.0 at a perfect match, falling linearly to 0.0 exactly at the current tolerance boundary — same breakpoint as today's <code>match(c)</code>, but continuous instead of a step function.</p>
+
+<h2>2. Sigmoid graded match (smoother edge)</h2>
+<div style="background:#f9f9f9;border:1px solid #e0e0e0;border-radius:4px;padding:10px 14px;margin:6px 0;font-family:monospace;font-size:12px;line-height:2">
+grade(c) = 1 / ( 1 + exp( k &middot; (diff(c) &minus; tol(c)) ) )
+</div>
+<p style="font-size:12px;color:#666"><code>grade(c) = 0.5</code> exactly at the tolerance boundary; <code>k</code> controls how sharply it falls off around that point (large <code>k</code> &rarr; approaches the binary/linear versions, small <code>k</code> &rarr; very forgiving).</p>
+
+<h2>3. Soft score</h2>
+<div style="background:#f9f9f9;border:1px solid #e0e0e0;border-radius:4px;padding:10px 14px;margin:6px 0;font-family:monospace;font-size:12px">
+soft_score = &sum;<sub>c&isin;F</sub> grade(c) &nbsp;&nbsp;(both present)
+</div>
+<p style="font-size:12px;color:#666">Directly comparable in scale to today's <code>matched</code> — same sum, just non-integer. Can combine with the weighting from the previous page: <code>&sum; weight(c)&middot;grade(c)</code>.</p>
+
+</div>
+<div>
+
+<h2>4. Critical-stage veto</h2>
+<p style="font-size:12px;color:#666;margin-bottom:6px">Separate concern from grading: should one catastrophically-mismatched <em>critical</em> feature disqualify a candidate outright, regardless of how well everything else matches?</p>
+<div style="background:#f9f9f9;border:1px solid #e0e0e0;border-radius:4px;padding:10px 14px;margin:6px 0;font-family:monospace;font-size:12px;line-height:1.9">
+critical(c) = c belongs to a stage where<br>
+&nbsp;&nbsp;StageConfig.is_critical = true<br>
+veto = &exist; c : critical(c) and diff(c) &gt; m &middot; tol(c)<br>
+final_score = 0 &nbsp;if veto &nbsp;&nbsp;else&nbsp; matched (or soft_score)
+</div>
+<p style="font-size:12px;color:#666"><code>m</code> = veto multiplier (e.g. 2&times; tolerance = "badly" out of range, not just marginally). Only s5 (Flowering) is currently flagged critical in the rice configs — this reuses that existing flag rather than adding new config.</p>
+
+<h2>Why not make this the default</h2>
+<p style="font-size:12px;color:#666">A veto is a deliberate step away from "just count matches" toward the weakest-link aggregation that was explicitly ruled out for v1 (a single bad variable shouldn't necessarily zero out an otherwise-strong match, per the original scoring decision). Documenting it here as an optional, off-by-default flag rather than baking it into the core formula keeps that decision intact while leaving the door open per-query.</p>
+
+<h2>Combining all three extensions</h2>
+<div style="background:#f4f8ff;border-left:3px solid #3b82f6;padding:10px 14px;margin:10px 0;font-size:12px;border-radius:0 4px 4px 0">
+score = 0 if veto(m) else &sum;<sub>c&isin;F</sub> weight(c)&middot;grade(c) &nbsp;/&nbsp; &sum;<sub>c&isin;F</sub> weight(c)&middot;[both present]
+</div>
+<p style="font-size:12px;color:#666">Every piece (weights, grading, veto) is independently toggleable and defaults to today's exact behavior when off — no forced migration away from the shipped v1 scoring.</p>
+
+</div>
+</div>
+` },
+
 ];
 
 let cur = 0;

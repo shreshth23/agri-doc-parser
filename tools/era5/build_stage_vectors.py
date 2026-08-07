@@ -6,13 +6,19 @@ Run once per duration class (or crop) you want to compute.
 
 For each district:
   1. Detect monsoon onset week from weekly precipitation
-  2. Map stage day windows to week offsets (day // 7)
-  3. Aggregate weekly ERA5 values for each stage window
-  4. Write one output row per district
+  2. Build 3 vectors per district, anchoring stage 1 at onset week + 0/+1/+2
+     (ONSET_OFFSETS) — lets downstream comparisons see how sensitive stage
+     timing is to exactly when sowing happened relative to onset
+  3. Map stage day windows to week offsets (day // 7)
+  4. Aggregate weekly ERA5 values for each stage window
+  5. Write one output row per district, per offset
 
 No MongoDB needed — output is per district. Variety matching happens downstream.
 
-Output: era5/stage_features/era5_stage_features_{year}_{duration}_{crop}.csv
+Output:
+    era5/stage_features/era5_stage_features_{year}_{duration}_{crop}_on0.csv  (onset week as-is)
+    era5/stage_features/era5_stage_features_{year}_{duration}_{crop}_on1.csv  (onset + 1 week)
+    era5/stage_features/era5_stage_features_{year}_{duration}_{crop}_on2.csv  (onset + 2 weeks)
 
 Usage:
     python -m tools.era5.build_stage_vectors --year 2025 --config tools/era5/crops/rice_short_kharif.json
@@ -56,6 +62,10 @@ MONSOON_PRECIP_MM  = 20.0
 MONSOON_RAINY_DAYS = 3
 MONSOON_WEEK_MIN   = 18   # ISO week ≈ early May
 MONSOON_WEEK_MAX   = 36   # ISO week ≈ early September
+
+# Week offsets applied to the detected monsoon onset week to anchor stage 1.
+# Produces 3 comparable vectors per district: onset as-is, +1wk, +2wk.
+ONSET_OFFSETS = [0, 1, 2]
 
 
 # ── Weekly CSV loading ─────────────────────────────────────────────────────────
@@ -140,8 +150,13 @@ def build_district_row(
     sowing_week: int,
     config: CropConfig,
     year: int,
+    onset_offset: int = 0,
 ) -> dict:
-    """Build one output row for a district using the given crop config."""
+    """Build one output row for a district using the given crop config.
+
+    sowing_week is the stage-1 anchor already shifted by onset_offset weeks
+    (see build_all) — onset_offset is recorded separately for provenance.
+    """
     by_week: dict[int, dict] = {
         w["week_num"]: w
         for w in district_weeks
@@ -154,6 +169,7 @@ def build_district_row(
         "ADM2_NAME":          adm2,
         "duration_class":     config.duration_class.lower(),
         "duration_days":      config.total_days,
+        "onset_offset":       onset_offset,
         "monsoon_onset_week": sowing_week,
     }
 
@@ -167,6 +183,19 @@ def build_district_row(
         for feat in stage.features:
             row[f"{stage.slug}_{feat}"] = feats.get(feat)
 
+    # Season-level aggregates (whole crop duration, not per-stage)
+    season_wk_end   = config.total_days // 7
+    season_wk_nums  = set(range(sowing_week, sowing_week + season_wk_end + 1))
+    season_rows     = [by_week[wn] for wn in season_wk_nums if wn in by_week]
+
+    season_simplified_feats = list(config.season_features.values())
+    season_feats = (
+        _agg_stage(season_rows, season_simplified_feats)
+        if season_rows else {f: None for f in season_simplified_feats}
+    )
+    for out_col, simplified_feat in config.season_features.items():
+        row[out_col] = season_feats.get(simplified_feat)
+
     row["year"] = year
     return row
 
@@ -177,7 +206,8 @@ def build_all(
     year: int,
     config: CropConfig,
     district_filter: Optional[str] = None,
-) -> list[dict]:
+) -> dict[int, list[dict]]:
+    """Returns {onset_offset: [row, ...]} — one row list per ONSET_OFFSETS entry."""
     print(f"Loading ERA5 weekly {year}...")
     all_weeks = load_weekly_csv(year)
     print(f"  {len(all_weeks)} weekly rows loaded.")
@@ -198,23 +228,27 @@ def build_all(
         districts = [d for d in districts if d.lower() == district_filter.lower()]
 
     print(f"  {len(districts)} districts × {config.duration_class} ({config.total_days}d) "
-          f"→ {len(districts)} rows")
+          f"× {len(ONSET_OFFSETS)} onset offsets")
 
-    results: list[dict] = []
+    results: dict[int, list[dict]] = {offset: [] for offset in ONSET_OFFSETS}
     for adm2 in districts:
         adm1, adm2_code, _ = district_meta[adm2]
         d_weeks = by_district[adm2]
-        sowing_wk, _ = _monsoon_onset_week(d_weeks, adm1, year)
-        row = build_district_row(adm1, adm2_code, adm2, d_weeks, sowing_wk, config, year)
-        results.append(row)
+        base_sowing_wk, _ = _monsoon_onset_week(d_weeks, adm1, year)
+        for offset in ONSET_OFFSETS:
+            row = build_district_row(
+                adm1, adm2_code, adm2, d_weeks, base_sowing_wk + offset,
+                config, year, onset_offset=offset,
+            )
+            results[offset].append(row)
 
     return results
 
 
-def save(rows: list[dict], year: int, config: CropConfig) -> Path:
+def save(rows: list[dict], year: int, config: CropConfig, onset_offset: int) -> Path:
     STAGE_FEATURES_DIR.mkdir(parents=True, exist_ok=True)
     slug = f"{config.duration_class.lower()}_{config.crop.lower()}"
-    out_path = STAGE_FEATURES_DIR / f"era5_stage_features_{year}_{slug}.csv"
+    out_path = STAGE_FEATURES_DIR / f"era5_stage_features_{year}_{slug}_on{onset_offset}.csv"
 
     if not rows:
         print("No rows to save.")
@@ -249,13 +283,14 @@ def main():
     print(f"Stages  : {len(config.stages)}  |  Features: {len(config.all_feature_cols)}")
     print(f"{'District filter: ' + args.district if args.district else 'All districts'}\n")
 
-    rows = build_all(args.year, config, district_filter=args.district)
+    rows_by_offset = build_all(args.year, config, district_filter=args.district)
 
-    if not rows:
+    if not any(rows_by_offset.values()):
         print("No rows built. Check ERA5_weekly_{year}.csv exists.")
         sys.exit(0)
 
-    save(rows, args.year, config)
+    for offset in ONSET_OFFSETS:
+        save(rows_by_offset[offset], args.year, config, onset_offset=offset)
 
 
 if __name__ == "__main__":

@@ -54,13 +54,13 @@ IDENTITY_COLS = [
 
 # ── Stage features CSV loader ──────────────────────────────────────────────────
 
-def load_stage_features(year: int, config: CropConfig) -> dict[str, dict]:
+def load_stage_features(year: int, config: CropConfig, onset_offset: int = 0) -> dict[str, dict]:
     """
-    Load era5_stage_features_{year}_{duration}_{crop}.csv.
+    Load era5_stage_features_{year}_{duration}_{crop}_on{onset_offset}.csv.
     Returns dict keyed by district name (ADM2_NAME) → row dict.
     """
     slug     = f"{config.duration_class.lower()}_{config.crop.lower()}"
-    csv_path = STAGE_FEATURES_DIR / f"era5_stage_features_{year}_{slug}.csv"
+    csv_path = STAGE_FEATURES_DIR / f"era5_stage_features_{year}_{slug}_on{onset_offset}.csv"
 
     if not csv_path.exists():
         print(f"ERROR: {csv_path} not found.")

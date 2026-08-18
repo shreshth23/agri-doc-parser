@@ -61,6 +61,9 @@ class CropConfig:
     # feature col_name → max abs difference allowed to count as "matched" in
     # climate_similarity.py. Cols absent here don't participate in scoring.
     similarity_thresholds: dict[str, float] = field(default_factory=dict)
+    # feature col_name → weight applied to that column's match(c) in the
+    # weighted score (climate_similarity.py). Cols absent here default to 1.0.
+    similarity_weights: dict[str, float] = field(default_factory=dict)
 
     @property
     def stage_by_slug(self) -> dict[str, StageConfig]:
@@ -110,6 +113,7 @@ def load_config(path: str | Path) -> CropConfig:
         stages=stages,
         season_features=data["season_features"],
         similarity_thresholds=data.get("similarity_thresholds", {}),
+        similarity_weights=data.get("similarity_weights", {}),
     )
 
 

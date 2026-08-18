@@ -98,6 +98,19 @@
   .mt-alias  { background: #e3f2fd; color: #1565c0; }
   .mt-fuzzy  { background: #fff8e1; color: #e65100; }
   .mt-none   { background: #fce4ec; color: #c62828; }
+
+  /* district-scoring mini heatmap — mirrors the dashboard's heatmap, light-mode ramp */
+  .mini-hm { border-collapse: separate; border-spacing: 3px; margin: 12px auto; }
+  .mini-hm th { font-size: 10.5px; font-weight: 600; color: #888; padding: 2px 4px; }
+  .mini-hm th.row-label { text-align: right; padding-right: 8px; }
+  .mini-hm td.hm-cell { width: 30px; height: 26px; border-radius: 4px; position: relative; text-align: center; }
+  .mini-hm td.hm-cell .ck { color: #fff; font-size: 11px; font-weight: 700; }
+  .mini-hm th.covered { color: #1b5e20; border-bottom: 2px solid #2e7d32; }
+  .mini-hm th.uncovered { color: #c62828; }
+  .mini-hm th.row-covered { color: #1b5e20; border-right: 2px solid #2e7d32; }
+  .mini-hm th.row-uncovered { color: #999; }
+  .hm-legend { display: flex; align-items: center; gap: 8px; font-size: 10.5px; color: #888; margin-top: 4px; }
+  .hm-legend .bar { width: 140px; height: 9px; border-radius: 3px; background: linear-gradient(90deg, #cde2fb, #0d366b); }
 </style>
 </head>
 <body>
@@ -1141,6 +1154,244 @@ final_score = 0 &nbsp;if veto &nbsp;&nbsp;else&nbsp; matched (or soft_score)
 score = 0 if veto(m) else &sum;<sub>c&isin;F</sub> weight(c)&middot;grade(c) &nbsp;/&nbsp; &sum;<sub>c&isin;F</sub> weight(c)&middot;[both present]
 </div>
 <p style="font-size:12px;color:#666">Every piece (weights, grading, veto) is independently toggleable and defaults to today's exact behavior when off — no forced migration away from the shipped v1 scoring.</p>
+
+</div>
+</div>
+` },
+
+// ── District-to-district suitability scoring — methodology & alternatives ─────
+{ content: `
+<h1>District-to-District Suitability Scoring</h1>
+<p class="sub">tools/era5/district_suitability.py · aggregates many per-vector-pair scores into one source&rarr;target district score</p>
+
+<div class="note" style="font-size:12px;margin-bottom:14px">
+  The per-feature scoring on the previous pages compares <strong>one</strong> source vector to <strong>one</strong> target vector. This page is one level up: it asks a district-level question — <em>"is target district Y suitable for the crop already known to succeed in source district X?"</em> — by comparing a whole window of the source's climate history against a whole window of the target's recent climate, instead of trusting a single noisy year-to-year comparison.
+</div>
+
+<div class="pipeline" style="margin-bottom:18px">
+  <div class="pipe-step"><div class="ps-icon">📍</div><div class="ps-label">Source district</div><div class="ps-sub">+ reference year</div></div>
+  <div class="pipe-arrow">→</div>
+  <div class="pipe-step"><div class="ps-icon">📅</div><div class="ps-label">Source window</div><div class="ps-sub">&le;15 vectors</div></div>
+  <div class="pipe-arrow">→</div>
+  <div class="pipe-step"><div class="ps-icon">✕</div><div class="ps-label">Target window</div><div class="ps-sub">&le;15 vectors</div></div>
+  <div class="pipe-arrow">→</div>
+  <div class="pipe-step"><div class="ps-icon">🚦</div><div class="ps-label">225 pairwise scores</div><div class="ps-sub">per-feature threshold match</div></div>
+  <div class="pipe-arrow">→</div>
+  <div class="pipe-step"><div class="ps-icon">Σ</div><div class="ps-label">Aggregate score</div><div class="ps-sub">one number per district pair</div></div>
+  <div class="pipe-arrow">→</div>
+  <div class="pipe-step"><div class="ps-icon">🏆</div><div class="ps-label">Rank all candidates</div><div class="ps-sub">by score</div></div>
+</div>
+
+<div class="grid col2">
+<div>
+
+<h2>1. Two windows, not two points</h2>
+<div style="background:#f9f9f9;border:1px solid #e0e0e0;border-radius:4px;padding:10px 14px;margin:6px 0;font-family:monospace;font-size:12px;line-height:1.9">
+source_years = [reference_year &minus; source_window &hellip; reference_year &minus; 1]<br>
+target_years = most recent target_window years with available data
+</div>
+<p style="font-size:12px;color:#666">Each year contributes 3 onset-offset vectors, so a 5-year window gives up to 15 vectors per side. <strong>Source</strong> = the climate the crop/variety is already proven under (history, anchored to when it was known suitable). <strong>Target</strong> = the climate a candidate district actually has now — not the literal calendar year, since ERA5 processing lags, so "now" means the latest years actually downloaded.</p>
+
+<h2>2. Every source vector &times; every target vector</h2>
+<div style="background:#f9f9f9;border:1px solid #e0e0e0;border-radius:4px;padding:10px 14px;margin:6px 0;font-family:monospace;font-size:12px;line-height:2">
+pair_score(s,t) = 100 &middot; matched(s,t) / compared(s,t)<br>
+is_match(s,t) = pair_score(s,t) &ge; threshold
+</div>
+<p style="font-size:12px;color:#666">Reuses the per-feature threshold scoring from the previous pages unchanged (<code>count_matches</code>) — up to 15&times;15 = 225 pairs. Pairs with <code>compared=0</code> (nothing comparable on either side) are dropped entirely, not counted as a miss.</p>
+
+<h2>3. Current methodology — total match count</h2>
+<div style="background:#f4f8ff;border-left:3px solid #3b82f6;padding:10px 14px;margin:6px 0;font-size:12px;border-radius:0 4px 4px 0">
+score = matched_pairs / total_pairs &times; 100
+</div>
+<p style="font-size:12px;color:#666">Every one of the (up to) 225 source&times;target combinations counts as equally-weighted evidence. Chosen for v1 because it's the most direct, assumption-free reading of "how many combinations agreed" — no year is treated as more important than another, and it needs no extra parameters beyond the threshold itself.</p>
+
+</div>
+<div>
+
+<h2>4. Other aggregation methods</h2>
+<p style="font-size:12px;color:#666;margin-bottom:8px">Same 225 pair-scores, different ways to collapse them to one number. <strong>Target Coverage</strong> and <strong>Symmetric Coverage</strong> are now implemented and selectable live in the dashboard (radio button) — full formulas and a worked heatmap example on the next two pages. The other two below are still just ideas:</p>
+<table style="font-size:12px">
+  <thead><tr><th style="width:30%">Method</th><th>How it differs from v1</th></tr></thead>
+  <tbody>
+    <tr style="background:#f0f7ff">
+      <td><strong>Target Coverage</strong> <span class="tag tag-ok" style="margin-left:4px">implemented</span></td>
+      <td>Existential, not averaged: a target vector counts as covered if <em>at least one</em> source vector matches it — score = fraction of target vectors covered. A target vector with zero matches has no historical precedent at all, which a plain count or average can bury. &rarr; next page.</td>
+    </tr>
+    <tr style="background:#f0f7ff">
+      <td><strong>Symmetric Coverage</strong> <span class="tag tag-ok" style="margin-left:4px">implemented</span></td>
+      <td>Target Coverage checked in <em>both</em> directions — does every source vector also get matched by at least one target vector? Catches a target that's climatically narrow and only ever lines up with a sliver of the source's historical range. &rarr; page after next.</td>
+    </tr>
+    <tr>
+      <td><strong>Average per-target-vector rate</strong></td>
+      <td>For each of the 15 target vectors, compute its own match-rate against all 15 source vectors, then average those 15 rates. Softer than existential coverage — a target vector counts partially even if it matches none, as long as its rate is nonzero elsewhere in the average. Not implemented.</td>
+    </tr>
+    <tr style="background:#f9f9f9">
+      <td><strong>Recency-weighted average</strong></td>
+      <td>Weight each target year's contribution by how recent it is (e.g. this year counts more than four years ago), reflecting that near-term climate should matter more than the older edge of the window. Needs a decay function and a decision on its shape — not yet designed.</td>
+    </tr>
+  </tbody>
+</table>
+
+<h2>Tunable parameters</h2>
+<p style="font-size:12px;color:#666">All three of <code>source_window</code>, <code>target_window</code>, and <code>threshold</code> are exposed live in the tuning dashboard (<code>web_service/districtScoring</code>) rather than fixed by guesswork — run the ranking, inspect the click-through heatmap of all 225 pairs plus the per-feature match-rate breakdown for any target district, and adjust.</p>
+
+<div class="note" style="font-size:12px;margin-top:10px">
+  Whichever aggregation method is used, ranking many candidate target districts by the resulting score is what answers the actual question: not "is Y suitable" in isolation, but "which Y is <em>most</em> suitable for what X already grows."
+</div>
+
+</div>
+</div>
+` },
+
+// ── District scoring — Target Coverage method (implemented) ───────────────────
+{ content: `
+<h1>District Scoring — Target Coverage Method</h1>
+<p class="sub">tools/era5/district_suitability.py · score_from_matrix_coverage() · selectable in the dashboard</p>
+
+<div class="note" style="font-size:12px;margin-bottom:14px">
+  Existential, not averaged: a target vector (one recent year/offset of the candidate district) counts as <strong>covered</strong> if <em>at least one</em> source vector matches it. A target vector with zero matches has no historical precedent anywhere in the source's proven climate — a real risk signal that a plain pair-count can bury under a handful of unrelated matches elsewhere.
+</div>
+
+<div class="grid col2">
+<div>
+
+<h2>Formula</h2>
+<div style="background:#f9f9f9;border:1px solid #e0e0e0;border-radius:4px;padding:10px 14px;margin:6px 0;font-family:monospace;font-size:12px;line-height:2">
+covered(t) = &exist; s &isin; source_vectors : is_match(s, t)<br>
+is_match(s, t) = pair_score(s, t) &ge; threshold<br>
+<br>
+coverage_pct = 100 &middot; |{t : covered(t)}| / |target_vectors|<br>
+fully_covered = coverage_pct = 100
+</div>
+<p style="font-size:12px;color:#666">Reuses <code>count_matches</code> unchanged for <code>pair_score</code> — this method only changes how the 225 pair-scores are <em>rolled up</em>, not how any individual pair is judged. Both the graded <code>coverage_pct</code> and the strict <code>fully_covered</code> flag are reported side by side, per the "report both" decision — the flag isn't averaged away.</p>
+
+<h2>Worked example — 6 source × 6 target vectors</h2>
+<p style="font-size:12px;color:#666">Illustrative, not live data. Threshold = 70%. Columns are target vectors; a column is "covered" (green, &check;) if any cell in it is a match.</p>
+
+<div style="overflow-x:auto">
+<table class="mini-hm">
+<thead>
+<tr><th></th>
+  <th class="covered">t1 &#10003;</th>
+  <th class="covered">t2 &#10003;</th>
+  <th class="covered">t3 &#10003;</th>
+  <th class="covered">t4 &#10003;</th>
+  <th class="uncovered">t5 &#10007;</th>
+  <th class="uncovered">t6 &#10007;</th>
+</tr>
+</thead>
+<tbody>
+<tr><th class="row-label">s1</th><td class="hm-cell" style="background:rgb(55,92,139)"><span class="ck">&#10003;</span></td><td class="hm-cell" style="background:rgb(167,192,222)"></td><td class="hm-cell" style="background:rgb(176,200,229)"></td><td class="hm-cell" style="background:rgb(48,85,133)"><span class="ck">&#10003;</span></td><td class="hm-cell" style="background:rgb(182,205,234)"></td><td class="hm-cell" style="background:rgb(170,195,225)"></td></tr>
+<tr><th class="row-label">s2</th><td class="hm-cell" style="background:rgb(176,200,229)"></td><td class="hm-cell" style="background:rgb(61,97,143)"><span class="ck">&#10003;</span></td><td class="hm-cell" style="background:rgb(170,195,225)"></td><td class="hm-cell" style="background:rgb(163,188,219)"></td><td class="hm-cell" style="background:rgb(176,200,229)"></td><td class="hm-cell" style="background:rgb(167,192,222)"></td></tr>
+<tr><th class="row-label">s3</th><td class="hm-cell" style="background:rgb(182,205,234)"></td><td class="hm-cell" style="background:rgb(170,195,225)"></td><td class="hm-cell" style="background:rgb(163,188,219)"></td><td class="hm-cell" style="background:rgb(176,200,229)"></td><td class="hm-cell" style="background:rgb(170,195,225)"></td><td class="hm-cell" style="background:rgb(182,205,234)"></td></tr>
+<tr><th class="row-label">s4</th><td class="hm-cell" style="background:rgb(167,192,222)"></td><td class="hm-cell" style="background:rgb(176,200,229)"></td><td class="hm-cell" style="background:rgb(51,88,136)"><span class="ck">&#10003;</span></td><td class="hm-cell" style="background:rgb(170,195,225)"></td><td class="hm-cell" style="background:rgb(163,188,219)"></td><td class="hm-cell" style="background:rgb(176,200,229)"></td></tr>
+<tr><th class="row-label">s5</th><td class="hm-cell" style="background:rgb(170,195,225)"></td><td class="hm-cell" style="background:rgb(163,188,219)"></td><td class="hm-cell" style="background:rgb(176,200,229)"></td><td class="hm-cell" style="background:rgb(167,192,222)"></td><td class="hm-cell" style="background:rgb(157,183,215)"></td><td class="hm-cell" style="background:rgb(170,195,225)"></td></tr>
+<tr><th class="row-label">s6</th><td class="hm-cell" style="background:rgb(176,200,229)"></td><td class="hm-cell" style="background:rgb(170,195,225)"></td><td class="hm-cell" style="background:rgb(167,192,222)"></td><td class="hm-cell" style="background:rgb(176,200,229)"></td><td class="hm-cell" style="background:rgb(170,195,225)"></td><td class="hm-cell" style="background:rgb(163,188,219)"></td></tr>
+</tbody>
+</table>
+</div>
+<div class="hm-legend"><span>0%</span><div class="bar"></div><span>100%</span><span>&nbsp;·&nbsp; &#10003; = match at threshold</span></div>
+
+</div>
+<div>
+
+<h2>Reading the example</h2>
+<p style="font-size:12px;color:#666">4 of the 4 matched pairs each land in a <em>different</em> column (s1&rarr;t1, s1&rarr;t4, s2&rarr;t2, s4&rarr;t3) — so 4 of 6 target vectors are covered, 2 (t5, t6) have no historical precedent at all.</p>
+<div style="background:#f4f8ff;border-left:3px solid #3b82f6;padding:10px 14px;margin:10px 0;font-size:12px;border-radius:0 4px 4px 0">
+coverage_pct = 100 &middot; 4/6 = <strong>66.67%</strong><br>
+fully_covered = <strong>false</strong>
+</div>
+
+<h2>What this catches that v1 (count) doesn't</h2>
+<p style="font-size:12px;color:#666">A plain match count would happily report "4 matched pairs" without ever surfacing that t5 and t6 — two of the target's five recent climate scenarios — matched <em>nothing</em> in the source's history. Target Coverage makes that gap the headline number instead of a footnote.</p>
+
+<h2>Dashboard columns</h2>
+<table style="font-size:12px">
+  <thead><tr><th>Column</th><th>Meaning</th></tr></thead>
+  <tbody>
+    <tr><td><code>coverage_pct</code></td><td>the ranking/sort key for this method</td></tr>
+    <tr style="background:#f9f9f9"><td><code>covered_target_vectors / total_target_vectors</code></td><td>raw counts behind the percentage</td></tr>
+    <tr><td><code>fully_covered</code></td><td>&#10003; only when every target vector is covered</td></tr>
+  </tbody>
+</table>
+
+</div>
+</div>
+` },
+
+// ── District scoring — Symmetric Coverage method (implemented) ────────────────
+{ content: `
+<h1>District Scoring — Symmetric Coverage Method</h1>
+<p class="sub">tools/era5/district_suitability.py · score_from_matrix_symmetric() · selectable in the dashboard</p>
+
+<div class="note" style="font-size:12px;margin-bottom:14px">
+  Target Coverage checked in <strong>both directions</strong>. Forward = previous page (every target vector needs &ge;1 matching source). Backward = the mirror question: does every <strong>source</strong> vector have &ge;1 matching target vector? A target that's climatically narrow can satisfy forward coverage by repeatedly matching just a sliver of the source's historical range — backward coverage catches that, by requiring the source's own variety of conditions (wet years, dry years, hot years) to actually show up somewhere in the target too.
+</div>
+
+<div class="grid col2">
+<div>
+
+<h2>Formula</h2>
+<div style="background:#f9f9f9;border:1px solid #e0e0e0;border-radius:4px;padding:10px 14px;margin:6px 0;font-family:monospace;font-size:12px;line-height:2">
+forward_pct &nbsp;= 100 &middot; |{t : &exist; s, is_match(s,t)}| / |target_vectors|<br>
+backward_pct = 100 &middot; |{s : &exist; t, is_match(s,t)}| / |source_vectors|<br>
+<br>
+combined_pct = min(forward_pct, backward_pct)<br>
+fully_covered = forward_pct = 100 <strong>and</strong> backward_pct = 100
+</div>
+<p style="font-size:12px;color:#666"><code>min()</code> is conservative by design — both directions must hold up, matching the risk-averse spirit of the original idea, rather than <code>average()</code> letting a strong direction paper over a weak one.</p>
+
+<h2>Worked example — the SAME 6×6 case, viewed both ways</h2>
+<p style="font-size:12px;color:#666">A different matrix from the Target Coverage page, purpose-built to show where forward-only checking gets fooled. Green column headers = forward-covered; green row labels = backward-covered.</p>
+
+<div style="overflow-x:auto">
+<table class="mini-hm">
+<thead>
+<tr><th></th>
+  <th class="covered">t1 &#10003;</th>
+  <th class="covered">t2 &#10003;</th>
+  <th class="covered">t3 &#10003;</th>
+  <th class="covered">t4 &#10003;</th>
+  <th class="covered">t5 &#10003;</th>
+  <th class="covered">t6 &#10003;</th>
+</tr>
+</thead>
+<tbody>
+<tr><th class="row-label row-uncovered">s1 &#10007;</th><td class="hm-cell" style="background:rgb(163,188,219)"></td><td class="hm-cell" style="background:rgb(176,200,229)"></td><td class="hm-cell" style="background:rgb(147,174,208)"></td><td class="hm-cell" style="background:rgb(170,195,225)"></td><td class="hm-cell" style="background:rgb(157,183,215)"></td><td class="hm-cell" style="background:rgb(182,205,234)"></td></tr>
+<tr><th class="row-label row-covered">s2 &#10003;</th><td class="hm-cell" style="background:rgb(55,92,139)"><span class="ck">&#10003;</span></td><td class="hm-cell" style="background:rgb(48,85,133)"><span class="ck">&#10003;</span></td><td class="hm-cell" style="background:rgb(61,97,143)"><span class="ck">&#10003;</span></td><td class="hm-cell" style="background:rgb(138,166,201)"></td><td class="hm-cell" style="background:rgb(167,192,222)"></td><td class="hm-cell" style="background:rgb(170,195,225)"></td></tr>
+<tr><th class="row-label row-covered">s3 &#10003;</th><td class="hm-cell" style="background:rgb(176,200,229)"></td><td class="hm-cell" style="background:rgb(170,195,225)"></td><td class="hm-cell" style="background:rgb(163,188,219)"></td><td class="hm-cell" style="background:rgb(51,88,136)"><span class="ck">&#10003;</span></td><td class="hm-cell" style="background:rgb(59,95,142)"><span class="ck">&#10003;</span></td><td class="hm-cell" style="background:rgb(42,80,129)"><span class="ck">&#10003;</span></td></tr>
+<tr><th class="row-label row-uncovered">s4 &#10007;</th><td class="hm-cell" style="background:rgb(147,174,208)"></td><td class="hm-cell" style="background:rgb(157,183,215)"></td><td class="hm-cell" style="background:rgb(170,195,225)"></td><td class="hm-cell" style="background:rgb(163,188,219)"></td><td class="hm-cell" style="background:rgb(176,200,229)"></td><td class="hm-cell" style="background:rgb(151,178,211)"></td></tr>
+<tr><th class="row-label row-uncovered">s5 &#10007;</th><td class="hm-cell" style="background:rgb(182,205,234)"></td><td class="hm-cell" style="background:rgb(167,192,222)"></td><td class="hm-cell" style="background:rgb(176,200,229)"></td><td class="hm-cell" style="background:rgb(170,195,225)"></td><td class="hm-cell" style="background:rgb(163,188,219)"></td><td class="hm-cell" style="background:rgb(157,183,215)"></td></tr>
+<tr><th class="row-label row-uncovered">s6 &#10007;</th><td class="hm-cell" style="background:rgb(157,183,215)"></td><td class="hm-cell" style="background:rgb(170,195,225)"></td><td class="hm-cell" style="background:rgb(163,188,219)"></td><td class="hm-cell" style="background:rgb(176,200,229)"></td><td class="hm-cell" style="background:rgb(167,192,222)"></td><td class="hm-cell" style="background:rgb(182,205,234)"></td></tr>
+</tbody>
+</table>
+</div>
+<div class="hm-legend"><span>0%</span><div class="bar"></div><span>100%</span><span>&nbsp;·&nbsp; &#10003; = match at threshold</span></div>
+
+</div>
+<div>
+
+<h2>Reading the example</h2>
+<p style="font-size:12px;color:#666">Every target vector matches <em>something</em> — s2 covers t1-t3, s3 covers t4-t6 — so forward coverage looks perfect. But only 2 of the source's 6 vectors (s2, s3) were ever the reason for a match. Rows s1, s4, s5, s6 — the source's own historical variety — never get represented anywhere in this target's recent climate.</p>
+<div style="background:#f4f8ff;border-left:3px solid #3b82f6;padding:10px 14px;margin:10px 0;font-size:12px;border-radius:0 4px 4px 0">
+forward_pct &nbsp;= 100 &middot; 6/6 = <strong>100%</strong><br>
+backward_pct = 100 &middot; 2/6 = <strong>33.3%</strong><br>
+combined_pct = min(100, 33.3) = <strong>33.3%</strong><br>
+fully_covered = <strong>false</strong>
+</div>
+
+<h2>What this catches that Target Coverage alone doesn't</h2>
+<p style="font-size:12px;color:#666">Under Target Coverage (previous page) this exact matrix would score a clean <strong>100%, fully_covered = true</strong> — every target vector has a match, full stop. Symmetric Coverage reveals that "full stop" was resting on just 2 of the source's 6 proven years — the target has never faced anything resembling the other 4. Same pairwise data, very different verdict.</p>
+
+<h2>Dashboard columns</h2>
+<table style="font-size:12px">
+  <thead><tr><th>Column</th><th>Meaning</th></tr></thead>
+  <tbody>
+    <tr><td><code>combined_pct</code></td><td>the ranking/sort key for this method</td></tr>
+    <tr style="background:#f9f9f9"><td><code>forward_coverage_pct</code> / <code>backward_coverage_pct</code></td><td>the two directions before combining</td></tr>
+    <tr><td><code>fully_covered</code></td><td>&#10003; only when <em>both</em> directions hit 100%</td></tr>
+  </tbody>
+</table>
 
 </div>
 </div>

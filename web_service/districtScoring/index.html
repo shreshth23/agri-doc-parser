@@ -1,0 +1,624 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>District Suitability Scoring</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #0d0f14;
+  --surface: #151820;
+  --surface2: #1c2030;
+  --border: #252a38;
+  --border2: #2e3448;
+  --text: #e2e6f0;
+  --muted: #6b7494;
+  --accent: #4f8ef7;
+  --accent2: #7c5fe6;
+  --green: #34d399;
+  --amber: #fbbf24;
+  --rose: #f87171;
+  --teal: #22d3ee;
+  --radius: 10px;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: 'Inter', sans-serif; background: var(--bg); color: var(--text); font-size: 13px; }
+
+::-webkit-scrollbar { width: 3px; height: 3px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 99px; }
+* { scrollbar-width: thin; scrollbar-color: var(--border2) transparent; }
+
+#topbar {
+  background: var(--surface); border-bottom: 1px solid var(--border);
+  padding: 14px 24px; display: flex; align-items: center; gap: 12px;
+  box-shadow: 0 2px 16px rgba(0,0,0,0.4);
+}
+.logo-icon { width: 32px; height: 32px; background: linear-gradient(135deg, var(--accent), var(--accent2)); border-radius: 8px; display: flex; align-items: center; justify-content: center; font-size: 16px; flex-shrink: 0; }
+.logo-text { font-size: 15px; font-weight: 700; }
+.logo-sub { font-size: 10px; color: var(--muted); }
+
+#layout { display: flex; max-width: 1400px; margin: 0 auto; padding: 24px; gap: 20px; align-items: flex-start; }
+
+#controls {
+  width: 280px; flex-shrink: 0; background: var(--surface);
+  border: 1px solid var(--border); border-radius: var(--radius); padding: 18px;
+  display: flex; flex-direction: column; gap: 14px; position: sticky; top: 24px;
+}
+.field { display: flex; flex-direction: column; gap: 5px; }
+.field label { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 1px; color: var(--muted); }
+.field select, .field input[type=number], .field input[type=text] {
+  background: var(--surface2); border: 1px solid var(--border2); border-radius: 6px;
+  padding: 7px 10px; color: var(--text); font-size: 13px; font-family: 'Inter', sans-serif; outline: none;
+}
+.field select:focus, .field input:focus { border-color: var(--accent); }
+.field .hint { font-size: 10.5px; color: var(--muted); }
+.slider-row { display: flex; align-items: center; gap: 8px; }
+.slider-row input[type=range] { flex: 1; accent-color: var(--accent); }
+.slider-row .val { font-size: 12px; font-weight: 600; color: var(--accent); min-width: 42px; text-align: right; }
+
+.radio-group { display: flex; flex-direction: column; gap: 7px; }
+.radio-option { display: flex; align-items: center; gap: 7px; font-size: 12.5px; color: var(--text); cursor: pointer; }
+.radio-option input[type=radio] { accent-color: var(--accent); cursor: pointer; flex-shrink: 0; }
+
+#run-btn {
+  background: var(--accent); color: #fff; border: none; border-radius: 6px;
+  padding: 10px; font-size: 13px; font-weight: 600; font-family: 'Inter', sans-serif;
+  cursor: pointer; transition: background 0.15s;
+}
+#run-btn:hover { background: #3f7ce0; }
+#run-btn:disabled { background: var(--border2); color: var(--muted); cursor: default; }
+
+#status-line { font-size: 11px; color: var(--muted); border-top: 1px solid var(--border); padding-top: 10px; line-height: 1.7; }
+#status-line b { color: var(--text); }
+#error-box { display: none; background: rgba(248,113,113,0.1); border: 1px solid var(--rose); border-radius: 6px; padding: 8px 10px; font-size: 12px; color: var(--rose); }
+
+#results-panel { flex: 1; min-width: 0; }
+#results-header { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 10px; }
+#results-header h2 { font-size: 14px; font-weight: 700; }
+#results-meta { font-size: 11px; color: var(--muted); }
+
+table { width: 100%; border-collapse: collapse; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; }
+th { background: var(--surface2); padding: 9px 12px; text-align: left; font-size: 10px; text-transform: uppercase; letter-spacing: 0.8px; color: var(--muted); border-bottom: 1px solid var(--border); cursor: pointer; user-select: none; white-space: nowrap; }
+th:hover { color: var(--accent); }
+th .arrow { opacity: 0.5; font-size: 9px; margin-left: 3px; }
+td { padding: 8px 12px; border-bottom: 1px solid var(--border); font-size: 12.5px; }
+tr:last-child td { border-bottom: none; }
+tr:hover td { background: rgba(79,142,247,0.06); }
+td.num { text-align: right; font-variant-numeric: tabular-nums; }
+td.score { font-weight: 700; color: var(--accent); }
+.rank { color: var(--muted); font-variant-numeric: tabular-nums; }
+
+#empty-state { padding: 60px 20px; text-align: center; color: var(--muted); font-size: 13px; }
+#loading { display: none; padding: 60px 20px; text-align: center; color: var(--muted); font-size: 13px; }
+
+tr.result-row { cursor: pointer; }
+
+/* ── Detail panel (slides in from the right) ── */
+#detail-overlay {
+  position: fixed; inset: 0; background: rgba(0,0,0,0.55);
+  opacity: 0; pointer-events: none; transition: opacity 0.2s;
+  z-index: 40;
+}
+#detail-overlay.open { opacity: 1; pointer-events: auto; }
+
+#detail-panel {
+  position: fixed; top: 0; right: 0; bottom: 0; width: min(640px, 92vw);
+  background: var(--surface); border-left: 1px solid var(--border);
+  box-shadow: -8px 0 32px rgba(0,0,0,0.5);
+  transform: translateX(100%); transition: transform 0.22s ease;
+  z-index: 41; display: flex; flex-direction: column; overflow: hidden;
+}
+#detail-panel.open { transform: translateX(0); }
+
+#detail-head {
+  padding: 16px 20px; border-bottom: 1px solid var(--border);
+  display: flex; justify-content: space-between; align-items: flex-start; flex-shrink: 0;
+}
+#detail-title { font-size: 15px; font-weight: 700; }
+#detail-sub { font-size: 11px; color: var(--muted); margin-top: 3px; }
+#detail-close {
+  background: var(--surface2); border: 1px solid var(--border2); color: var(--muted);
+  width: 28px; height: 28px; border-radius: 6px; cursor: pointer; font-size: 14px;
+  display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+}
+#detail-close:hover { color: var(--text); border-color: var(--accent); }
+
+#detail-body { flex: 1; overflow-y: auto; padding: 18px 20px 30px; }
+#detail-loading, #detail-error { padding: 40px 0; text-align: center; color: var(--muted); font-size: 12.5px; }
+#detail-error { color: var(--rose); display: none; }
+
+.detail-stats { display: flex; gap: 10px; margin-bottom: 20px; }
+.stat-tile { flex: 1; background: var(--surface2); border: 1px solid var(--border2); border-radius: 8px; padding: 10px 12px; }
+.stat-tile .stat-label { font-size: 9.5px; text-transform: uppercase; letter-spacing: 0.8px; color: var(--muted); margin-bottom: 4px; }
+.stat-tile .stat-value { font-size: 18px; font-weight: 700; }
+.stat-tile.accent .stat-value { color: var(--accent); }
+
+.detail-section-title { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 1px; color: var(--muted); margin: 22px 0 10px; }
+.detail-section-title:first-child { margin-top: 0; }
+
+/* Heatmap */
+#heatmap-scroll { overflow: auto; border: 1px solid var(--border); border-radius: 8px; }
+#heatmap-grid { border-collapse: separate; border-spacing: 2px; background: var(--bg); }
+#heatmap-grid th, #heatmap-grid td { padding: 0; }
+.hm-corner { background: var(--surface); }
+.hm-col-label {
+  background: var(--surface); font-size: 9px; color: var(--muted); font-weight: 500;
+  writing-mode: vertical-rl; transform: rotate(180deg); padding: 4px 2px !important;
+  white-space: nowrap; text-align: left;
+}
+.hm-row-label {
+  background: var(--surface); font-size: 10px; color: var(--muted); font-weight: 500;
+  padding: 0 8px !important; white-space: nowrap; text-align: right;
+}
+.hm-cell {
+  width: 26px; height: 22px; min-width: 26px; cursor: default; position: relative;
+  border-radius: 3px;
+}
+.hm-cell .hm-check { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 10px; color: #0b1220; font-weight: 700; }
+.hm-cell.no-data { background: repeating-linear-gradient(45deg, var(--surface2), var(--surface2) 3px, var(--border) 3px, var(--border) 6px); }
+
+#heatmap-legend { display: flex; align-items: center; gap: 8px; margin-top: 10px; font-size: 10.5px; color: var(--muted); }
+#heatmap-legend .legend-bar { flex: 1; max-width: 220px; height: 10px; border-radius: 4px; background: linear-gradient(90deg, #0d366b, #cde2fb); }
+#heatmap-legend .legend-check { display: inline-flex; align-items: center; gap: 4px; }
+
+/* Feature match-rate bars */
+.feat-row { display: grid; grid-template-columns: 150px 1fr 40px; align-items: center; gap: 8px; padding: 3px 0; }
+.feat-name { font-size: 11px; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.feat-bar-track { height: 14px; background: var(--surface2); border-radius: 3px; overflow: hidden; }
+.feat-bar-fill { height: 100%; border-radius: 3px; }
+.feat-pct { font-size: 11px; color: var(--muted); text-align: right; font-variant-numeric: tabular-nums; }
+
+/* Custom tooltip */
+#hm-tooltip {
+  position: fixed; pointer-events: none; background: #0b0d12; border: 1px solid var(--border2);
+  color: var(--text); font-size: 11px; padding: 6px 9px; border-radius: 6px; z-index: 50;
+  opacity: 0; transition: opacity 0.1s; white-space: nowrap; box-shadow: 0 4px 16px rgba(0,0,0,0.5);
+}
+#hm-tooltip.show { opacity: 1; }
+</style>
+</head>
+<body>
+
+<div id="topbar">
+  <div class="logo-icon">🌾</div>
+  <div>
+    <div class="logo-text">District Suitability Scoring</div>
+    <div class="logo-sub">Tune climate-analog scoring parameters and see the full ranked table</div>
+  </div>
+</div>
+
+<div id="layout">
+  <div id="controls">
+    <div class="field">
+      <label for="crop-select">Crop</label>
+      <select id="crop-select"></select>
+    </div>
+
+    <div class="field">
+      <label for="source-district">Source district</label>
+      <input list="district-list" id="source-district" type="text" placeholder="Start typing...">
+      <datalist id="district-list"></datalist>
+      <div class="hint" id="district-hint"></div>
+    </div>
+
+    <div class="field">
+      <label for="reference-year">Reference year</label>
+      <input list="year-list" id="reference-year" type="number">
+      <datalist id="year-list"></datalist>
+      <div class="hint">Anchor year for the source district's known-good climate (e.g. when the variety was filed).</div>
+    </div>
+
+    <div class="field">
+      <label for="source-window">Source window (years before reference)</label>
+      <input id="source-window" type="number" min="1" max="20" value="5">
+    </div>
+
+    <div class="field">
+      <label for="target-window">Target window (most recent available years)</label>
+      <input id="target-window" type="number" min="1" max="20" value="5">
+    </div>
+
+    <div class="field">
+      <label for="threshold">Match threshold</label>
+      <div class="slider-row">
+        <input id="threshold" type="range" min="0" max="100" step="1" value="70">
+        <span class="val" id="threshold-val">70%</span>
+      </div>
+      <div class="hint">A source-target vector pair counts as a "match" when matched/compared &ge; this %.</div>
+    </div>
+
+    <div class="field">
+      <label>Scoring method</label>
+      <div class="radio-group" id="method-group">
+        <label class="radio-option"><input type="radio" name="method" value="count" checked> Total match count</label>
+        <label class="radio-option"><input type="radio" name="method" value="coverage"> Target coverage (existential)</label>
+        <label class="radio-option"><input type="radio" name="method" value="symmetric"> Symmetric coverage (two-way)</label>
+      </div>
+      <div class="hint">How the up-to-225 pairwise vector matches roll up into one district score.</div>
+    </div>
+
+    <button id="run-btn">Run</button>
+    <div id="error-box"></div>
+    <div id="status-line"></div>
+  </div>
+
+  <div id="results-panel">
+    <div id="results-header">
+      <h2 id="results-title">Results</h2>
+      <span id="results-meta"></span>
+    </div>
+    <div id="empty-state">Pick a crop and source district, then hit Run.</div>
+    <div id="loading">Scoring against every candidate district…</div>
+    <table id="results-table" style="display:none">
+      <thead><tr id="table-head"></tr></thead>
+      <tbody id="table-body"></tbody>
+    </table>
+  </div>
+</div>
+
+<div id="detail-overlay"></div>
+<div id="detail-panel">
+  <div id="detail-head">
+    <div>
+      <div id="detail-title">—</div>
+      <div id="detail-sub">—</div>
+    </div>
+    <button id="detail-close" title="Close">✕</button>
+  </div>
+  <div id="detail-body">
+    <div id="detail-loading">Loading pairwise detail…</div>
+    <div id="detail-error"></div>
+    <div id="detail-content" style="display:none">
+
+      <div class="detail-stats" id="detail-stats"></div>
+
+      <div class="detail-section-title">Source vectors × target vectors</div>
+      <div id="heatmap-scroll">
+        <table id="heatmap-grid"></table>
+      </div>
+      <div id="heatmap-legend">
+        <span>0%</span>
+        <div class="legend-bar"></div>
+        <span>100%</span>
+        <span class="legend-check">&nbsp;·&nbsp; <span style="color:#e2e6f0">✓</span> = matched at threshold</span>
+      </div>
+
+      <div class="detail-section-title">Feature match rate (across all pairs)</div>
+      <div id="feature-rates"></div>
+
+    </div>
+  </div>
+</div>
+<div id="hm-tooltip"></div>
+
+<script>
+// Each method produces different result columns (see SCORE_FUNCS in
+// tools/era5/district_suitability.py) — one column list + cell renderer per
+// method, so renderTableHead/renderTableBody stay generic across all three.
+const RANK_COL   = { key: "rank", label: "#", render: (r, i) => `<td class="num rank">${i + 1}</td>` };
+const NAME_COL   = { key: "target_district", label: "Target district", render: r => `<td>${esc(r.target_district)}</td>` };
+const SRC_VEC_COL = { key: "source_vectors", label: "Source vectors", render: r => `<td class="num">${r.source_vectors}</td>` };
+const TGT_VEC_COL = { key: "target_vectors", label: "Target vectors", render: r => `<td class="num">${r.target_vectors}</td>` };
+const fullyCoveredCell = r => `<td class="num">${r.fully_covered
+  ? '<span style="color:var(--green)">&#10003;</span>'
+  : '<span style="color:var(--muted)">&mdash;</span>'}</td>`;
+
+const COLUMNS_BY_METHOD = {
+  count: [
+    RANK_COL, NAME_COL,
+    { key: "score_pct",     label: "Score %",       render: r => `<td class="num score">${r.score_pct}%</td>` },
+    { key: "matched_pairs", label: "Matched pairs", render: r => `<td class="num">${r.matched_pairs}</td>` },
+    { key: "total_pairs",   label: "Total pairs",   render: r => `<td class="num">${r.total_pairs}</td>` },
+    SRC_VEC_COL, TGT_VEC_COL,
+  ],
+  coverage: [
+    RANK_COL, NAME_COL,
+    { key: "coverage_pct", label: "Coverage %", render: r => `<td class="num score">${r.coverage_pct}%</td>` },
+    { key: "covered_target_vectors", label: "Covered / Total", render: r => `<td class="num">${r.covered_target_vectors} / ${r.total_target_vectors}</td>` },
+    { key: "fully_covered", label: "Fully covered", render: fullyCoveredCell },
+    SRC_VEC_COL, TGT_VEC_COL,
+  ],
+  symmetric: [
+    RANK_COL, NAME_COL,
+    { key: "combined_pct", label: "Combined %", render: r => `<td class="num score">${r.combined_pct}%</td>` },
+    { key: "forward_coverage_pct",  label: "Forward %",  render: r => `<td class="num">${r.forward_coverage_pct}%</td>` },
+    { key: "backward_coverage_pct", label: "Backward %", render: r => `<td class="num">${r.backward_coverage_pct}%</td>` },
+    { key: "fully_covered", label: "Fully covered", render: fullyCoveredCell },
+    SRC_VEC_COL, TGT_VEC_COL,
+  ],
+};
+
+const DEFAULT_SORT_KEY = { count: "score_pct", coverage: "coverage_pct", symmetric: "combined_pct" };
+
+const DETAIL_STATS_BY_METHOD = {
+  count: d => [
+    { label: "Score", value: `${d.score_pct}%`, accent: true },
+    { label: "Matched pairs", value: d.matched_pairs },
+    { label: "Total pairs", value: d.total_pairs },
+  ],
+  coverage: d => [
+    { label: "Coverage", value: `${d.coverage_pct}%`, accent: true },
+    { label: "Covered / Total", value: `${d.covered_target_vectors} / ${d.total_target_vectors}` },
+    { label: "Fully covered", value: d.fully_covered ? "Yes" : "No" },
+  ],
+  symmetric: d => [
+    { label: "Combined", value: `${d.combined_pct}%`, accent: true },
+    { label: "Forward %", value: `${d.forward_coverage_pct}%` },
+    { label: "Backward %", value: `${d.backward_coverage_pct}%` },
+  ],
+};
+
+let currentResults = [];
+let currentMethod = "count";
+let sortKey = "score_pct";
+let sortDir = -1; // -1 desc, 1 asc
+let lastParams = null; // params of the last successful /api/run — reused by the detail panel
+
+function esc(s) {
+  return String(s ?? "").replace(/[&<>"']/g, c => ({
+    "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;",
+  }[c]));
+}
+
+async function loadCrops() {
+  const res = await fetch("/api/crops");
+  const crops = await res.json();
+  const sel = document.getElementById("crop-select");
+  sel.innerHTML = crops.map(c =>
+    `<option value="${esc(c.id)}">${esc(c.crop)} — ${esc(c.duration_class)} (${c.feature_count} features)</option>`
+  ).join("");
+  if (crops.length) await loadSources(crops[0].id);
+}
+
+async function loadSources(cropId) {
+  const res = await fetch(`/api/sources?crop=${encodeURIComponent(cropId)}`);
+  if (!res.ok) { showError(`Failed to load districts/years for ${cropId}`); return; }
+  const data = await res.json();
+
+  document.getElementById("district-list").innerHTML =
+    data.districts.map(d => `<option value="${esc(d)}">`).join("");
+  document.getElementById("district-hint").textContent =
+    `${data.districts.length} districts with data`;
+
+  document.getElementById("year-list").innerHTML =
+    data.years.map(y => `<option value="${y}">`).join("");
+  const yearInput = document.getElementById("reference-year");
+  if (!yearInput.value) yearInput.value = data.years[data.years.length - 1];
+}
+
+function showError(msg) {
+  const box = document.getElementById("error-box");
+  box.textContent = msg;
+  box.style.display = msg ? "block" : "none";
+}
+
+function renderTableHead() {
+  const columns = COLUMNS_BY_METHOD[currentMethod];
+  const tr = document.getElementById("table-head");
+  tr.innerHTML = columns.map(c => {
+    const arrow = sortKey === c.key ? `<span class="arrow">${sortDir === 1 ? "▲" : "▼"}</span>` : "";
+    return `<th data-key="${c.key}">${esc(c.label)}${arrow}</th>`;
+  }).join("");
+  tr.querySelectorAll("th").forEach(th => {
+    th.onclick = () => {
+      const key = th.dataset.key;
+      if (key === "rank") return;
+      if (sortKey === key) sortDir *= -1; else { sortKey = key; sortDir = -1; }
+      renderTableBody();
+      renderTableHead();
+    };
+  });
+}
+
+function renderTableBody() {
+  const columns = COLUMNS_BY_METHOD[currentMethod];
+  const sorted = [...currentResults].sort((a, b) => {
+    const va = a[sortKey], vb = b[sortKey];
+    if (typeof va === "number") return (va - vb) * sortDir;
+    return String(va).localeCompare(String(vb)) * sortDir;
+  });
+  const tbody = document.getElementById("table-body");
+  tbody.innerHTML = sorted.map((r, i) => {
+    const cells = columns.map(c => c.render(r, i)).join("");
+    return `<tr class="result-row" data-target="${esc(r.target_district)}">${cells}</tr>`;
+  }).join("");
+  tbody.querySelectorAll("tr.result-row").forEach(tr => {
+    tr.addEventListener("click", () => openDetail(tr.dataset.target));
+  });
+}
+
+async function run() {
+  const crop = document.getElementById("crop-select").value;
+  const sourceDistrict = document.getElementById("source-district").value.trim();
+  const referenceYear = document.getElementById("reference-year").value;
+  const sourceWindow = document.getElementById("source-window").value;
+  const targetWindow = document.getElementById("target-window").value;
+  const threshold = document.getElementById("threshold").value;
+  const method = document.querySelector('input[name="method"]:checked').value;
+
+  if (!crop || !sourceDistrict || !referenceYear) {
+    showError("Pick a crop, source district, and reference year first.");
+    return;
+  }
+  showError("");
+
+  const btn = document.getElementById("run-btn");
+  btn.disabled = true;
+  document.getElementById("empty-state").style.display = "none";
+  document.getElementById("results-table").style.display = "none";
+  document.getElementById("loading").style.display = "block";
+
+  const params = new URLSearchParams({
+    crop, source_district: sourceDistrict, reference_year: referenceYear,
+    source_window: sourceWindow, target_window: targetWindow, threshold, method,
+  });
+
+  try {
+    const res = await fetch(`/api/run?${params}`);
+    const data = await res.json();
+    if (!res.ok) { showError(data.detail || "Request failed."); return; }
+
+    lastParams = { crop, source_district: sourceDistrict, reference_year: referenceYear,
+                    source_window: sourceWindow, target_window: targetWindow, threshold, method };
+    if (method !== currentMethod) { sortKey = DEFAULT_SORT_KEY[method]; sortDir = -1; }
+    currentMethod = method;
+    currentResults = data.results;
+    document.getElementById("results-title").textContent = `${sourceDistrict} → all candidate districts`;
+    document.getElementById("results-meta").textContent =
+      `${data.count} districts scored in ${data.elapsed_ms}ms`;
+    document.getElementById("status-line").innerHTML =
+      `<b>Source years:</b> ${data.resolved.source_years.join(", ") || "none"}<br>` +
+      `<b>Target years:</b> ${data.resolved.target_years.join(", ")}<br>` +
+      `<b>Source vectors:</b> ${data.resolved.source_vectors} / ${sourceWindow * 3}`;
+
+    renderTableHead();
+    renderTableBody();
+    document.getElementById("results-table").style.display = "table";
+  } catch (e) {
+    showError("Failed to connect to server. Is uvicorn running?");
+  } finally {
+    document.getElementById("loading").style.display = "none";
+    btn.disabled = false;
+  }
+}
+
+document.getElementById("crop-select").addEventListener("change", e => loadSources(e.target.value));
+document.getElementById("threshold").addEventListener("input", e => {
+  document.getElementById("threshold-val").textContent = `${e.target.value}%`;
+});
+document.getElementById("run-btn").addEventListener("click", run);
+
+// ── Detail panel: heatmap + feature match-rate breakdown ──────────────────────
+
+// Sequential blue ramp, dark-surface direction: low value recedes toward the
+// dark background, high value is the bright end (opposite of the light-mode
+// "more is darker" convention). Endpoints are the palette's own documented
+// step 700 (near-surface) and step 100 (brightest) — already validated as a
+// monotonic single-hue ramp, just interpolated here rather than binned.
+const SEQ_LOW  = [0x0d, 0x36, 0x6b];
+const SEQ_HIGH = [0xcd, 0xe2, 0xfb];
+function seqColor(pct) {
+  const t = Math.max(0, Math.min(1, pct / 100));
+  const lerp = (a, b) => Math.round(a + (b - a) * t);
+  return `rgb(${lerp(SEQ_LOW[0], SEQ_HIGH[0])},${lerp(SEQ_LOW[1], SEQ_HIGH[1])},${lerp(SEQ_LOW[2], SEQ_HIGH[2])})`;
+}
+// Cell text (the ✓ mark) needs to stay legible across the whole ramp — dark
+// ink on the light end, light ink on the dark end.
+function checkInk(pct) {
+  return pct >= 55 ? "#0b1220" : "#e2e6f0";
+}
+
+function vecLabel(v) { return `'${String(v.year).slice(2)}·on${v.offset}`; }
+
+const tooltip = document.getElementById("hm-tooltip");
+function showTooltip(evt, html) {
+  tooltip.innerHTML = html;
+  tooltip.classList.add("show");
+  moveTooltip(evt);
+}
+function moveTooltip(evt) {
+  tooltip.style.left = `${evt.clientX + 14}px`;
+  tooltip.style.top = `${evt.clientY + 14}px`;
+}
+function hideTooltip() { tooltip.classList.remove("show"); }
+
+function renderHeatmap(detail) {
+  const { source_vectors, target_vectors, matrix } = detail;
+  const table = document.getElementById("heatmap-grid");
+
+  let thead = `<tr><th class="hm-corner"></th>` +
+    target_vectors.map(tv => `<th class="hm-col-label">${esc(vecLabel(tv))}</th>`).join("") + `</tr>`;
+
+  let rows = source_vectors.map((sv, si) => {
+    const cells = target_vectors.map((tv, ti) => {
+      const cell = matrix[si][ti];
+      if (cell.score_pct === null) {
+        return `<td class="hm-cell no-data" data-si="${si}" data-ti="${ti}"></td>`;
+      }
+      const bg = seqColor(cell.score_pct);
+      const check = cell.is_match ? `<span class="hm-check" style="color:${checkInk(cell.score_pct)}">&#10003;</span>` : "";
+      return `<td class="hm-cell" data-si="${si}" data-ti="${ti}" style="background:${bg}">${check}</td>`;
+    }).join("");
+    return `<tr><th class="hm-row-label">${esc(vecLabel(sv))}</th>${cells}</tr>`;
+  }).join("");
+
+  table.innerHTML = thead + rows;
+
+  table.querySelectorAll("td.hm-cell").forEach(td => {
+    td.addEventListener("mousemove", evt => {
+      const si = +td.dataset.si, ti = +td.dataset.ti;
+      const sv = source_vectors[si], tv = target_vectors[ti];
+      const cell = matrix[si][ti];
+      const scoreText = cell.score_pct === null ? "no comparable data" :
+        `${cell.score_pct}% ${cell.is_match ? "— matched" : "— not matched"}`;
+      showTooltip(evt, `<b>Source</b> ${sv.year} (on${sv.offset}) &nbsp;×&nbsp; <b>Target</b> ${tv.year} (on${tv.offset})<br>${scoreText}`);
+    });
+    td.addEventListener("mouseleave", hideTooltip);
+  });
+}
+
+function renderFeatureRates(rates) {
+  const container = document.getElementById("feature-rates");
+  container.innerHTML = rates.map(r => `
+    <div class="feat-row">
+      <div class="feat-name" title="${esc(r.feature)}">${esc(r.feature)}</div>
+      <div class="feat-bar-track"><div class="feat-bar-fill" style="width:${r.rate_pct}%;background:${seqColor(r.rate_pct)}"></div></div>
+      <div class="feat-pct">${r.rate_pct}%</div>
+    </div>
+  `).join("");
+}
+
+async function openDetail(targetDistrict) {
+  if (!lastParams) return;
+  document.getElementById("detail-overlay").classList.add("open");
+  document.getElementById("detail-panel").classList.add("open");
+  document.getElementById("detail-title").textContent = `${lastParams.source_district} → ${targetDistrict}`;
+  document.getElementById("detail-sub").textContent =
+    `ref ${lastParams.reference_year} · threshold ${lastParams.threshold}%`;
+  document.getElementById("detail-content").style.display = "none";
+  document.getElementById("detail-error").style.display = "none";
+  document.getElementById("detail-loading").style.display = "block";
+
+  const params = new URLSearchParams({ ...lastParams, target_district: targetDistrict });
+  try {
+    const res = await fetch(`/api/detail?${params}`);
+    const data = await res.json();
+    if (!res.ok) {
+      document.getElementById("detail-error").textContent = data.detail || "Request failed.";
+      document.getElementById("detail-error").style.display = "block";
+      return;
+    }
+    const stats = DETAIL_STATS_BY_METHOD[lastParams.method](data);
+    document.getElementById("detail-stats").innerHTML = stats.map(s => `
+      <div class="stat-tile${s.accent ? ' accent' : ''}">
+        <div class="stat-label">${esc(s.label)}</div>
+        <div class="stat-value">${esc(String(s.value))}</div>
+      </div>
+    `).join("");
+    renderHeatmap(data);
+    renderFeatureRates(data.feature_rates);
+    document.getElementById("detail-content").style.display = "block";
+  } catch (e) {
+    document.getElementById("detail-error").textContent = "Failed to connect to server.";
+    document.getElementById("detail-error").style.display = "block";
+  } finally {
+    document.getElementById("detail-loading").style.display = "none";
+  }
+}
+
+function closeDetail() {
+  document.getElementById("detail-overlay").classList.remove("open");
+  document.getElementById("detail-panel").classList.remove("open");
+  hideTooltip();
+}
+
+document.getElementById("detail-close").addEventListener("click", closeDetail);
+document.getElementById("detail-overlay").addEventListener("click", closeDetail);
+document.addEventListener("keydown", e => { if (e.key === "Escape") closeDetail(); });
+
+loadCrops();
+</script>
+</body>
+</html>

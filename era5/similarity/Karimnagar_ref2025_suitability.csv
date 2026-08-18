@@ -1,0 +1,16 @@
+target_district,source_vectors,target_vectors,matched_pairs,total_pairs,score_pct
+Warangal,15,15,6,225,2.67
+Adilabad,15,15,5,225,2.22
+Khammam,15,15,2,225,0.89
+Nizamabad,15,15,2,225,0.89
+Yavatmal,15,15,2,225,0.89
+Amreli,15,15,1,225,0.44
+Agra,15,15,0,225,0.0
+Ahmadabad,15,15,0,225,0.0
+Ahmednagar,15,15,0,225,0.0
+Aizawl,15,15,0,225,0.0
+Ajmer,15,15,0,225,0.0
+Akola,15,15,0,225,0.0
+Alappuzha,15,15,0,225,0.0
+Aligarh,15,15,0,225,0.0
+Allahabad,15,15,0,225,0.0

@@ -54,11 +54,24 @@ IDENTITY_COLS = [
 
 # ── Stage features CSV loader ──────────────────────────────────────────────────
 
+# Keyed by (year, onset_offset, crop, duration_class) — these CSVs don't change
+# within a process's lifetime, so repeated calls (e.g. scoring one source
+# district against every other district) reuse the parsed result instead of
+# re-reading the same file from disk hundreds of times.
+_stage_features_cache: dict[tuple, dict[str, dict]] = {}
+
+
 def load_stage_features(year: int, config: CropConfig, onset_offset: int = 0) -> dict[str, dict]:
     """
     Load era5_stage_features_{year}_{duration}_{crop}_on{onset_offset}.csv.
-    Returns dict keyed by district name (ADM2_NAME) → row dict.
+    Returns dict keyed by district name (ADM2_NAME) → row dict. Cached per
+    (year, onset_offset, crop, duration_class) — see _stage_features_cache.
     """
+    cache_key = (year, onset_offset, config.crop, config.duration_class)
+    cached = _stage_features_cache.get(cache_key)
+    if cached is not None:
+        return cached
+
     slug     = f"{config.duration_class.lower()}_{config.crop.lower()}"
     csv_path = STAGE_FEATURES_DIR / f"era5_stage_features_{year}_{slug}_on{onset_offset}.csv"
 
@@ -86,6 +99,7 @@ def load_stage_features(year: int, config: CropConfig, onset_offset: int = 0) ->
                 by_district[dist] = row
 
     print(f"  {len(by_district)} districts loaded from {csv_path.name}")
+    _stage_features_cache[cache_key] = by_district
     return by_district
 
 

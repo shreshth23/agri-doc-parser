@@ -8,12 +8,16 @@ Reads:
       (produced by build_stage_vectors.py — one row per district, per onset offset.
       onset offset = how many weeks past detected monsoon onset stage 1 is anchored.)
 
-Scoring: NOT cosine similarity. Two rows "match" on a feature column if they're
-within that column's tolerance (config.similarity_thresholds — crop-specific,
-set in the crop JSON). The overall score is simply the count of matched
-columns — no weighting, no geometric mean, no sigmoid. Columns absent from
-similarity_thresholds don't participate and don't count toward the total
-compared.
+Scoring: NOT cosine similarity. Two rows "match" on a feature column (binary,
+0/1) if they're within that column's tolerance (config.similarity_thresholds
+— crop-specific, set in the crop JSON). The overall score is a weighted sum
+of those binary matches — no geometric mean, no sigmoid. Per-column weights
+come from config.similarity_weights (crop-specific JSON, default 1.0 for any
+column not listed there) — currently all weights are 1.0 everywhere, so the
+score is numerically a plain match count for now; how to set the weights
+(e.g. higher for critical growth stages) is an open question for later.
+Columns absent from similarity_thresholds don't participate and don't count
+toward the total compared.
 
 The source (target) row and the candidate pool can sit at different onset
 offsets (--source-offset vs --target-offsets) — e.g. "does some district's
@@ -64,18 +68,22 @@ def discover_years(config: CropConfig, onset_offset: int = 0) -> list[int]:
     return sorted(years)
 
 
-def count_matches(row_a: dict, row_b: dict, config: CropConfig) -> tuple[int, int, list[str]]:
-    """Returns (matched_count, compared_count, matched_feature_names)."""
-    matched = 0
-    compared = 0
+def count_matches(row_a: dict, row_b: dict, config: CropConfig) -> tuple[float, float, list[str]]:
+    """Returns (weighted_matched, weighted_compared, matched_feature_names).
+    match(c) is still binary (0/1) — weight(c) just scales how much that
+    binary match is worth. Weight defaults to 1.0 for any column not listed
+    in config.similarity_weights."""
+    matched = 0.0
+    compared = 0.0
     names: list[str] = []
     for col, tolerance in config.similarity_thresholds.items():
         va, vb = row_a.get(col), row_b.get(col)
         if va is None or vb is None:
             continue
-        compared += 1
+        weight = config.similarity_weights.get(col, 1.0)
+        compared += weight
         if abs(va - vb) <= tolerance:
-            matched += 1
+            matched += weight
             names.append(col)
     return matched, compared, names
 

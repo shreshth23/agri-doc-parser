@@ -28,6 +28,17 @@
     "season_rainfall_mm": 60, "season_solar_MJ": 100, "season_heat_stress_days": 3, "season_water_balance_mm": 60, "season_GDD_total": 80
   },
 
+  "similarity_weights": {
+    "s1_rainfall_mm": 1.0, "s1_soil_moisture": 1.0, "s1_temp_mean_C": 1.0, "s1_water_balance_mm": 1.0,
+    "s2_GDD": 1.0, "s2_rainfall_mm": 1.0, "s2_soil_moisture": 1.0, "s2_water_balance_mm": 1.0,
+    "s3_rainfall_mm": 1.0, "s3_soil_moisture": 1.0, "s3_solar_MJ": 1.0, "s3_temp_mean_C": 1.0, "s3_water_balance_mm": 1.0,
+    "s4_rainfall_mm": 1.0, "s4_soil_moisture": 1.0, "s4_temp_mean_C": 1.0, "s4_water_balance_mm": 1.0,
+    "s5_heat_stress_days": 1.0, "s5_rainfall_mm": 1.0, "s5_relative_humidity": 1.0, "s5_soil_moisture": 1.0, "s5_temp_mean_C": 1.0, "s5_water_balance_mm": 1.0,
+    "s6_GDD": 1.0, "s6_rainfall_mm": 1.0, "s6_solar_MJ": 1.0, "s6_temp_mean_C": 1.0, "s6_water_balance_mm": 1.0,
+    "s7_rainfall_mm": 1.0, "s7_temp_mean_C": 1.0,
+    "season_rainfall_mm": 1.0, "season_solar_MJ": 1.0, "season_heat_stress_days": 1.0, "season_water_balance_mm": 1.0, "season_GDD_total": 1.0
+  },
+
   "season_features": {
     "season_rainfall_mm":      "rainfall_mm",
     "season_solar_MJ":         "solar_MJ",

@@ -1,0 +1,728 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Climate Similarity Webinar Deck</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Segoe UI', system-ui, sans-serif; background: #fff; color: #111; display: flex; height: 100vh; overflow: hidden; }
+
+  #sidebar {
+    width: 56px; min-width: 56px; background: #f5f5f5; border-right: 1px solid #ddd;
+    display: flex; flex-direction: column; align-items: center; padding-top: 20px; gap: 8px;
+    overflow-y: auto;
+  }
+  .nav-btn {
+    width: 36px; height: 36px; border-radius: 50%; border: 1px solid #ccc;
+    background: #fff; color: #555; font-size: 12px; font-weight: 600;
+    cursor: pointer; display: flex; align-items: center; justify-content: center;
+    transition: all 0.15s; flex-shrink: 0;
+  }
+  .nav-btn:hover { background: #111; color: #fff; border-color: #111; }
+  .nav-btn.active { background: #111; color: #fff; border-color: #111; }
+
+  #main { flex: 1; display: flex; flex-direction: column; overflow: hidden; }
+  #slide-area { flex: 1; overflow-y: auto; padding: 48px 64px; }
+
+  #bottom-bar {
+    padding: 12px 64px; border-top: 1px solid #e5e5e5;
+    display: flex; justify-content: space-between; align-items: center;
+    background: #fafafa;
+  }
+  .arrow-btn {
+    background: none; border: 1px solid #ccc; color: #333; padding: 6px 18px;
+    border-radius: 4px; cursor: pointer; font-size: 13px; font-weight: 500;
+    transition: all 0.15s;
+  }
+  .arrow-btn:hover { background: #111; color: #fff; border-color: #111; }
+  .arrow-btn:disabled { opacity: 0.25; cursor: default; }
+  #counter { font-size: 12px; color: #999; }
+
+  .slide { display: none; animation: fadeIn 0.18s ease; }
+  .slide.active { display: block; }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: translateY(0); } }
+
+  h1 { font-size: 26px; font-weight: 700; color: #111; margin-bottom: 6px; }
+  .sub { font-size: 14px; color: #888; margin-bottom: 28px; }
+  h2 { font-size: 15px; font-weight: 700; color: #111; margin: 24px 0 10px; border-bottom: 1px solid #e5e5e5; padding-bottom: 6px; }
+  h3 { font-size: 13px; font-weight: 700; color: #333; margin: 14px 0 5px; }
+  p  { font-size: 13.5px; color: #444; line-height: 1.7; margin-bottom: 10px; }
+
+  ul, ol { padding-left: 18px; margin: 5px 0 12px; }
+  li { font-size: 13px; color: #444; margin-bottom: 4px; line-height: 1.6; }
+  li strong { color: #111; }
+
+  pre {
+    background: #f7f7f7; border: 1px solid #e0e0e0; border-radius: 6px;
+    padding: 14px 16px; overflow-x: auto; font-size: 12px; line-height: 1.75;
+    color: #222; font-family: 'Cascadia Code', 'Fira Code', 'Consolas', monospace; margin: 8px 0;
+  }
+  code { font-family: 'Cascadia Code', 'Fira Code', 'Consolas', monospace; font-size: 12px; background: #f0f0f0; padding: 1px 5px; border-radius: 3px; }
+  .cm { color: #999; } .key { color: #222; font-weight: 600; } .str { color: #555; }
+
+  .grid { display: grid; gap: 14px; margin-top: 4px; }
+  .grid.col2 { grid-template-columns: 1fr 1fr; }
+  .grid.col3 { grid-template-columns: 1fr 1fr 1fr; }
+  .box { background: #fafafa; border: 1px solid #e0e0e0; border-radius: 6px; padding: 14px 16px; }
+  .box-title { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 1px; color: #888; margin-bottom: 8px; }
+
+  table { width: 100%; border-collapse: collapse; font-size: 13px; margin: 10px 0; }
+  th { background: #f5f5f5; padding: 8px 12px; text-align: left; font-size: 11px; text-transform: uppercase; letter-spacing: 0.7px; color: #777; border-bottom: 1px solid #ddd; }
+  td { padding: 8px 12px; border-bottom: 1px solid #eee; color: #444; vertical-align: top; }
+  tr:last-child td { border-bottom: none; }
+
+  .tag { display: inline-block; padding: 2px 8px; border-radius: 3px; font-size: 11px; font-weight: 600; margin: 2px 3px 2px 0; }
+  .tag-ok   { background: #e8f5e9; color: #2e7d32; border: 1px solid #c8e6c9; }
+  .tag-warn { background: #fff8e1; color: #f57f17; border: 1px solid #ffe082; }
+  .tag-no   { background: #fce4ec; color: #c62828; border: 1px solid #f8bbd9; }
+  .tag-blue { background: #e3f2fd; color: #1565c0; border: 1px solid #bbdefb; }
+
+  .note { background: #f9f9f9; border-left: 3px solid #bbb; padding: 10px 14px; margin: 12px 0; font-size: 13px; color: #555; line-height: 1.6; }
+
+  .pipeline { display: flex; align-items: center; gap: 0; margin: 20px 0; flex-wrap: wrap; }
+  .pipe-step {
+    background: #f5f5f5; border: 1px solid #ddd; border-radius: 6px;
+    padding: 12px 16px; text-align: center; min-width: 110px;
+  }
+  .pipe-step .ps-icon { font-size: 22px; margin-bottom: 4px; }
+  .pipe-step .ps-label { font-size: 11px; font-weight: 700; color: #333; }
+  .pipe-step .ps-sub   { font-size: 10px; color: #888; margin-top: 2px; }
+  .pipe-arrow { font-size: 18px; color: #bbb; padding: 0 6px; }
+
+  /* district-scoring mini heatmap — mirrors web_service/districtScoring's live heatmap */
+  .mini-hm { border-collapse: separate; border-spacing: 3px; margin: 12px auto; }
+  .mini-hm th { font-size: 10.5px; font-weight: 600; color: #888; padding: 2px 4px; }
+  .mini-hm th.row-label { text-align: right; padding-right: 8px; }
+  .mini-hm td.hm-cell { width: 30px; height: 26px; border-radius: 4px; position: relative; text-align: center; }
+  .mini-hm td.hm-cell .ck { color: #fff; font-size: 11px; font-weight: 700; }
+  .mini-hm th.covered { color: #1b5e20; border-bottom: 2px solid #2e7d32; }
+  .mini-hm th.uncovered { color: #c62828; }
+  .mini-hm th.row-covered { color: #1b5e20; border-right: 2px solid #2e7d32; }
+  .mini-hm th.row-uncovered { color: #999; }
+  .hm-legend { display: flex; align-items: center; justify-content: center; gap: 8px; font-size: 10.5px; color: #888; margin-top: 4px; }
+  .hm-legend .bar { width: 140px; height: 9px; border-radius: 3px; background: linear-gradient(90deg, #cde2fb, #0d366b); }
+
+  /* score bar for the ranking table */
+  .score-bar-wrap { display: flex; align-items: center; gap: 8px; }
+  .score-bar-track { flex: 1; height: 8px; border-radius: 4px; background: #eef2f8; overflow: hidden; }
+  .score-bar-fill { height: 100%; border-radius: 4px; background: linear-gradient(90deg, #4f8ef7, #7c5fe6); }
+  .score-val { font-variant-numeric: tabular-nums; font-weight: 700; color: #1565c0; min-width: 42px; text-align: right; }
+
+  .feature-tag { display: inline-block; padding: 3px 8px; margin: 2px; border-radius: 4px; font-size: 11px; font-family: 'Cascadia Code', monospace; }
+  .feature-tag.matched { background: #e3f2fd; color: #1565c0; border: 1px solid #bbdefb; }
+  .stage-block { margin-bottom: 10px; }
+  .stage-block .stage-label { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: .5px; color: #999; margin-bottom: 3px; }
+</style>
+</head>
+<body>
+
+<div id="sidebar"></div>
+<div id="main">
+  <div id="slide-area"></div>
+  <div id="bottom-bar">
+    <button class="arrow-btn" id="prev" onclick="navigate(-1)">← Prev</button>
+    <span id="counter"></span>
+    <button class="arrow-btn" id="next" onclick="navigate(1)">Next →</button>
+  </div>
+</div>
+
+<script>
+const slides = [
+
+// ── 1. The problem ─────────────────────────────────────────────────────────
+{ content: `
+<h1>The Problem We're Solving</h1>
+<p class="sub">Why "climate similarity" matters for recommending crop varieties</p>
+
+<div class="grid col2">
+<div>
+<h2>The situation</h2>
+<p>A rice variety gets registered as suitable for a specific district — its performance there is proven, on record. The natural next question:</p>
+<div class="note"><em>"Where else could this variety succeed?"</em></div>
+<p>Answering that well means finding other districts whose climate — rainfall, temperature, humidity, soil moisture — actually resembles the one place we know it works, stage by stage through the growing season.</p>
+<p>Recommending a variety to a district with a very different climate risks poor yields, crop failure, or wasted farmer investment.</p>
+</div>
+<div>
+<h2>What "similar climate" has to account for</h2>
+<ul>
+  <li><strong>Timing</strong> — the same crop stage (e.g. flowering) needs to be compared to the same stage elsewhere, not the same calendar date.</li>
+  <li><strong>Multiple variables</strong> — rainfall alone isn't enough; temperature, soil moisture, heat stress, and solar radiation all matter, and at different growth stages.</li>
+  <li><strong>Year-to-year noise</strong> — one good (or bad) year shouldn't decide the answer; several years of history need to agree.</li>
+  <li><strong>Sowing-date sensitivity</strong> — the same district can look different depending on exactly when farmers sow relative to monsoon onset.</li>
+</ul>
+<p style="margin-top:10px;color:#666">The two pieces of work in this talk — <strong>climate-vector similarity</strong> and <strong>district-to-district scoring</strong> — are how we turn that into a concrete, rankable answer.</p>
+</div>
+</div>
+`},
+
+// ── 2. Two-layer approach ──────────────────────────────────────────────────
+{ content: `
+<h1>Two Layers, One Question</h1>
+<p class="sub">A single comparison, and a full ranking built on top of it</p>
+
+<div class="grid col2" style="margin-top:10px">
+<div class="box">
+<div class="box-title">Layer 1 — Climate-Vector Similarity</div>
+<h3 style="margin-top:0">"How alike are these two specific years?"</h3>
+<p>Takes one district-year's climate profile and compares it directly to another's — stage by stage, variable by variable. This is the building block everything else is made of.</p>
+</div>
+<div class="box">
+<div class="box-title">Layer 2 — District-to-District Suitability Scoring</div>
+<h3 style="margin-top:0">"Which whole district is the best match, overall?"</h3>
+<p>Takes several years of history on both sides (to smooth out one-off good/bad years) and aggregates many Layer-1 comparisons into a single ranked list of candidate districts.</p>
+</div>
+</div>
+
+<div class="pipeline" style="margin-top:26px;justify-content:center">
+  <div class="pipe-step"><div class="ps-icon">📍</div><div class="ps-label">One source year</div></div>
+  <div class="pipe-arrow">vs</div>
+  <div class="pipe-step"><div class="ps-icon">📍</div><div class="ps-label">One candidate year</div></div>
+  <div class="pipe-arrow">⇒</div>
+  <div class="pipe-step" style="border-color:#3b82f6"><div class="ps-icon">🧩</div><div class="ps-label">Layer 1 score</div></div>
+</div>
+<div class="pipeline" style="margin-top:6px;justify-content:center">
+  <div class="pipe-step"><div class="ps-icon">📅</div><div class="ps-label">Years of source history</div></div>
+  <div class="pipe-arrow">vs</div>
+  <div class="pipe-step"><div class="ps-icon">📅</div><div class="ps-label">Years of candidate history</div></div>
+  <div class="pipe-arrow">⇒</div>
+  <div class="pipe-step" style="border-color:#7c5fe6"><div class="ps-icon">🏆</div><div class="ps-label">Layer 2 ranking</div></div>
+</div>
+
+<p style="margin-top:18px;color:#666">The rest of this talk walks through Layer 1 first — how a single comparison is scored, and how it's proposed to get sharper — then Layer 2: how many of those comparisons combine into a trustworthy district ranking across three different aggregation methods.</p>
+`},
+
+// ── 3. Climate-Analog Similarity — current methodology (minimized) ─────────
+{ content: `
+<h1>Climate-Analog Similarity Scoring — Current Methodology</h1>
+<p class="sub">tools/era5/climate_similarity.py · threshold-matched feature count · implemented, in production use</p>
+<div class="note" style="font-size:12px;margin-bottom:14px">
+  This is <strong>what runs today</strong>. Every candidate location is scored against one source by counting how many climate features fall within a crop-specific tolerance of it — a plain match count, no weighting or distance metric. The next slide proposes an extension on top of this baseline.
+</div>
+
+<h2>Inputs</h2>
+<table style="font-size:12px;margin-bottom:14px">
+  <thead><tr><th style="width:22%">Symbol</th><th style="width:38%">Meaning</th><th>Comes from</th></tr></thead>
+  <tbody>
+    <tr><td><code>source</code></td><td>the (district, year, offset) row being queried</td><td><code>--district --year --source-offset</code></td></tr>
+    <tr style="background:#f9f9f9"><td><code>candidate</code></td><td>one other (district, year, offset) row from the pool</td><td>every row in <code>--years</code> × <code>--target-offsets</code></td></tr>
+    <tr><td><code>F</code></td><td>set of scored feature columns</td><td><code>config.similarity_thresholds</code> keys, e.g. <code>s5_heat_stress_days</code></td></tr>
+    <tr style="background:#f9f9f9"><td><code>tol(c)</code></td><td>tolerance for feature <code>c</code></td><td><code>config.similarity_thresholds[c]</code>, crop-specific JSON</td></tr>
+  </tbody>
+</table>
+
+<h2>Scoring Pipeline</h2>
+<div class="pipeline" style="margin-bottom:18px">
+  <div class="pipe-step"><div class="ps-icon">📍</div><div class="ps-label">Source + Candidate</div><div class="ps-sub">2 stage-feature rows</div></div>
+  <div class="pipe-arrow">→</div>
+  <div class="pipe-step"><div class="ps-icon">➖</div><div class="ps-label">diff(c) per feature</div><div class="ps-sub">|source − candidate|</div></div>
+  <div class="pipe-arrow">→</div>
+  <div class="pipe-step"><div class="ps-icon">🚦</div><div class="ps-label">Threshold check</div><div class="ps-sub">diff(c) ≤ tol(c) ?</div></div>
+  <div class="pipe-arrow">→</div>
+  <div class="pipe-step"><div class="ps-icon">➕</div><div class="ps-label">Sum matches</div><div class="ps-sub">matched, compared</div></div>
+  <div class="pipe-arrow">→</div>
+  <div class="pipe-step"><div class="ps-icon">🏆</div><div class="ps-label">Rank top-N</div><div class="ps-sub">by (matched, compared)</div></div>
+</div>
+
+<div class="grid col2">
+<div>
+
+<h2>1. Per-feature match</h2>
+<p style="font-size:12px;color:#666;margin-bottom:6px">For every feature <code>c &isin; F</code> where BOTH source and candidate have a non-null value:</p>
+<div style="background:#f9f9f9;border:1px solid #e0e0e0;border-radius:4px;padding:10px 14px;margin:6px 0;font-family:monospace;font-size:12px;line-height:2">
+diff(c)  = | source[c] &minus; candidate[c] |<br>
+match(c) = 1 &nbsp;if&nbsp; diff(c) &le; tol(c) &nbsp;&nbsp;else&nbsp; 0
+</div>
+<p style="font-size:12px;color:#666">If either value is null, <code>c</code> is skipped entirely — it counts toward neither <code>matched</code> nor <code>compared</code> below.</p>
+
+<svg viewBox="0 0 320 165" style="width:100%;max-width:320px;height:auto;display:block;margin:10px auto" role="img" aria-label="Binary match function: match equals 1 when the difference is within tolerance, 0 beyond it">
+  <line x1="40" y1="135" x2="300" y2="135" stroke="#e0e0e0" stroke-width="1"/>
+  <line x1="40" y1="25" x2="40" y2="135" stroke="#e0e0e0" stroke-width="1"/>
+  <line x1="170" y1="25" x2="170" y2="135" stroke="#ccc" stroke-width="1" stroke-dasharray="3,3"/>
+  <path d="M40,25 L170,25 L170,135 L300,135" fill="none" stroke="#3b82f6" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+  <circle cx="40" cy="25" r="4" fill="#3b82f6" stroke="#fff" stroke-width="2"/>
+  <circle cx="170" cy="135" r="4" fill="#3b82f6" stroke="#fff" stroke-width="2"/>
+  <circle cx="300" cy="135" r="4" fill="#3b82f6" stroke="#fff" stroke-width="2"/>
+  <text x="105" y="18" font-size="10" fill="#666" text-anchor="middle">match(c) = 1</text>
+  <text x="235" y="122" font-size="10" fill="#666" text-anchor="middle">match(c) = 0</text>
+  <text x="40" y="148" font-size="9" fill="#999" text-anchor="middle">0</text>
+  <text x="170" y="148" font-size="9" fill="#999" text-anchor="middle">tol(c)</text>
+  <text x="300" y="148" font-size="9" fill="#999" text-anchor="middle">2·tol(c)</text>
+  <text x="33" y="28" font-size="9" fill="#999" text-anchor="end">1</text>
+  <text x="33" y="138" font-size="9" fill="#999" text-anchor="end">0</text>
+  <text x="170" y="161" font-size="9" fill="#999" text-anchor="middle">diff(c)</text>
+</svg>
+
+<h2>2. Aggregate score</h2>
+<div style="background:#f9f9f9;border:1px solid #e0e0e0;border-radius:4px;padding:10px 14px;margin:6px 0;font-family:monospace;font-size:12px;line-height:2">
+compared = &sum;<sub>c&isin;F</sub> &nbsp;[ source[c] and candidate[c] both present ]<br>
+matched &nbsp;&nbsp;= &sum;<sub>c&isin;F</sub> &nbsp;match(c)
+</div>
+<p style="font-size:12px;color:#666"><strong>matched</strong> is the similarity score itself — a plain count, out of a possible <strong>compared</strong> (&le; |F|). No weighting, no averaging, no distance metric.</p>
+
+</div>
+<div>
+
+<h2>3. Candidate pool &amp; exclusion</h2>
+<div style="background:#f9f9f9;border:1px solid #e0e0e0;border-radius:4px;padding:10px 14px;margin:6px 0;font-family:monospace;font-size:12px;line-height:1.9">
+pool = { (d, y, o) :<br>
+&nbsp;&nbsp;o &isin; target_offsets,<br>
+&nbsp;&nbsp;y &isin; years,<br>
+&nbsp;&nbsp;d &isin; all districts }<br>
+&nbsp;&nbsp;&minus; { (district, year, source_offset) }
+</div>
+<p style="font-size:12px;color:#666">Only the exact source triple is removed. The <em>same</em> district at a different offset legitimately stays in the pool and can appear in results (tagged with its offset) — source and candidates are allowed to sit at different offsets.</p>
+
+<h2>4. Ranking</h2>
+<div style="background:#f9f9f9;border:1px solid #e0e0e0;border-radius:4px;padding:10px 14px;margin:6px 0;font-family:monospace;font-size:12px">
+sort(pool, key = (matched, compared), order = descending)<br>
+result = top_n
+</div>
+
+<h2>5. Output row schema</h2>
+<table style="font-size:12px">
+  <thead><tr><th>Column</th><th>Value</th></tr></thead>
+  <tbody>
+    <tr><td><code>district, year, offset</code></td><td>identifies the candidate</td></tr>
+    <tr style="background:#f9f9f9"><td><code>matched</code></td><td>the score — count of features that matched</td></tr>
+    <tr><td><code>compared</code></td><td>count of features where both values existed (&le; |F|)</td></tr>
+    <tr style="background:#f9f9f9"><td><code>matched_features</code></td><td>semicolon-joined names of the matched columns</td></tr>
+  </tbody>
+</table>
+<div class="note" style="font-size:12px;margin-top:10px">
+  Written as a CSV named after the source: <code>era5/similarity/{district}_{year}_on{source_offset}.csv</code>
+</div>
+
+</div>
+</div>
+`},
+
+// ── 4. Worked real example ─────────────────────────────────────────────────
+{ content: `
+<h1>A Real Example: Karimnagar → Warangal, 2025</h1>
+<p class="sub">Live output from climate_similarity.py — not illustrative, this is an actual run</p>
+
+<div class="grid col2">
+<div>
+<h2>The comparison</h2>
+<p>Using Karimnagar 2025 as the source, every other district in the pool gets scored. The top match: <strong>Warangal, 2025</strong>.</p>
+<div class="score-bar-wrap" style="margin:14px 0">
+  <div class="score-bar-track"><div class="score-bar-fill" style="width:71%"></div></div>
+  <div class="score-val">25 / 35</div>
+</div>
+<p style="color:#666">25 of 35 climate features matched within tolerance — the other 10 (mostly rainfall/soil-moisture at a few stages) fell outside it.</p>
+<h2>Runners-up (same source)</h2>
+<table style="font-size:12px">
+<thead><tr><th>District</th><th>Matched</th></tr></thead>
+<tbody>
+<tr><td>Khammam</td><td>24 / 35</td></tr>
+<tr style="background:#fafafa"><td>Karimnagar (offset+1)</td><td>22 / 35</td></tr>
+<tr><td>Banswara</td><td>21 / 35</td></tr>
+<tr style="background:#fafafa"><td>Adilabad</td><td>21 / 35</td></tr>
+</tbody>
+</table>
+</div>
+<div>
+<h2>Which features actually matched</h2>
+<p style="color:#666;margin-bottom:8px">Grouped by growth stage — a good talking point for "what specifically lined up":</p>
+<div class="stage-block"><div class="stage-label">s1 Establishment</div><span class="feature-tag matched">rainfall_mm</span><span class="feature-tag matched">temp_mean_C</span><span class="feature-tag matched">water_balance_mm</span></div>
+<div class="stage-block"><div class="stage-label">s2 Tillering</div><span class="feature-tag matched">GDD</span><span class="feature-tag matched">soil_moisture</span><span class="feature-tag matched">water_balance_mm</span></div>
+<div class="stage-block"><div class="stage-label">s3 Panicle Init.</div><span class="feature-tag matched">rainfall_mm</span><span class="feature-tag matched">solar_MJ</span><span class="feature-tag matched">temp_mean_C</span><span class="feature-tag matched">water_balance_mm</span></div>
+<div class="stage-block"><div class="stage-label">s4 Booting</div><span class="feature-tag matched">rainfall_mm</span><span class="feature-tag matched">temp_mean_C</span></div>
+<div class="stage-block"><div class="stage-label">s5 Flowering ★</div><span class="feature-tag matched">heat_stress_days</span><span class="feature-tag matched">relative_humidity</span><span class="feature-tag matched">temp_mean_C</span></div>
+<div class="stage-block"><div class="stage-label">s6 Grain Filling</div><span class="feature-tag matched">GDD</span><span class="feature-tag matched">rainfall_mm</span><span class="feature-tag matched">solar_MJ</span><span class="feature-tag matched">temp_mean_C</span><span class="feature-tag matched">water_balance_mm</span></div>
+<div class="stage-block"><div class="stage-label">s7 Maturity + Season</div><span class="feature-tag matched">temp_mean_C</span><span class="feature-tag matched">season_solar_MJ</span><span class="feature-tag matched">season_heat_stress_days</span><span class="feature-tag matched">season_water_balance_mm</span><span class="feature-tag matched">season_GDD_total</span></div>
+</div>
+</div>
+`},
+
+// ── 5. Proposed — weighted & normalized matching ───────────────────────────
+{ content: `
+<h1>Scoring Extension (Proposed) — Weighted &amp; Normalized Matching</h1>
+<p class="sub">Not implemented yet · generalizes the current match-count score, doesn't replace it</p>
+
+<div class="note" style="font-size:12px;margin-bottom:14px">
+  <strong>Problem with a raw count:</strong> every matched feature is worth exactly 1 point, so a match on <code>s5_heat_stress_days</code> during flowering (agronomically critical) counts the same as a match on <code>s7_rainfall_mm</code> during maturity (much less consequential). A raw count is also not comparable across configs with a different number of thresholds — 22/35 and 22/40 aren't the same strength of match.
+</div>
+
+<div class="grid col2">
+<div>
+
+<h2>1. Per-feature weight</h2>
+<p style="font-size:12px;color:#666;margin-bottom:6px">New config block, same pattern as <code>similarity_thresholds</code>, keyed the same way:</p>
+<pre style="font-size:11px">"similarity_weights": {
+  <span class="key">"s5_heat_stress_days"</span>: 2.0,
+  <span class="key">"s5_rainfall_mm"</span>:       2.0,
+  <span class="key">"s1_rainfall_mm"</span>:       1.0,
+  ...
+}</pre>
+<p style="font-size:12px;color:#666">Default weight = 1 for any feature not listed &rarr; collapses to today's plain count when no weights are configured. Natural starting point: give every feature belonging to a <code>StageConfig.is_critical</code> stage (already flagged for Flowering, <code>crop_config.py</code>) a higher weight — no new data needed, the flag already exists.</p>
+
+<svg viewBox="0 0 340 172" style="width:100%;max-width:340px;height:auto;display:block;margin:10px auto" role="img" aria-label="Proposed per-stage feature weight: 1.0 for every stage except Flowering (s5), which carries 2.0 as the critical stage">
+  <line x1="30" y1="140" x2="320" y2="140" stroke="#e0e0e0" stroke-width="1"/>
+  <text x="24" y="93" font-size="9" fill="#999" text-anchor="end">1.0</text>
+  <line x1="30" y1="90" x2="320" y2="90" stroke="#f2f2f2" stroke-width="1"/>
+  <text x="24" y="43" font-size="9" fill="#999" text-anchor="end">2.0</text>
+  <line x1="30" y1="40" x2="320" y2="40" stroke="#f2f2f2" stroke-width="1"/>
+  <path d="M38,140 L38,94 Q38,90 42,90 L58,90 Q62,90 62,94 L62,140 Z" fill="#d8d8d8"/>
+  <text x="50" y="84" font-size="10" fill="#666" text-anchor="middle">1.0×</text>
+  <text x="50" y="154" font-size="10" fill="#666" text-anchor="middle">s1</text>
+  <path d="M78,140 L78,94 Q78,90 82,90 L98,90 Q102,90 102,94 L102,140 Z" fill="#d8d8d8"/>
+  <text x="90" y="84" font-size="10" fill="#666" text-anchor="middle">1.0×</text>
+  <text x="90" y="154" font-size="10" fill="#666" text-anchor="middle">s2</text>
+  <path d="M118,140 L118,94 Q118,90 122,90 L138,90 Q142,90 142,94 L142,140 Z" fill="#d8d8d8"/>
+  <text x="130" y="84" font-size="10" fill="#666" text-anchor="middle">1.0×</text>
+  <text x="130" y="154" font-size="10" fill="#666" text-anchor="middle">s3</text>
+  <path d="M158,140 L158,94 Q158,90 162,90 L178,90 Q182,90 182,94 L182,140 Z" fill="#d8d8d8"/>
+  <text x="170" y="84" font-size="10" fill="#666" text-anchor="middle">1.0×</text>
+  <text x="170" y="154" font-size="10" fill="#666" text-anchor="middle">s4</text>
+  <path d="M198,140 L198,44 Q198,40 202,40 L218,40 Q222,40 222,44 L222,140 Z" fill="#c62828"/>
+  <text x="210" y="34" font-size="10" fill="#c62828" font-weight="700" text-anchor="middle">2.0×</text>
+  <text x="210" y="154" font-size="10" fill="#c62828" font-weight="700" text-anchor="middle">s5 ★</text>
+  <path d="M238,140 L238,94 Q238,90 242,90 L258,90 Q262,90 262,94 L262,140 Z" fill="#d8d8d8"/>
+  <text x="250" y="84" font-size="10" fill="#666" text-anchor="middle">1.0×</text>
+  <text x="250" y="154" font-size="10" fill="#666" text-anchor="middle">s6</text>
+  <path d="M278,140 L278,94 Q278,90 282,90 L298,90 Q302,90 302,94 L302,140 Z" fill="#d8d8d8"/>
+  <text x="290" y="84" font-size="10" fill="#666" text-anchor="middle">1.0×</text>
+  <text x="290" y="154" font-size="10" fill="#666" text-anchor="middle">s7</text>
+  <text x="210" y="20" font-size="9" fill="#c62828" text-anchor="middle">critical (Flowering)</text>
+</svg>
+<p style="font-size:11px;color:#888;text-align:center;margin-top:-2px">Illustrative default — s5 = Flowering (<code>is_critical: true</code>), weighted 2× · all other stages default to 1×</p>
+
+<h2>2. Weighted aggregate</h2>
+<div style="background:#f9f9f9;border:1px solid #e0e0e0;border-radius:4px;padding:10px 14px;margin:6px 0;font-family:monospace;font-size:12px;line-height:2">
+w_matched &nbsp;= &sum;<sub>c&isin;F</sub> &nbsp;weight(c) &middot; match(c)<br>
+w_compared = &sum;<sub>c&isin;F</sub> &nbsp;weight(c) &middot; [ both present ]
+</div>
+<p style="font-size:12px;color:#666">Sums only over <code>c</code> where source and candidate both have a value, same as today.</p>
+
+</div>
+<div>
+
+<h2>3. Normalized score</h2>
+<div style="background:#f9f9f9;border:1px solid #e0e0e0;border-radius:4px;padding:10px 14px;margin:6px 0;font-family:monospace;font-size:12px;line-height:2">
+score = w_matched / w_compared &nbsp;&nbsp;&isin; [0, 1]<br>
+&nbsp;&nbsp;&nbsp;&nbsp;(0 if w_compared = 0)
+</div>
+<p style="font-size:12px;color:#666">A percentage rather than a raw count — comparable across crops/durations with different numbers of configured thresholds, and across candidates with different amounts of missing data (fewer compared features doesn't automatically deflate the score the way a raw count would).</p>
+
+<h2>Relationship to current scoring</h2>
+<table style="font-size:12px">
+  <thead><tr><th>All weights = 1</th><th>Result</th></tr></thead>
+  <tbody>
+    <tr><td>Ranking by <code>w_matched</code></td><td>identical order to today's <code>matched</code></td></tr>
+    <tr style="background:#f9f9f9"><td>Ranking by <code>score</code></td><td>re-ranks by match <em>rate</em> instead of raw count — a candidate compared on fewer features can now outrank one compared on more, if its match rate is higher</td></tr>
+  </tbody>
+</table>
+<div class="note" style="font-size:12px;margin-top:10px">
+  Open question to settle before implementing: rank by <code>w_matched</code> (favors breadth of comparison) or by <code>score</code> (favors match rate, penalizes nothing for missing data)? These can disagree.
+</div>
+
+</div>
+</div>
+`},
+
+// ── 6. District-to-district suitability scoring — the three methodologies ──
+{ content: `
+<h1>District-to-District Suitability Scoring</h1>
+<p class="sub">tools/era5/district_suitability.py · three selectable methodologies for aggregating 225 pairwise comparisons into one district score</p>
+
+<div class="note" style="font-size:12px;margin-bottom:14px">
+  The per-feature scoring on the previous slides compares <strong>one</strong> source vector to <strong>one</strong> target vector. This is one level up: it asks a district-level question — <em>"is target district Y suitable for the crop already known to succeed in source district X?"</em> — by comparing a whole window of the source's climate history against a whole window of the target's recent climate, instead of trusting a single noisy year-to-year comparison.
+</div>
+
+<div class="pipeline" style="margin-bottom:18px">
+  <div class="pipe-step"><div class="ps-icon">📍</div><div class="ps-label">Source district</div><div class="ps-sub">+ reference year</div></div>
+  <div class="pipe-arrow">→</div>
+  <div class="pipe-step"><div class="ps-icon">📅</div><div class="ps-label">Source window</div><div class="ps-sub">&le;15 vectors</div></div>
+  <div class="pipe-arrow">→</div>
+  <div class="pipe-step"><div class="ps-icon">✕</div><div class="ps-label">Target window</div><div class="ps-sub">&le;15 vectors</div></div>
+  <div class="pipe-arrow">→</div>
+  <div class="pipe-step"><div class="ps-icon">🚦</div><div class="ps-label">225 pairwise scores</div><div class="ps-sub">per-feature threshold match</div></div>
+  <div class="pipe-arrow">→</div>
+  <div class="pipe-step"><div class="ps-icon">Σ</div><div class="ps-label">Aggregate score</div><div class="ps-sub">one of 3 methods</div></div>
+  <div class="pipe-arrow">→</div>
+  <div class="pipe-step"><div class="ps-icon">🏆</div><div class="ps-label">Rank all candidates</div><div class="ps-sub">by score</div></div>
+</div>
+
+<h2>The Three Methodologies We Use</h2>
+<p style="font-size:12px;color:#666;margin-bottom:8px">All three run on the exact same 225-cell source×target pairwise matrix — they differ only in how that matrix gets rolled up into one district-level number. All three are implemented and live-selectable (radio button) in the dashboard.</p>
+<table style="font-size:12.5px">
+  <thead><tr><th style="width:16%">Method</th><th style="width:40%">Rule</th><th>What it's built to catch</th></tr></thead>
+  <tbody>
+    <tr>
+      <td><span class="tag tag-blue">Count</span></td>
+      <td><code>matched_pairs / total_pairs &times; 100</code></td>
+      <td>The default, simplest read: how many of the 225 source&times;target combinations agreed, all weighted equally.</td>
+    </tr>
+    <tr style="background:#fafafa">
+      <td><span class="tag tag-ok">Target Coverage</span></td>
+      <td><code>covered_targets / total_targets &times; 100</code></td>
+      <td>A candidate year with <strong>zero</strong> matches anywhere in the source's history — no precedent at all, which Count can bury under matches elsewhere. &rarr; full worked example next slide.</td>
+    </tr>
+    <tr>
+      <td><span class="tag tag-warn">Symmetric Coverage</span></td>
+      <td><code>min(forward_pct, backward_pct)</code></td>
+      <td>A candidate that's climatically <strong>narrow</strong> — looks fully covered going forward, but only ever matches a sliver of the source's proven range. &rarr; full worked example the slide after.</td>
+    </tr>
+  </tbody>
+</table>
+
+<div class="grid col2" style="margin-top:6px">
+<div>
+
+<h2>1. Two windows, not two points</h2>
+<div style="background:#f9f9f9;border:1px solid #e0e0e0;border-radius:4px;padding:10px 14px;margin:6px 0;font-family:monospace;font-size:12px;line-height:1.9">
+source_years = [reference_year &minus; source_window &hellip; reference_year &minus; 1]<br>
+target_years = most recent target_window years with available data
+</div>
+<p style="font-size:12px;color:#666">Each year contributes 3 onset-offset vectors, so a 5-year window gives up to 15 vectors per side. <strong>Source</strong> = the climate the crop/variety is already proven under. <strong>Target</strong> = the climate a candidate district actually has now — not the literal calendar year, since ERA5 processing lags, so "now" means the latest years actually downloaded.</p>
+
+<h2>2. Every source vector &times; every target vector</h2>
+<div style="background:#f9f9f9;border:1px solid #e0e0e0;border-radius:4px;padding:10px 14px;margin:6px 0;font-family:monospace;font-size:12px;line-height:2">
+pair_score(s,t) = 100 &middot; matched(s,t) / compared(s,t)<br>
+is_match(s,t) = pair_score(s,t) &ge; threshold
+</div>
+<p style="font-size:12px;color:#666">Reuses the per-feature threshold scoring from the previous slides unchanged (<code>count_matches</code>) — up to 15&times;15 = 225 pairs. Pairs with <code>compared=0</code> (nothing comparable on either side) are dropped entirely, not counted as a miss.</p>
+
+<h2>3. Count, in full</h2>
+<div style="background:#f4f8ff;border-left:3px solid #3b82f6;padding:10px 14px;margin:6px 0;font-size:12px;border-radius:0 4px 4px 0">
+score = matched_pairs / total_pairs &times; 100
+</div>
+<p style="font-size:12px;color:#666">Every one of the (up to) 225 source&times;target combinations counts as equally-weighted evidence. Chosen as the default because it's the most direct, assumption-free reading of "how many combinations agreed" — no year is treated as more important than another, and it needs no extra parameters beyond the threshold itself.</p>
+
+</div>
+<div>
+
+<h2>Ideas not yet implemented</h2>
+<table style="font-size:12px">
+  <thead><tr><th style="width:34%">Method</th><th>How it would differ</th></tr></thead>
+  <tbody>
+    <tr>
+      <td><strong>Average per-target-vector rate</strong></td>
+      <td>For each of the 15 target vectors, compute its own match-rate against all 15 source vectors, then average those 15 rates. Softer than existential coverage — a target vector counts partially even if it matches none, as long as its rate is nonzero elsewhere in the average.</td>
+    </tr>
+    <tr style="background:#f9f9f9">
+      <td><strong>Recency-weighted average</strong></td>
+      <td>Weight each target year's contribution by how recent it is (e.g. this year counts more than four years ago), reflecting that near-term climate should matter more than the older edge of the window. Needs a decay function and a decision on its shape — not yet designed.</td>
+    </tr>
+  </tbody>
+</table>
+
+<h2>Tunable parameters</h2>
+<p style="font-size:12px;color:#666">All three of <code>source_window</code>, <code>target_window</code>, and <code>threshold</code> are exposed live in the tuning dashboard (<code>web_service/districtScoring</code>) rather than fixed by guesswork — run the ranking, inspect the click-through heatmap of all 225 pairs plus the per-feature match-rate breakdown for any target district, and adjust.</p>
+
+<div class="note" style="font-size:12px;margin-top:10px">
+  Whichever of the three methods is used, ranking many candidate target districts by the resulting score is what answers the actual question: not "is Y suitable" in isolation, but "which Y is <em>most</em> suitable for what X already grows."
+</div>
+
+</div>
+</div>
+`},
+
+// ── 7. District Scoring — Target Coverage ────────────────────────────────────
+{ content: `
+<h1>District Scoring — Target Coverage Method</h1>
+<p class="sub">tools/era5/district_suitability.py · score_from_matrix_coverage() · selectable in the dashboard</p>
+
+<div class="note" style="font-size:12px;margin-bottom:14px">
+  Existential, not averaged: a target vector (one recent year/offset of the candidate district) counts as <strong>covered</strong> if <em>at least one</em> source vector matches it. A target vector with zero matches has no historical precedent anywhere in the source's proven climate — a real risk signal that a plain pair-count can bury under a handful of unrelated matches elsewhere.
+</div>
+
+<div class="grid col2">
+<div>
+
+<h2>Formula</h2>
+<div style="background:#f9f9f9;border:1px solid #e0e0e0;border-radius:4px;padding:10px 14px;margin:6px 0;font-family:monospace;font-size:12px;line-height:2">
+covered(t) = &exist; s &isin; source_vectors : is_match(s, t)<br>
+is_match(s, t) = pair_score(s, t) &ge; threshold<br>
+<br>
+coverage_pct = 100 &middot; |{t : covered(t)}| / |target_vectors|<br>
+fully_covered = coverage_pct = 100
+</div>
+<p style="font-size:12px;color:#666">Reuses <code>count_matches</code> unchanged for <code>pair_score</code> — this method only changes how the 225 pair-scores are <em>rolled up</em>, not how any individual pair is judged. Both the graded <code>coverage_pct</code> and the strict <code>fully_covered</code> flag are reported side by side, per the "report both" decision — the flag isn't averaged away.</p>
+
+<h2>Worked example — 6 source × 6 target vectors</h2>
+<p style="font-size:12px;color:#666">Illustrative, not live data. Threshold = 70%. Columns are target vectors; a column is "covered" (green, &check;) if any cell in it is a match.</p>
+
+<div style="overflow-x:auto">
+<table class="mini-hm">
+<thead>
+<tr><th></th>
+  <th class="covered">t1 &#10003;</th>
+  <th class="covered">t2 &#10003;</th>
+  <th class="covered">t3 &#10003;</th>
+  <th class="covered">t4 &#10003;</th>
+  <th class="uncovered">t5 &#10007;</th>
+  <th class="uncovered">t6 &#10007;</th>
+</tr>
+</thead>
+<tbody>
+<tr><th class="row-label">s1</th><td class="hm-cell" style="background:rgb(55,92,139)"><span class="ck">&#10003;</span></td><td class="hm-cell" style="background:rgb(167,192,222)"></td><td class="hm-cell" style="background:rgb(176,200,229)"></td><td class="hm-cell" style="background:rgb(48,85,133)"><span class="ck">&#10003;</span></td><td class="hm-cell" style="background:rgb(182,205,234)"></td><td class="hm-cell" style="background:rgb(170,195,225)"></td></tr>
+<tr><th class="row-label">s2</th><td class="hm-cell" style="background:rgb(176,200,229)"></td><td class="hm-cell" style="background:rgb(61,97,143)"><span class="ck">&#10003;</span></td><td class="hm-cell" style="background:rgb(170,195,225)"></td><td class="hm-cell" style="background:rgb(163,188,219)"></td><td class="hm-cell" style="background:rgb(176,200,229)"></td><td class="hm-cell" style="background:rgb(167,192,222)"></td></tr>
+<tr><th class="row-label">s3</th><td class="hm-cell" style="background:rgb(182,205,234)"></td><td class="hm-cell" style="background:rgb(170,195,225)"></td><td class="hm-cell" style="background:rgb(163,188,219)"></td><td class="hm-cell" style="background:rgb(176,200,229)"></td><td class="hm-cell" style="background:rgb(170,195,225)"></td><td class="hm-cell" style="background:rgb(182,205,234)"></td></tr>
+<tr><th class="row-label">s4</th><td class="hm-cell" style="background:rgb(167,192,222)"></td><td class="hm-cell" style="background:rgb(176,200,229)"></td><td class="hm-cell" style="background:rgb(51,88,136)"><span class="ck">&#10003;</span></td><td class="hm-cell" style="background:rgb(170,195,225)"></td><td class="hm-cell" style="background:rgb(163,188,219)"></td><td class="hm-cell" style="background:rgb(176,200,229)"></td></tr>
+<tr><th class="row-label">s5</th><td class="hm-cell" style="background:rgb(170,195,225)"></td><td class="hm-cell" style="background:rgb(163,188,219)"></td><td class="hm-cell" style="background:rgb(176,200,229)"></td><td class="hm-cell" style="background:rgb(167,192,222)"></td><td class="hm-cell" style="background:rgb(157,183,215)"></td><td class="hm-cell" style="background:rgb(170,195,225)"></td></tr>
+<tr><th class="row-label">s6</th><td class="hm-cell" style="background:rgb(176,200,229)"></td><td class="hm-cell" style="background:rgb(170,195,225)"></td><td class="hm-cell" style="background:rgb(167,192,222)"></td><td class="hm-cell" style="background:rgb(176,200,229)"></td><td class="hm-cell" style="background:rgb(170,195,225)"></td><td class="hm-cell" style="background:rgb(163,188,219)"></td></tr>
+</tbody>
+</table>
+</div>
+<div class="hm-legend"><span>0%</span><div class="bar"></div><span>100%</span><span>&nbsp;·&nbsp; &#10003; = match at threshold</span></div>
+
+</div>
+<div>
+
+<h2>Reading the example</h2>
+<p style="font-size:12px;color:#666">4 of the 4 matched pairs each land in a <em>different</em> column (s1&rarr;t1, s1&rarr;t4, s2&rarr;t2, s4&rarr;t3) — so 4 of 6 target vectors are covered, 2 (t5, t6) have no historical precedent at all.</p>
+<div style="background:#f4f8ff;border-left:3px solid #3b82f6;padding:10px 14px;margin:10px 0;font-size:12px;border-radius:0 4px 4px 0">
+coverage_pct = 100 &middot; 4/6 = <strong>66.67%</strong><br>
+fully_covered = <strong>false</strong>
+</div>
+
+<h2>What this catches that Count doesn't</h2>
+<p style="font-size:12px;color:#666">A plain match count would happily report "4 matched pairs" without ever surfacing that t5 and t6 — two of the target's five recent climate scenarios — matched <em>nothing</em> in the source's history. Target Coverage makes that gap the headline number instead of a footnote.</p>
+
+<h2>Dashboard columns</h2>
+<table style="font-size:12px">
+  <thead><tr><th>Column</th><th>Meaning</th></tr></thead>
+  <tbody>
+    <tr><td><code>coverage_pct</code></td><td>the ranking/sort key for this method</td></tr>
+    <tr style="background:#f9f9f9"><td><code>covered_target_vectors / total_target_vectors</code></td><td>raw counts behind the percentage</td></tr>
+    <tr><td><code>fully_covered</code></td><td>&#10003; only when every target vector is covered</td></tr>
+  </tbody>
+</table>
+
+</div>
+</div>
+`},
+
+// ── 8. District Scoring — Symmetric Coverage ─────────────────────────────────
+{ content: `
+<h1>District Scoring — Symmetric Coverage Method</h1>
+<p class="sub">tools/era5/district_suitability.py · score_from_matrix_symmetric() · selectable in the dashboard</p>
+
+<div class="note" style="font-size:12px;margin-bottom:14px">
+  Target Coverage checked in <strong>both directions</strong>. Forward = previous slide (every target vector needs &ge;1 matching source). Backward = the mirror question: does every <strong>source</strong> vector have &ge;1 matching target vector? A target that's climatically narrow can satisfy forward coverage by repeatedly matching just a sliver of the source's historical range — backward coverage catches that, by requiring the source's own variety of conditions (wet years, dry years, hot years) to actually show up somewhere in the target too.
+</div>
+
+<div class="grid col2">
+<div>
+
+<h2>Formula</h2>
+<div style="background:#f9f9f9;border:1px solid #e0e0e0;border-radius:4px;padding:10px 14px;margin:6px 0;font-family:monospace;font-size:12px;line-height:2">
+forward_pct &nbsp;= 100 &middot; |{t : &exist; s, is_match(s,t)}| / |target_vectors|<br>
+backward_pct = 100 &middot; |{s : &exist; t, is_match(s,t)}| / |source_vectors|<br>
+<br>
+combined_pct = min(forward_pct, backward_pct)<br>
+fully_covered = forward_pct = 100 <strong>and</strong> backward_pct = 100
+</div>
+<p style="font-size:12px;color:#666"><code>min()</code> is conservative by design — both directions must hold up, matching the risk-averse spirit of the original idea, rather than <code>average()</code> letting a strong direction paper over a weak one.</p>
+
+<h2>Worked example — the SAME 6×6 case, viewed both ways</h2>
+<p style="font-size:12px;color:#666">A different matrix from the Target Coverage slide, purpose-built to show where forward-only checking gets fooled. Green column headers = forward-covered; green row labels = backward-covered.</p>
+
+<div style="overflow-x:auto">
+<table class="mini-hm">
+<thead>
+<tr><th></th>
+  <th class="covered">t1 &#10003;</th>
+  <th class="covered">t2 &#10003;</th>
+  <th class="covered">t3 &#10003;</th>
+  <th class="covered">t4 &#10003;</th>
+  <th class="covered">t5 &#10003;</th>
+  <th class="covered">t6 &#10003;</th>
+</tr>
+</thead>
+<tbody>
+<tr><th class="row-label row-uncovered">s1 &#10007;</th><td class="hm-cell" style="background:rgb(163,188,219)"></td><td class="hm-cell" style="background:rgb(176,200,229)"></td><td class="hm-cell" style="background:rgb(147,174,208)"></td><td class="hm-cell" style="background:rgb(170,195,225)"></td><td class="hm-cell" style="background:rgb(157,183,215)"></td><td class="hm-cell" style="background:rgb(182,205,234)"></td></tr>
+<tr><th class="row-label row-covered">s2 &#10003;</th><td class="hm-cell" style="background:rgb(55,92,139)"><span class="ck">&#10003;</span></td><td class="hm-cell" style="background:rgb(48,85,133)"><span class="ck">&#10003;</span></td><td class="hm-cell" style="background:rgb(61,97,143)"><span class="ck">&#10003;</span></td><td class="hm-cell" style="background:rgb(138,166,201)"></td><td class="hm-cell" style="background:rgb(167,192,222)"></td><td class="hm-cell" style="background:rgb(170,195,225)"></td></tr>
+<tr><th class="row-label row-covered">s3 &#10003;</th><td class="hm-cell" style="background:rgb(176,200,229)"></td><td class="hm-cell" style="background:rgb(170,195,225)"></td><td class="hm-cell" style="background:rgb(163,188,219)"></td><td class="hm-cell" style="background:rgb(51,88,136)"><span class="ck">&#10003;</span></td><td class="hm-cell" style="background:rgb(59,95,142)"><span class="ck">&#10003;</span></td><td class="hm-cell" style="background:rgb(42,80,129)"><span class="ck">&#10003;</span></td></tr>
+<tr><th class="row-label row-uncovered">s4 &#10007;</th><td class="hm-cell" style="background:rgb(147,174,208)"></td><td class="hm-cell" style="background:rgb(157,183,215)"></td><td class="hm-cell" style="background:rgb(170,195,225)"></td><td class="hm-cell" style="background:rgb(163,188,219)"></td><td class="hm-cell" style="background:rgb(176,200,229)"></td><td class="hm-cell" style="background:rgb(151,178,211)"></td></tr>
+<tr><th class="row-label row-uncovered">s5 &#10007;</th><td class="hm-cell" style="background:rgb(182,205,234)"></td><td class="hm-cell" style="background:rgb(167,192,222)"></td><td class="hm-cell" style="background:rgb(176,200,229)"></td><td class="hm-cell" style="background:rgb(170,195,225)"></td><td class="hm-cell" style="background:rgb(163,188,219)"></td><td class="hm-cell" style="background:rgb(157,183,215)"></td></tr>
+<tr><th class="row-label row-uncovered">s6 &#10007;</th><td class="hm-cell" style="background:rgb(157,183,215)"></td><td class="hm-cell" style="background:rgb(170,195,225)"></td><td class="hm-cell" style="background:rgb(163,188,219)"></td><td class="hm-cell" style="background:rgb(176,200,229)"></td><td class="hm-cell" style="background:rgb(167,192,222)"></td><td class="hm-cell" style="background:rgb(182,205,234)"></td></tr>
+</tbody>
+</table>
+</div>
+<div class="hm-legend"><span>0%</span><div class="bar"></div><span>100%</span><span>&nbsp;·&nbsp; &#10003; = match at threshold</span></div>
+
+</div>
+<div>
+
+<h2>Reading the example</h2>
+<p style="font-size:12px;color:#666">Every target vector matches <em>something</em> — s2 covers t1-t3, s3 covers t4-t6 — so forward coverage looks perfect. But only 2 of the source's 6 vectors (s2, s3) were ever the reason for a match. Rows s1, s4, s5, s6 — the source's own historical variety — never get represented anywhere in this target's recent climate.</p>
+<div style="background:#f4f8ff;border-left:3px solid #3b82f6;padding:10px 14px;margin:10px 0;font-size:12px;border-radius:0 4px 4px 0">
+forward_pct &nbsp;= 100 &middot; 6/6 = <strong>100%</strong><br>
+backward_pct = 100 &middot; 2/6 = <strong>33.3%</strong><br>
+combined_pct = min(100, 33.3) = <strong>33.3%</strong><br>
+fully_covered = <strong>false</strong>
+</div>
+
+<h2>What this catches that Target Coverage alone doesn't</h2>
+<p style="font-size:12px;color:#666">Under Target Coverage (previous slide) this exact matrix would score a clean <strong>100%, fully_covered = true</strong> — every target vector has a match, full stop. Symmetric Coverage reveals that "full stop" was resting on just 2 of the source's 6 proven years — the target has never faced anything resembling the other 4. Same pairwise data, very different verdict.</p>
+
+<h2>Dashboard columns</h2>
+<table style="font-size:12px">
+  <thead><tr><th>Column</th><th>Meaning</th></tr></thead>
+  <tbody>
+    <tr><td><code>combined_pct</code></td><td>the ranking/sort key for this method</td></tr>
+    <tr style="background:#f9f9f9"><td><code>forward_coverage_pct</code> / <code>backward_coverage_pct</code></td><td>the two directions before combining</td></tr>
+    <tr><td><code>fully_covered</code></td><td>&#10003; only when <em>both</em> directions hit 100%</td></tr>
+  </tbody>
+</table>
+
+</div>
+</div>
+`},
+
+];
+
+let cur = 0;
+
+function buildSidebar() {
+  const sb = document.getElementById('sidebar');
+  slides.forEach((_, i) => {
+    const b = document.createElement('button');
+    b.className = 'nav-btn' + (i === 0 ? ' active' : '');
+    b.textContent = i + 1;
+    b.onclick = () => goTo(i);
+    b.id = `nb-${i}`;
+    sb.appendChild(b);
+  });
+}
+
+function buildSlides() {
+  const area = document.getElementById('slide-area');
+  slides.forEach((s, i) => {
+    const d = document.createElement('div');
+    d.className = 'slide' + (i === 0 ? ' active' : '');
+    d.id = `s-${i}`;
+    d.innerHTML = s.content;
+    area.appendChild(d);
+  });
+}
+
+function goTo(i) {
+  document.getElementById(`s-${cur}`).classList.remove('active');
+  document.getElementById(`nb-${cur}`).classList.remove('active');
+  cur = i;
+  document.getElementById(`s-${cur}`).classList.add('active');
+  document.getElementById(`nb-${cur}`).classList.add('active');
+  document.getElementById('slide-area').scrollTop = 0;
+  document.getElementById('counter').textContent = `${cur + 1} / ${slides.length}`;
+  document.getElementById('prev').disabled = cur === 0;
+  document.getElementById('next').disabled = cur === slides.length - 1;
+}
+
+function navigate(d) { goTo(Math.max(0, Math.min(slides.length - 1, cur + d))); }
+
+document.addEventListener('keydown', e => {
+  if (e.key === 'ArrowRight' || e.key === 'ArrowDown') navigate(1);
+  if (e.key === 'ArrowLeft'  || e.key === 'ArrowUp')   navigate(-1);
+});
+
+buildSidebar();
+buildSlides();
+goTo(0);
+</script>
+</body>
+</html>

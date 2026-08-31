@@ -65,6 +65,7 @@ def run_extraction(pdf_path: Path, stem: str) -> bool:
     from scripts.extract import extract, get_converter
     from scripts.chunk import split_into_varieties
     from scripts.llm import extract_variety_json, ensure_model, CLEANUP_STATS, reset_cleanup_stats
+    from extract_year import extract_year_from_source_pdf
 
     print(f"\n{'='*60}")
     print(f"  Processing: {pdf_path.name}  (stem: {stem})")
@@ -116,6 +117,7 @@ def run_extraction(pdf_path: Path, stem: str) -> bool:
         try:
             data = extract_variety_json(variety["text"])
             data["source_pdf"] = f"{stem}.pdf"
+            data["year"] = extract_year_from_source_pdf(data["source_pdf"])
             results.append(data)
             print("done")
         except Exception as exc:
@@ -138,6 +140,7 @@ def push_to_mongo(stems_done: list[str]):
     from pymongo.errors import ConnectionFailure, DuplicateKeyError
     from normalize_states_mongo       import run_normalize
     from normalize_variety_type_mongo import run_normalize_variety_type
+    from extract_year_mongo           import run_extract_year
     import hashlib
 
     MONGO_URI  = os.environ.get("MONGO_URI", "mongodb://localhost:27017")
@@ -198,6 +201,10 @@ def push_to_mongo(stems_done: list[str]):
     print("\n  --- Normalizing variety_type and classification ---")
     stats2 = run_normalize_variety_type(col)
     print(f"  Checked: {stats2['total']}  Changed: {stats2['changed']}")
+
+    print("\n  --- Backfilling year from source_pdf ---")
+    stats3 = run_extract_year(col)
+    print(f"  Checked: {stats3['total']}  Changed: {stats3['changed']}  Unresolved: {stats3['unresolved']}")
 
     client.close()
 

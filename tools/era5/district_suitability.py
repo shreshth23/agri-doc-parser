@@ -279,9 +279,13 @@ def rank_targets(
     source_years = list(range(reference_year - source_window, reference_year))
     source_vectors = collect_vectors(source_district, source_years, config, available_years)
     if not source_vectors:
-        print(f"ERROR: no stage-features data for source district={source_district!r} "
-              f"in years {source_years}.")
-        sys.exit(1)
+        raise ValueError(
+            f"No stage-features data for source district {source_district!r} "
+            f"in years {source_years}. District names must match the era5 "
+            f"dataset exactly (FAO GAUL ADM2_NAME) — this is usually a town/city "
+            f"name where the actual district is named differently, or a district "
+            f"with no ERA5 data downloaded for that year range."
+        )
 
     score_fn = SCORE_FUNCS[method]
     results = []
@@ -384,11 +388,15 @@ def main():
     print(f"Match threshold : {args.threshold}%")
     print(f"Method          : {args.method}")
 
-    results = rank_targets(
-        args.source_district, args.reference_year, config, target_districts,
-        threshold=args.threshold, source_window=args.source_window,
-        target_years=target_years, top_n=args.top_n, method=args.method,
-    )
+    try:
+        results = rank_targets(
+            args.source_district, args.reference_year, config, target_districts,
+            threshold=args.threshold, source_window=args.source_window,
+            target_years=target_years, top_n=args.top_n, method=args.method,
+        )
+    except ValueError as exc:
+        print(f"ERROR: {exc}")
+        sys.exit(1)
 
     if args.out:
         out_path = Path(args.out)

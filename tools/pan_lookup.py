@@ -15,6 +15,9 @@ from difflib import SequenceMatcher
 from pathlib import Path
 from typing import Any, Optional
 
+from .district_aliases import resolve_alias as _resolve_district_rename
+from .district_aliases import BOUNDARY_FILE_ALIASES
+
 ROOT = Path(__file__).resolve().parent.parent  # agri-doc-parser/
 
 INDIA_POINT = {"type": "Point", "coordinates": [78.9629, 20.5937]}
@@ -350,10 +353,26 @@ def match_district(
     if norm in DISTRICT_ALIASES:
         norm = normalize(DISTRICT_ALIASES[norm])
 
+    # A same-day-vs-boundary-file naming bridge for districts whose name is
+    # ambiguous across states (era5 disambiguates as "Bilaspur (Chhattisgarh)";
+    # this file happens to call that polygon "BilaspurC"). Checked before the
+    # general DISTRICT_ALIASES/fuzzy path since it needs an exact "(State)"
+    # match, not a fuzzy one. See district_aliases.BOUNDARY_FILE_ALIASES.
+    if raw_district in BOUNDARY_FILE_ALIASES:
+        norm = normalize(BOUNDARY_FILE_ALIASES[raw_district])
+
     candidates = district_lookup.get(norm)
     if candidates:
         entry = candidates[0]
         return {**entry, "state": state_entry.get("name") if state_entry else None, "match_type": "exact"}
+
+    # Known official rename (Shivamogga/Shimoga, Kalaburagi/Gulbarga, ...) —
+    # tried before fuzzy matching since several of these differ too much in
+    # spelling for fuzzy matching to bridge reliably. See district_aliases.py.
+    alias_norm = _resolve_district_rename(norm, district_lookup)
+    if alias_norm:
+        entry = district_lookup[normalize(alias_norm)][0]
+        return {**entry, "state": state_entry.get("name") if state_entry else None, "match_type": "alias"}
 
     best_key, score = _best_fuzzy(norm, list(district_lookup), threshold)
     if best_key:

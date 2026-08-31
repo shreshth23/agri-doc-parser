@@ -5,6 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>District Suitability Scoring</title>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <style>
 :root {
   --bg: #0d0f14;
@@ -75,9 +77,34 @@ body { font-family: 'Inter', sans-serif; background: var(--bg); color: var(--tex
 #error-box { display: none; background: rgba(248,113,113,0.1); border: 1px solid var(--rose); border-radius: 6px; padding: 8px 10px; font-size: 12px; color: var(--rose); }
 
 #results-panel { flex: 1; min-width: 0; }
-#results-header { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 10px; }
+#results-header { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 10px; gap: 12px; }
 #results-header h2 { font-size: 14px; font-weight: 700; }
-#results-meta { font-size: 11px; color: var(--muted); }
+#results-meta { font-size: 11px; color: var(--muted); margin-right: auto; }
+
+#view-toggle { display: flex; gap: 3px; background: var(--surface2); border: 1px solid var(--border2); border-radius: 7px; padding: 2px; flex-shrink: 0; }
+#view-toggle button {
+  background: transparent; border: none; color: var(--muted); font-family: 'Inter', sans-serif;
+  font-size: 11.5px; font-weight: 600; padding: 5px 12px; border-radius: 5px; cursor: pointer;
+  transition: background 0.15s, color 0.15s;
+}
+#view-toggle button.active { background: var(--accent); color: #fff; }
+#view-toggle button:not(.active):hover { color: var(--text); }
+
+/* Score map */
+#map-view { display: none; }
+#score-map { height: 560px; border-radius: var(--radius); border: 1px solid var(--border); background: var(--surface); }
+.leaflet-interactive { cursor: pointer !important; }
+#map-legend { display: flex; align-items: center; gap: 8px; margin-top: 10px; font-size: 10.5px; color: var(--muted); }
+#map-legend .legend-bar { flex: 1; max-width: 240px; height: 10px; border-radius: 4px; background: linear-gradient(90deg, #0d366b, #cde2fb); }
+#map-legend .legend-label { font-weight: 600; color: var(--text); }
+#map-legend .legend-swatch { display: inline-block; width: 10px; height: 10px; border-radius: 3px; background: #fbbf24; border: 1.5px solid #fff3c4; vertical-align: -1px; }
+#map-status { font-size: 11px; color: var(--muted); margin-top: 6px; }
+.map-popup { font-family: 'Inter', sans-serif; font-size: 12px; }
+.map-popup b { color: var(--text); }
+.map-popup .mp-score { font-weight: 700; color: var(--accent); }
+.leaflet-popup-content-wrapper, .leaflet-popup-tip { background: var(--surface); color: var(--text); }
+.leaflet-popup-content-wrapper { border: 1px solid var(--border2); }
+.leaflet-container { background: var(--surface); }
 
 table { width: 100%; border-collapse: collapse; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; }
 th { background: var(--surface2); padding: 9px 12px; text-align: left; font-size: 10px; text-transform: uppercase; letter-spacing: 0.8px; color: var(--muted); border-bottom: 1px solid var(--border); cursor: pointer; user-select: none; white-space: nowrap; }
@@ -177,9 +204,23 @@ tr.result-row { cursor: pointer; }
   opacity: 0; transition: opacity 0.1s; white-space: nowrap; box-shadow: 0 4px 16px rgba(0,0,0,0.5);
 }
 #hm-tooltip.show { opacity: 1; }
+
+/* ── Service nav ── */
+#svc-nav { display: flex; align-items: center; gap: 4px; background: var(--surface); border-bottom: 1px solid var(--border); padding: 6px 16px; font-size: 11px; }
+#svc-nav a { color: var(--muted); text-decoration: none; padding: 4px 10px; border-radius: 6px; font-weight: 500; transition: background 0.15s, color 0.15s; }
+#svc-nav a:hover { background: var(--surface2); color: var(--text); }
+#svc-nav a.active { background: var(--surface2); color: var(--accent); }
+#svc-nav .sep { color: var(--border2); }
 </style>
 </head>
 <body>
+
+<div id="svc-nav">
+  <a href="/">⌂ Hub</a><span class="sep">/</span>
+  <a href="/browse/">Variety Browser</a>
+  <a href="/analyse/">Data Analyser</a>
+  <a href="/score/" class="active">District Scoring</a>
+</div>
 
 <div id="topbar">
   <div class="logo-icon">🌾</div>
@@ -223,8 +264,8 @@ tr.result-row { cursor: pointer; }
     <div class="field">
       <label for="threshold">Match threshold</label>
       <div class="slider-row">
-        <input id="threshold" type="range" min="0" max="100" step="1" value="70">
-        <span class="val" id="threshold-val">70%</span>
+        <input id="threshold" type="range" min="0" max="100" step="1" value="50">
+        <span class="val" id="threshold-val">50%</span>
       </div>
       <div class="hint">A source-target vector pair counts as a "match" when matched/compared &ge; this %.</div>
     </div>
@@ -232,11 +273,20 @@ tr.result-row { cursor: pointer; }
     <div class="field">
       <label>Scoring method</label>
       <div class="radio-group" id="method-group">
-        <label class="radio-option"><input type="radio" name="method" value="count" checked> Total match count</label>
-        <label class="radio-option"><input type="radio" name="method" value="coverage"> Target coverage (existential)</label>
+        <label class="radio-option"><input type="radio" name="method" value="count"> Total match count</label>
+        <label class="radio-option"><input type="radio" name="method" value="coverage" checked> Target coverage (existential)</label>
         <label class="radio-option"><input type="radio" name="method" value="symmetric"> Symmetric coverage (two-way)</label>
       </div>
       <div class="hint">How the up-to-225 pairwise vector matches roll up into one district score.</div>
+    </div>
+
+    <div class="field">
+      <label for="min-score">Minimum result score shown</label>
+      <div class="slider-row">
+        <input id="min-score" type="range" min="0" max="100" step="1" value="0">
+        <span class="val" id="min-score-val">0%</span>
+      </div>
+      <div class="hint">Display filter only, applied instantly to the last run — districts scoring at or below this are hidden from the table and map (0% districts are hidden by default).</div>
     </div>
 
     <button id="run-btn">Run</button>
@@ -248,6 +298,10 @@ tr.result-row { cursor: pointer; }
     <div id="results-header">
       <h2 id="results-title">Results</h2>
       <span id="results-meta"></span>
+      <div id="view-toggle">
+        <button class="active" data-view="table">Table</button>
+        <button data-view="map">Map</button>
+      </div>
     </div>
     <div id="empty-state">Pick a crop and source district, then hit Run.</div>
     <div id="loading">Scoring against every candidate district…</div>
@@ -255,6 +309,17 @@ tr.result-row { cursor: pointer; }
       <thead><tr id="table-head"></tr></thead>
       <tbody id="table-body"></tbody>
     </table>
+    <div id="map-view">
+      <div id="score-map"></div>
+      <div id="map-legend">
+        <span>0%</span>
+        <div class="legend-bar"></div>
+        <span>100%</span>
+        <span>&nbsp;·&nbsp; colored by <span class="legend-label" id="map-legend-label">score %</span> · higher = more suitable</span>
+        <span>&nbsp;·&nbsp; <span class="legend-swatch"></span> source district</span>
+      </div>
+      <div id="map-status"></div>
+    </div>
   </div>
 </div>
 
@@ -299,11 +364,6 @@ tr.result-row { cursor: pointer; }
 // method, so renderTableHead/renderTableBody stay generic across all three.
 const RANK_COL   = { key: "rank", label: "#", render: (r, i) => `<td class="num rank">${i + 1}</td>` };
 const NAME_COL   = { key: "target_district", label: "Target district", render: r => `<td>${esc(r.target_district)}</td>` };
-const SRC_VEC_COL = { key: "source_vectors", label: "Source vectors", render: r => `<td class="num">${r.source_vectors}</td>` };
-const TGT_VEC_COL = { key: "target_vectors", label: "Target vectors", render: r => `<td class="num">${r.target_vectors}</td>` };
-const fullyCoveredCell = r => `<td class="num">${r.fully_covered
-  ? '<span style="color:var(--green)">&#10003;</span>'
-  : '<span style="color:var(--muted)">&mdash;</span>'}</td>`;
 
 const COLUMNS_BY_METHOD = {
   count: [
@@ -311,22 +371,17 @@ const COLUMNS_BY_METHOD = {
     { key: "score_pct",     label: "Score %",       render: r => `<td class="num score">${r.score_pct}%</td>` },
     { key: "matched_pairs", label: "Matched pairs", render: r => `<td class="num">${r.matched_pairs}</td>` },
     { key: "total_pairs",   label: "Total pairs",   render: r => `<td class="num">${r.total_pairs}</td>` },
-    SRC_VEC_COL, TGT_VEC_COL,
   ],
   coverage: [
     RANK_COL, NAME_COL,
     { key: "coverage_pct", label: "Coverage %", render: r => `<td class="num score">${r.coverage_pct}%</td>` },
     { key: "covered_target_vectors", label: "Covered / Total", render: r => `<td class="num">${r.covered_target_vectors} / ${r.total_target_vectors}</td>` },
-    { key: "fully_covered", label: "Fully covered", render: fullyCoveredCell },
-    SRC_VEC_COL, TGT_VEC_COL,
   ],
   symmetric: [
     RANK_COL, NAME_COL,
     { key: "combined_pct", label: "Combined %", render: r => `<td class="num score">${r.combined_pct}%</td>` },
     { key: "forward_coverage_pct",  label: "Forward %",  render: r => `<td class="num">${r.forward_coverage_pct}%</td>` },
     { key: "backward_coverage_pct", label: "Backward %", render: r => `<td class="num">${r.backward_coverage_pct}%</td>` },
-    { key: "fully_covered", label: "Fully covered", render: fullyCoveredCell },
-    SRC_VEC_COL, TGT_VEC_COL,
   ],
 };
 
@@ -351,10 +406,12 @@ const DETAIL_STATS_BY_METHOD = {
 };
 
 let currentResults = [];
-let currentMethod = "count";
-let sortKey = "score_pct";
+let currentMethod = "coverage";
+let sortKey = "coverage_pct";
 let sortDir = -1; // -1 desc, 1 asc
 let lastParams = null; // params of the last successful /api/run — reused by the detail panel
+let minScoreThreshold = 0; // display-only filter over currentResults, applied client-side (see getDisplayResults)
+let lastRunMeta = null; // {count, elapsed_ms} of the last successful /api/run, for the results-meta line
 
 function esc(s) {
   return String(s ?? "").replace(/[&<>"']/g, c => ({
@@ -363,17 +420,18 @@ function esc(s) {
 }
 
 async function loadCrops() {
-  const res = await fetch("/api/crops");
+  const res = await fetch("api/crops");
   const crops = await res.json();
   const sel = document.getElementById("crop-select");
   sel.innerHTML = crops.map(c =>
     `<option value="${esc(c.id)}">${esc(c.crop)} — ${esc(c.duration_class)} (${c.feature_count} features)</option>`
   ).join("");
   if (crops.length) await loadSources(crops[0].id);
+  return crops;
 }
 
 async function loadSources(cropId) {
-  const res = await fetch(`/api/sources?crop=${encodeURIComponent(cropId)}`);
+  const res = await fetch(`api/sources?crop=${encodeURIComponent(cropId)}`);
   if (!res.ok) { showError(`Failed to load districts/years for ${cropId}`); return; }
   const data = await res.json();
 
@@ -392,6 +450,23 @@ function showError(msg) {
   const box = document.getElementById("error-box");
   box.textContent = msg;
   box.style.display = msg ? "block" : "none";
+}
+
+// Districts scoring at or below minScoreThreshold are hidden from both the
+// table and the map (default 0% — hides exact-zero "no match at all" rows
+// without hiding genuinely low-but-nonzero scores). currentResults is already
+// sorted best-first by the backend, so filtering it preserves that order.
+function getDisplayResults() {
+  const key = DEFAULT_SORT_KEY[currentMethod];
+  return currentResults.filter(r => r[key] > minScoreThreshold);
+}
+
+function updateResultsMeta() {
+  if (!lastRunMeta) return;
+  const shown = getDisplayResults().length;
+  document.getElementById("results-meta").textContent = shown === currentResults.length
+    ? `${lastRunMeta.count} districts scored in ${lastRunMeta.elapsed_ms}ms`
+    : `${shown} of ${lastRunMeta.count} districts scored in ${lastRunMeta.elapsed_ms}ms · above ${minScoreThreshold}% threshold`;
 }
 
 function renderTableHead() {
@@ -414,12 +489,16 @@ function renderTableHead() {
 
 function renderTableBody() {
   const columns = COLUMNS_BY_METHOD[currentMethod];
-  const sorted = [...currentResults].sort((a, b) => {
+  const sorted = [...getDisplayResults()].sort((a, b) => {
     const va = a[sortKey], vb = b[sortKey];
     if (typeof va === "number") return (va - vb) * sortDir;
     return String(va).localeCompare(String(vb)) * sortDir;
   });
   const tbody = document.getElementById("table-body");
+  if (!sorted.length) {
+    tbody.innerHTML = `<tr><td colspan="${columns.length}" style="text-align:center;color:var(--muted);padding:24px">No districts score above the ${minScoreThreshold}% threshold.</td></tr>`;
+    return;
+  }
   tbody.innerHTML = sorted.map((r, i) => {
     const cells = columns.map(c => c.render(r, i)).join("");
     return `<tr class="result-row" data-target="${esc(r.target_district)}">${cells}</tr>`;
@@ -448,6 +527,7 @@ async function run() {
   btn.disabled = true;
   document.getElementById("empty-state").style.display = "none";
   document.getElementById("results-table").style.display = "none";
+  document.getElementById("map-view").style.display = "none";
   document.getElementById("loading").style.display = "block";
 
   const params = new URLSearchParams({
@@ -456,26 +536,32 @@ async function run() {
   });
 
   try {
-    const res = await fetch(`/api/run?${params}`);
+    const res = await fetch(`api/run?${params}`);
     const data = await res.json();
     if (!res.ok) { showError(data.detail || "Request failed."); return; }
 
-    lastParams = { crop, source_district: sourceDistrict, reference_year: referenceYear,
+    // data.params.source_district is the *resolved* name (e.g. "Shivamogga" typed
+    // in -> "Shimoga" here if that's a known alias/rename) — reuse that going
+    // forward so the map/detail lookups don't need to re-resolve it themselves.
+    lastParams = { crop, source_district: data.params.source_district, reference_year: referenceYear,
                     source_window: sourceWindow, target_window: targetWindow, threshold, method };
     if (method !== currentMethod) { sortKey = DEFAULT_SORT_KEY[method]; sortDir = -1; }
     currentMethod = method;
     currentResults = data.results;
-    document.getElementById("results-title").textContent = `${sourceDistrict} → all candidate districts`;
-    document.getElementById("results-meta").textContent =
-      `${data.count} districts scored in ${data.elapsed_ms}ms`;
+    lastRunMeta = { count: data.count, elapsed_ms: data.elapsed_ms };
+    const alias = data.resolved.source_district_alias;
+    document.getElementById("results-title").textContent = `${data.params.source_district} → all candidate districts`;
+    updateResultsMeta();
     document.getElementById("status-line").innerHTML =
       `<b>Source years:</b> ${data.resolved.source_years.join(", ") || "none"}<br>` +
       `<b>Target years:</b> ${data.resolved.target_years.join(", ")}<br>` +
-      `<b>Source vectors:</b> ${data.resolved.source_vectors} / ${sourceWindow * 3}`;
+      `<b>Source vectors:</b> ${data.resolved.source_vectors} / ${sourceWindow * 3}` +
+      (alias ? `<br><b>Note:</b> "${esc(alias.requested)}" is known in the climate dataset as "${esc(alias.used)}" — used that instead.` : "");
 
     renderTableHead();
     renderTableBody();
-    document.getElementById("results-table").style.display = "table";
+    _mapDataToken = null; // new run → any previously rendered map layer is stale
+    renderCurrentView();
   } catch (e) {
     showError("Failed to connect to server. Is uvicorn running?");
   } finally {
@@ -489,6 +575,149 @@ document.getElementById("threshold").addEventListener("input", e => {
   document.getElementById("threshold-val").textContent = `${e.target.value}%`;
 });
 document.getElementById("run-btn").addEventListener("click", run);
+document.getElementById("min-score").addEventListener("input", e => {
+  minScoreThreshold = +e.target.value;
+  document.getElementById("min-score-val").textContent = `${minScoreThreshold}%`;
+  if (!currentResults.length) return;
+  updateResultsMeta();
+  renderTableBody();
+  _mapDataToken = null; // filtered district set changed — force a re-fetch/re-render
+  if (currentView === "map") loadScoreMap();
+});
+
+// ── Table / Map view toggle ────────────────────────────────────────────────
+let currentView = "table";
+
+function renderCurrentView() {
+  const hasResults = currentResults.length > 0;
+  document.getElementById("results-table").style.display = (hasResults && currentView === "table") ? "table" : "none";
+  document.getElementById("map-view").style.display = (hasResults && currentView === "map") ? "block" : "none";
+  if (hasResults && currentView === "map") {
+    loadScoreMap();
+    requestAnimationFrame(() => { if (_scoreMap) _scoreMap.invalidateSize(); });
+  }
+}
+
+document.querySelectorAll("#view-toggle button").forEach(btn => {
+  btn.addEventListener("click", () => {
+    currentView = btn.dataset.view;
+    document.querySelectorAll("#view-toggle button").forEach(b => b.classList.toggle("active", b === btn));
+    renderCurrentView();
+  });
+});
+
+// ── Score map (Leaflet choropleth over district results) ──────────────────
+// District names here come from era5/district_suitability (FAO GAUL ADM2_NAME);
+// the boundary polygons served by api/geo come from a different pan-India
+// district file, joined by fuzzy name match server-side — a few names don't
+// resolve (see api/geo's `unmatched`), reported below the map rather than
+// hidden.
+let _scoreMap = null;
+let _scoreLayer = null;
+let _mapDataToken = null; // "names::method" of the last successfully rendered map, to skip redundant refetches
+
+function ensureScoreMap() {
+  if (_scoreMap) return;
+  const INDIA_BOUNDS = [[5.5, 67.5], [37.5, 98.5]];
+  _scoreMap = L.map("score-map", {
+    zoomControl: true, maxBounds: INDIA_BOUNDS, maxBoundsViscosity: 1.0, minZoom: 4,
+  }).setView([22.5, 82.5], 5);
+  L.tileLayer("https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png", {
+    attribution: '© <a href="https://www.openstreetmap.org/copyright">OSM</a> © <a href="https://carto.com/">CARTO</a>',
+    subdomains: "abcd", maxZoom: 19,
+  }).addTo(_scoreMap);
+  _scoreLayer = L.layerGroup().addTo(_scoreMap);
+}
+
+const MAP_LEGEND_LABEL = { count: "score %", coverage: "coverage %", symmetric: "combined %" };
+// A full run can rank 500+ districts, and each boundary polygon is full-resolution
+// (tens of KB) — fetching/rendering all of them makes the map slow to load and
+// pan for little benefit, since the interesting part is always the top end of
+// the ranking. Results arrive pre-sorted best-first (rank_targets() sorts
+// descending), so slicing the front keeps exactly the most-suitable districts.
+const MAX_MAP_DISTRICTS = 150;
+
+async function loadScoreMap() {
+  if (!currentResults.length) return;
+  ensureScoreMap();
+
+  const status = document.getElementById("map-status");
+  const scoreKey = DEFAULT_SORT_KEY[currentMethod];
+  document.getElementById("map-legend-label").textContent = MAP_LEGEND_LABEL[currentMethod];
+
+  const mapResults = getDisplayResults().slice(0, MAX_MAP_DISTRICTS);
+  const targetNames = mapResults.map(r => r.target_district);
+  // Source district is never itself a candidate target (rank_targets excludes
+  // it), so it's always a separate fetch/highlight, not part of the ranking.
+  const sourceDistrict = lastParams ? lastParams.source_district : null;
+  const names = sourceDistrict ? [sourceDistrict, ...targetNames] : targetNames;
+  const token = `${sourceDistrict}::${targetNames.join("|")}::${currentMethod}::${minScoreThreshold}`;
+  if (_mapDataToken === token) return; // already showing this exact result set
+
+  _scoreLayer.clearLayers();
+  if (!names.length) {
+    _mapDataToken = token;
+    status.textContent = `No districts score above the ${minScoreThreshold}% threshold.`;
+    return;
+  }
+
+  status.textContent = "Loading district boundaries…";
+
+  let data;
+  try {
+    const res = await fetch(`api/geo?districts=${encodeURIComponent(names.join(","))}`);
+    data = await res.json();
+  } catch (e) {
+    status.textContent = "⚠ Failed to load district boundaries.";
+    return;
+  }
+
+  const scoreByName = new Map(mapResults.map(r => [r.target_district, r]));
+
+  const layer = L.geoJSON(data, {
+    style: feature => {
+      if (feature.properties.district === sourceDistrict) {
+        return { fillColor: "#fbbf24", fillOpacity: 0.9, color: "#fff3c4", weight: 2.5 };
+      }
+      const r = scoreByName.get(feature.properties.district);
+      const pct = r ? r[scoreKey] : 0;
+      return { fillColor: seqColor(pct), fillOpacity: 0.75, color: "#0b1220", weight: 0.6 };
+    },
+    onEachFeature: (feature, lyr) => {
+      if (feature.properties.district === sourceDistrict) {
+        lyr.bindTooltip(
+          `<div class="map-popup"><b>★ ${esc(feature.properties.district)}</b><br>source district</div>`,
+          { sticky: true }
+        );
+        lyr.on("mouseover", () => lyr.setStyle({ weight: 4 }));
+        lyr.on("mouseout", () => lyr.setStyle({ weight: 2.5 }));
+        return; // not a ranked candidate — no click-through to detail
+      }
+      const r = scoreByName.get(feature.properties.district);
+      if (!r) return;
+      lyr.bindTooltip(
+        `<div class="map-popup"><b>${esc(feature.properties.district)}</b> · <span class="mp-score">${r[scoreKey]}%</span></div>`,
+        { sticky: true }
+      );
+      lyr.on("click", () => openDetail(feature.properties.district));
+      lyr.on("mouseover", () => lyr.setStyle({ weight: 2, color: "#e2e6f0" }));
+      lyr.on("mouseout", () => lyr.setStyle({ weight: 0.6, color: "#0b1220" }));
+    },
+  });
+  layer.addTo(_scoreLayer);
+  _mapDataToken = token;
+
+  if (layer.getBounds().isValid()) _scoreMap.fitBounds(layer.getBounds(), { padding: [16, 16] });
+
+  const sourceShown = !!sourceDistrict && data.features.some(f => f.properties.district === sourceDistrict);
+  const targetShown = data.features.length - (sourceShown ? 1 : 0);
+  const unmatched = data.unmatched.length;
+  const aboveThreshold = getDisplayResults().length;
+  const capped = aboveThreshold > MAX_MAP_DISTRICTS;
+  status.textContent = `${targetShown} of top ${targetNames.length}${capped ? ` (of ${aboveThreshold} above ${minScoreThreshold}% threshold)` : ""} districts shown on map` +
+    (sourceDistrict ? (sourceShown ? " · ★ source district highlighted" : " · source district boundary not found") : "") +
+    (unmatched ? ` · ${unmatched} could not be matched to a boundary` : "");
+}
 
 // ── Detail panel: heatmap + feature match-rate breakdown ──────────────────────
 
@@ -583,7 +812,7 @@ async function openDetail(targetDistrict) {
 
   const params = new URLSearchParams({ ...lastParams, target_district: targetDistrict });
   try {
-    const res = await fetch(`/api/detail?${params}`);
+    const res = await fetch(`api/detail?${params}`);
     const data = await res.json();
     if (!res.ok) {
       document.getElementById("detail-error").textContent = data.detail || "Request failed.";
@@ -618,7 +847,100 @@ document.getElementById("detail-close").addEventListener("click", closeDetail);
 document.getElementById("detail-overlay").addEventListener("click", closeDetail);
 document.addEventListener("keydown", e => { if (e.key === "Escape") closeDetail(); });
 
-loadCrops();
+// ── Deep-link from other services (e.g. the Variety Browser's "Suggest
+// districts" button) — pre-fills and auto-runs from URL query params.
+// Recognised params: crop (an exact crop id, e.g. "rice_long_kharif") OR
+// crop_name (free text, e.g. "Rice") + optional maturity ("Early"/"Medium"/
+// "Late") + season ("Kharif"/"Rabi"/...) to resolve one; source_district;
+// reference_year; and the usual run() knobs (source_window, target_window,
+// threshold, method, min_score) to override their defaults.
+function resolveCropId(crops, params) {
+  const explicitId = params.get("crop");
+  if (explicitId && crops.some(c => c.id === explicitId)) return explicitId;
+
+  const cropName = (params.get("crop_name") || "").trim().toLowerCase();
+  if (!cropName) return null;
+
+  // crop_name is free text pulled from a PDF ("Rice", "Paddy", ...) while a
+  // config's `crop` field is a short canonical token ("rice") — match either
+  // direction as a substring rather than requiring equality.
+  let candidates = crops.filter(c =>
+    cropName.includes(c.crop.toLowerCase()) || c.crop.toLowerCase().includes(cropName)
+  );
+  if (!candidates.length) return null;
+  if (candidates.length === 1) return candidates[0].id;
+
+  // Narrow by duration class / season the same way the era5 pipeline itself
+  // derives duration from maturity text (crop_config.classify_duration).
+  const maturity = (params.get("maturity") || "").trim().toLowerCase();
+  const durationClass = maturity.includes("early") ? "Short"
+    : maturity.includes("late")  ? "Long"
+    : maturity.includes("medium") ? "Medium" : null;
+  if (durationClass) {
+    const byDuration = candidates.filter(c => c.duration_class === durationClass);
+    if (byDuration.length) candidates = byDuration;
+  }
+
+  const season = (params.get("season") || "").trim().toLowerCase();
+  if (season) {
+    const bySeason = candidates.filter(c => c.season.toLowerCase() === season);
+    if (bySeason.length) candidates = bySeason;
+  }
+
+  return candidates[0].id;
+}
+
+async function applyUrlParams(crops) {
+  const params = new URLSearchParams(location.search);
+  if (![...params.keys()].length) return;
+
+  const cropId = resolveCropId(crops, params);
+  if (cropId) {
+    document.getElementById("crop-select").value = cropId;
+    await loadSources(cropId);
+  } else if (params.get("crop_name")) {
+    showError(`No scoring config found yet for crop "${params.get("crop_name")}" — pick one manually below.`);
+  }
+
+  const sourceDistrict = params.get("source_district");
+  if (sourceDistrict) document.getElementById("source-district").value = sourceDistrict;
+
+  const referenceYear = params.get("reference_year");
+  if (referenceYear) document.getElementById("reference-year").value = referenceYear;
+
+  const sourceWindow = params.get("source_window");
+  if (sourceWindow) document.getElementById("source-window").value = sourceWindow;
+
+  const targetWindow = params.get("target_window");
+  if (targetWindow) document.getElementById("target-window").value = targetWindow;
+
+  const threshold = params.get("threshold");
+  if (threshold !== null) {
+    document.getElementById("threshold").value = threshold;
+    document.getElementById("threshold-val").textContent = `${threshold}%`;
+  }
+
+  const method = params.get("method");
+  if (["count", "coverage", "symmetric"].includes(method)) {
+    document.querySelector(`input[name="method"][value="${method}"]`).checked = true;
+  }
+
+  const minScore = params.get("min_score");
+  if (minScore !== null) {
+    minScoreThreshold = +minScore;
+    document.getElementById("min-score").value = minScore;
+    document.getElementById("min-score-val").textContent = `${minScore}%`;
+  }
+
+  // Auto-run once we have the same minimum inputs run() itself requires.
+  if (cropId && sourceDistrict && referenceYear) run();
+}
+
+async function init() {
+  const crops = await loadCrops();
+  await applyUrlParams(crops);
+}
+init();
 </script>
 </body>
 </html>

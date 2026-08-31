@@ -212,16 +212,43 @@ def build_all(
     all_weeks = load_weekly_csv(year)
     print(f"  {len(all_weeks)} weekly rows loaded.")
 
+    # A handful of district names exist in more than one state (Bilaspur in
+    # both Chhattisgarh and Himachal Pradesh, Aurangabad in both Bihar and
+    # Maharashtra, ...). Grouping weekly rows by bare ADM2_NAME would silently
+    # interleave two unrelated districts' climate weeks into one meaningless
+    # blended record — e.g. by_week[week_num] would nondeterministically keep
+    # whichever state's row for that week happened to be read last. Detect
+    # those up front and disambiguate the *output* district name with its
+    # state ("Bilaspur (Chhattisgarh)") so downstream consumers — which all
+    # already treat district names as opaque strings keyed off this CSV's
+    # ADM2_NAME column — see two separate, correct districts instead of one
+    # corrupted one. Unambiguous districts (the other 560+) are untouched.
+    states_by_name: dict[str, set[str]] = defaultdict(set)
+    for w in all_weeks:
+        adm2 = (w.get("ADM2_NAME") or "").strip()
+        adm1 = (w.get("ADM1_NAME") or "").strip()
+        if adm2 and adm1:
+            states_by_name[adm2].add(adm1)
+    ambiguous_names = {name for name, states in states_by_name.items() if len(states) > 1}
+    if ambiguous_names:
+        print(f"  {len(ambiguous_names)} district name(s) span multiple states — "
+              f"disambiguating by state: {', '.join(sorted(ambiguous_names))}")
+
+    def output_name(adm1: str, adm2: str) -> str:
+        return f"{adm2} ({adm1})" if adm2 in ambiguous_names else adm2
+
     by_district: dict[str, list[dict]] = defaultdict(list)
     district_meta: dict[str, tuple[str, str, str]] = {}
     for w in all_weeks:
         adm2      = (w.get("ADM2_NAME") or "").strip()
         adm1      = (w.get("ADM1_NAME") or "").strip()
         adm2_code = str(w.get("ADM2_CODE") or "").strip()
-        if adm2:
-            by_district[adm2].append(w)
-            if adm2 not in district_meta:
-                district_meta[adm2] = (adm1, adm2_code, adm2)
+        if not adm2:
+            continue
+        key = output_name(adm1, adm2)
+        by_district[key].append(w)
+        if key not in district_meta:
+            district_meta[key] = (adm1, adm2_code, key)
 
     districts = sorted(by_district.keys())
     if district_filter:
@@ -231,13 +258,13 @@ def build_all(
           f"× {len(ONSET_OFFSETS)} onset offsets")
 
     results: dict[int, list[dict]] = {offset: [] for offset in ONSET_OFFSETS}
-    for adm2 in districts:
-        adm1, adm2_code, _ = district_meta[adm2]
-        d_weeks = by_district[adm2]
+    for key in districts:
+        adm1, adm2_code, out_name = district_meta[key]
+        d_weeks = by_district[key]
         base_sowing_wk, _ = _monsoon_onset_week(d_weeks, adm1, year)
         for offset in ONSET_OFFSETS:
             row = build_district_row(
-                adm1, adm2_code, adm2, d_weeks, base_sowing_wk + offset,
+                adm1, adm2_code, out_name, d_weeks, base_sowing_wk + offset,
                 config, year, onset_offset=offset,
             )
             results[offset].append(row)

@@ -304,3 +304,8 @@ Traits from **Section C** — the corresponding values for each reference variet
 Name of the source PDF file this record was extracted from. Added programmatically, not by the LLM.  
 **Type:** `string`  
 **Example:** `"2025_dec.pdf"`, `"2026_jan.pdf"`
+
+### `year`
+PVJ issue year. Added programmatically (not by the LLM) via regex over `source_pdf` — see `tools/extract_year.py`. `null` if no 4-digit year could be found in `source_pdf`.  
+**Type:** `int | null`  
+**Example:** `2025`, `2026`

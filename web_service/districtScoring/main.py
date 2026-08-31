@@ -13,6 +13,7 @@ the sibling agri-doc-parser project tree (same repo, imported as a normal
 package — see sys.path setup below).
 """
 
+import difflib
 import os
 import sys
 import time
@@ -36,6 +37,8 @@ sys.path.append(str(REPO_ROOT))
 from tools.era5.crop_config import load_config  # noqa: E402
 from tools.era5.climate_similarity import discover_years  # noqa: E402
 from tools.era5.district_suitability import all_districts, collect_vectors, pairwise_detail, rank_targets  # noqa: E402
+from tools.pan_lookup import load_district_lookup, match_district  # noqa: E402
+from tools.district_aliases import resolve_alias  # noqa: E402
 
 CROPS_DIR = REPO_ROOT / "tools" / "era5" / "crops"
 PORT = int(os.environ.get("PORT", 8002))
@@ -60,6 +63,92 @@ def get_config(crop_id: str):
         raise HTTPException(status_code=400, detail=f"{crop_id} has no similarity_thresholds configured.")
     _config_cache[crop_id] = config
     return config
+
+
+# Every district name that appears anywhere in a crop's era5 data, across all
+# downloaded years — {crop_id: {district_name, ...}}. This is the "is this
+# name even valid" check: era5/district_suitability.py matches district
+# names exactly (FAO GAUL ADM2_NAME, no fuzzy matching), so a typo or a
+# town/city name where the district is called something else (e.g. "Umiam"
+# vs its district "Ri Bhoi") used to only surface as a confusing "no data
+# found" error deep inside rank_targets(). Validating up front — same
+# districts/config-wide cache, no extra CSV scanning per request — lets us
+# fail fast with a clear message and a suggestion.
+_known_districts_cache: dict[str, set[str]] = {}
+
+
+def get_known_districts(crop_id: str, config) -> set[str]:
+    if crop_id not in _known_districts_cache:
+        _known_districts_cache[crop_id] = all_districts(discover_years(config), config)
+    return _known_districts_cache[crop_id]
+
+
+def resolve_district(name: str, valid: set[str], role: str) -> str:
+    """Resolves `name` to a district this crop actually has era5 data for.
+    Tries, in order:
+      1. Exact match.
+      2. Known alias (tools/district_aliases.py) — official renames like
+         Shivamogga/Shimoga or Kalaburagi/Gulbarga, where old and new
+         spellings differ too much for fuzzy matching to bridge reliably
+         (Kalaburagi vs Gulbarga scores ~0.22). Resolved silently — these
+         are known-equivalent, not a guess.
+      3. State-qualified match — a handful of names exist in more than one
+         state (Bilaspur: Chhattisgarh AND Himachal Pradesh; see
+         build_stage_vectors.py's ambiguous_names handling, which is why
+         those show up here as "Bilaspur (Chhattisgarh)" etc, not bare).
+         A bare "Bilaspur" query is genuinely ambiguous — NOT auto-resolved
+         to either one (that would silently guess wrong ~half the time,
+         worse than the crash this whole function exists to prevent) —
+         unless only one of them actually has data for this crop/year, in
+         which case there's nothing to disambiguate. Otherwise raises 404
+         listing exactly the state-qualified options, not generic fuzzy
+         noise (which for a short name like "Bilaspur" against much longer
+         "Bilaspur (...)" strings scores too low to surface them at all).
+      4. difflib fuzzy match (cheap, good enough for typo-level corrections)
+         — but only as a *suggestion*, not applied automatically, since
+         unlike an alias this is a guess.
+    Raises 404 with a suggestion if none of the above find anything.
+    Call before doing any real scoring work so a bad/renamed/ambiguous
+    district name fails fast (or resolves fast) instead of surfacing as an
+    opaque "no vectors found" error mid-computation."""
+    if name in valid:
+        return name
+
+    alias = resolve_alias(name, valid)
+    if alias:
+        return alias
+
+    qualified = sorted(v for v in valid if v.startswith(f"{name} ("))
+    if len(qualified) == 1:
+        return qualified[0]
+    if len(qualified) > 1:
+        raise HTTPException(
+            status_code=404,
+            detail=(
+                f"{role.capitalize()} district {name!r} exists in more than one state — "
+                f"which one did you mean: {', '.join(qualified)}?"
+            ),
+        )
+
+    suggestions = difflib.get_close_matches(name, valid, n=3, cutoff=0.6)
+    hint = f" Did you mean: {', '.join(suggestions)}?" if suggestions else ""
+    raise HTTPException(
+        status_code=404,
+        detail=f"Unknown {role} district {name!r} — no era5 data for this crop under that name.{hint}",
+    )
+
+
+# Pan-India district boundary lookup (same geodata/District_pan_india.geojson +
+# fuzzy name-matcher used by the Variety Browser's suitability map) — loaded
+# once and cached, since it's a 31MB file re-parsed on every use otherwise.
+_district_geo_cache: dict[str, list[dict]] | None = None
+
+
+def get_district_geo_lookup() -> dict[str, list[dict]]:
+    global _district_geo_cache
+    if _district_geo_cache is None:
+        _district_geo_cache = load_district_lookup()
+    return _district_geo_cache
 
 
 @app.get("/", include_in_schema=False)
@@ -110,21 +199,26 @@ def run_scoring(
     reference_year: Annotated[int, Query()],
     source_window: Annotated[int, Query(ge=1, le=20)] = 5,
     target_window: Annotated[int, Query(ge=1, le=20)] = 5,
-    threshold: Annotated[float, Query(ge=0, le=100)] = 70.0,
+    threshold: Annotated[float, Query(ge=0, le=100)] = 50.0,
     top_n: Annotated[int, Query(ge=1, le=1000)] = 1000,
     method: Annotated[ScoringMethod, Query()] = "count",
 ) -> dict:
     config = get_config(crop)
+    requested_source_district = source_district
+    source_district = resolve_district(source_district, get_known_districts(crop, config), "source")
     available_years = discover_years(config)
     target_years = available_years[-target_window:]
 
     start = time.perf_counter()
-    results = rank_targets(
-        source_district, reference_year, config,
-        target_districts=sorted(all_districts(target_years, config)),
-        threshold=threshold, source_window=source_window,
-        target_years=target_years, top_n=top_n, method=method,
-    )
+    try:
+        results = rank_targets(
+            source_district, reference_year, config,
+            target_districts=sorted(all_districts(target_years, config)),
+            threshold=threshold, source_window=source_window,
+            target_years=target_years, top_n=top_n, method=method,
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=404, detail=str(exc))
     elapsed_ms = round((time.perf_counter() - start) * 1000, 1)
 
     source_years = list(range(reference_year - source_window, reference_year))
@@ -138,6 +232,10 @@ def run_scoring(
             "source_years": [y for y in source_years if y in available_years],
             "target_years": target_years,
             "source_vectors": results[0]["source_vectors"] if results else 0,
+            "source_district_alias": (
+                {"requested": requested_source_district, "used": source_district}
+                if source_district != requested_source_district else None
+            ),
         },
         "elapsed_ms": elapsed_ms,
         "count": len(results),
@@ -153,7 +251,7 @@ def run_detail(
     reference_year: Annotated[int, Query()],
     source_window: Annotated[int, Query(ge=1, le=20)] = 5,
     target_window: Annotated[int, Query(ge=1, le=20)] = 5,
-    threshold: Annotated[float, Query(ge=0, le=100)] = 70.0,
+    threshold: Annotated[float, Query(ge=0, le=100)] = 50.0,
     method: Annotated[ScoringMethod, Query()] = "count",
 ) -> dict:
     """Full pairwise breakdown for one source/target district pair — powers
@@ -162,6 +260,9 @@ def run_detail(
     pairwise matrix); only the aggregate stat tiles (score_pct vs
     coverage_pct vs combined_pct) change with the selected method."""
     config = get_config(crop)
+    known = get_known_districts(crop, config)
+    source_district = resolve_district(source_district, known, "source")
+    target_district = resolve_district(target_district, known, "target")
     available_years = set(discover_years(config))
     target_years = sorted(available_years)[-target_window:]
     source_years = list(range(reference_year - source_window, reference_year))
@@ -181,6 +282,40 @@ def run_detail(
         "target_vectors": [{"year": v["year"], "offset": v["offset"]} for v in target_vectors],
         **detail,
     }
+
+
+@app.get("/api/geo")
+def get_geo(districts: Annotated[str, Query()]) -> dict:
+    """Boundary polygons for the given district names, for the results map.
+
+    era5/district_suitability district names come from FAO GAUL (ADM2_NAME);
+    the boundary polygons come from the separate pan-India GADM-derived file
+    used by the Variety Browser's suitability map (tools/pan_lookup.py). The
+    two datasets don't share IDs, so districts are joined by the same
+    normalized/fuzzy name match already used there — not every name resolves
+    (renamed/split districts, a few name collisions), so unmatched names are
+    reported back rather than silently dropped."""
+    names = [d.strip() for d in districts.split(",") if d.strip()]
+    lookup = get_district_geo_lookup()
+
+    features = []
+    unmatched = []
+    for name in names:
+        entry = match_district(name, None, lookup)
+        if entry is None:
+            unmatched.append(name)
+            continue
+        features.append({
+            "type": "Feature",
+            "properties": {
+                "district": name,
+                "matched_name": entry["district"],
+                "match_type": entry["match_type"],
+            },
+            "geometry": entry["geometry"],
+        })
+
+    return {"type": "FeatureCollection", "features": features, "unmatched": unmatched}
 
 
 if __name__ == "__main__":

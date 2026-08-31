@@ -195,7 +195,14 @@ tr.row.active td { border-bottom-color: rgba(79,142,247,0.2); }
 }
 #detail-close:hover { background: var(--rose); border-color: var(--rose); color: #fff; }
 .d-name { font-size: 20px; font-weight: 700; margin-bottom: 4px; color: var(--text); line-height: 1.3; }
-.d-sub  { font-size: 12px; color: var(--muted); margin-bottom: 18px; font-style: italic; }
+.d-sub  { font-size: 12px; color: var(--muted); margin-bottom: 14px; font-style: italic; }
+.suggest-btns { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 18px; }
+.suggest-btn {
+  display: inline-flex; align-items: center; gap: 6px; background: var(--accent); color: #fff;
+  text-decoration: none; font-size: 12px; font-weight: 600; padding: 7px 12px; border-radius: 7px;
+  transition: background 0.15s;
+}
+.suggest-btn:hover { background: #3f7ce0; }
 .sec-title {
   font-size: 9px; font-weight: 700; text-transform: uppercase;
   letter-spacing: 1.2px; color: var(--accent); margin: 22px 0 10px;
@@ -249,9 +256,23 @@ tr.row.active td { border-bottom-color: rgba(79,142,247,0.2); }
 .marker-cluster-small  div,
 .marker-cluster-medium div,
 .marker-cluster-large  div { font-family: 'Inter', sans-serif; font-size: 11px; font-weight: 700; }
+
+/* ── Service nav ── */
+#svc-nav { display: flex; align-items: center; gap: 4px; background: var(--surface); border-bottom: 1px solid var(--border); padding: 6px 16px; flex-shrink: 0; font-size: 11px; }
+#svc-nav a { color: var(--muted); text-decoration: none; padding: 4px 10px; border-radius: 6px; font-weight: 500; transition: background 0.15s, color 0.15s; }
+#svc-nav a:hover { background: var(--surface2); color: var(--text); }
+#svc-nav a.active { background: var(--surface2); color: var(--accent); }
+#svc-nav .sep { color: var(--border2); }
 </style>
 </head>
 <body>
+
+<div id="svc-nav">
+  <a href="/">⌂ Hub</a><span class="sep">/</span>
+  <a href="/browse/" class="active">Variety Browser</a>
+  <a href="/analyse/">Data Analyser</a>
+  <a href="/score/">District Scoring</a>
+</div>
 
 <div id="topbar">
   <div class="logo">
@@ -271,9 +292,6 @@ tr.row.active td { border-bottom-color: rgba(79,142,247,0.2); }
 <div id="body">
 
   <div id="sidebar">
-    <div class="filter-label">Source PDF</div>
-    <div class="pill-group" id="f-source_pdf" data-group="source_pdf"></div>
-
     <div class="filter-label">Category</div>
     <div class="pill-group" id="f-category" data-group="category"></div>
 
@@ -313,6 +331,9 @@ tr.row.active td { border-bottom-color: rgba(79,142,247,0.2); }
       <button class="pill" data-label="Water"   data-value="water_stagnation" onclick="toleranceCycle(this,'water_stagnation')">Water</button>
       <button class="pill" data-label="Temp"    data-value="temperature"      onclick="toleranceCycle(this,'temperature')">Temp</button>
     </div>
+
+    <div class="filter-label">Source PDF</div>
+    <div class="pill-group" id="f-source_pdf" data-group="source_pdf"></div>
 
     <button class="btn-clear" onclick="clearFilters()">✕ Clear All</button>
   </div>
@@ -492,7 +513,7 @@ async function load() {
 
   const f = getFilters();
   try {
-    const res  = await fetch(`/api/varieties?${buildQuery(f)}`);
+    const res  = await fetch(`api/varieties?${buildQuery(f)}`);
     const data = await res.json();
 
     totalRecords = data.total;
@@ -615,7 +636,7 @@ async function openDetail(id, tr = null) {
     '<div class="d-loading"><div class="spinner"></div><p>Loading…</p></div>';
 
   try {
-    const res = await fetch(`/api/variety/${id}`);
+    const res = await fetch(`api/variety/${id}`);
     const doc = await res.json();
     renderDetail(doc);
   } catch(e) {
@@ -743,12 +764,58 @@ function renderPestDisease(pdr) {
   return rows;
 }
 
+// Builds one "Suggest districts" link per distinct district this variety is
+// already known-good in, so "Suggest districts" lands on the scoring page
+// ready to run rather than on a blank form. d.districts (PPVFRA's own
+// notified suitability area) is preferred over applicant_district — it's
+// literally "where this variety already grows well", which is closer to
+// what district_suitability.py means by "source" than where the applicant
+// happens to be based. A variety can be notified suitable in several
+// districts at once, so instead of arbitrarily picking one we surface a
+// button per distinct district (suitability districts ∪ applicant_district)
+// and let the user pick which one to use as the source.
+function buildSuggestUrls(d) {
+  if (!d.crop_name) return [];
+
+  const candidates = [...(d.districts || []), d.applicant_district];
+  const distinctDistricts = [...new Set(candidates.filter(Boolean))];
+  if (!distinctDistricts.length) return [];
+
+  // Use the MOST RECENT of the variety's known dates, not a fixed priority
+  // order — filing_date is often a decade+ earlier than acceptance/
+  // commercialization (a variety can be filed in 2013 but not accepted
+  // until 2022), and district_suitability.py looks BACKWARD from the
+  // reference year for proof, so an old filing date both undersells how
+  // long the variety's actually been proven and, worse, can fall entirely
+  // outside the ERA5 data range (2013 onward) — leaving zero usable source
+  // years. journal `year` (from source_pdf, e.g. "pvjmay2022sign.pdf") is
+  // included as a same-ballpark fallback for records missing all 3 dates.
+  const dateRe = /^\d{2}\/\d{2}\/(\d{4})$/;
+  const years = [d.filing_date, d.acceptance_date, d.commercialization_date]
+    .map(s => { const m = s && dateRe.exec(s); return m ? +m[1] : null; })
+    .concat([d.year])
+    .filter(y => Number.isInteger(y));
+  const referenceYear = years.length ? Math.max(...years) : null;
+
+  return distinctDistricts.map(district => {
+    const params = new URLSearchParams({ crop_name: d.crop_name, source_district: district });
+    if (d.maturity) params.set('maturity', d.maturity);
+    if (d.season && d.season.length) params.set('season', d.season[0]);
+    if (referenceYear) params.set('reference_year', referenceYear);
+    return { district, url: `/score/?${params.toString()}` };
+  });
+}
+
 function renderDetail(d) {
   const seasons = (d.season || []).map(s => `<span class="sbadge">${esc(s)}</span>`).join(' ');
+  const suggestUrls = buildSuggestUrls(d);
 
   let h = `
     <div class="d-name">${esc(d.denomination || '—')}</div>
     <div class="d-sub">${esc(d.crop_name||'')}${d.scientific_name?' · '+esc(d.scientific_name):''}</div>
+    ${suggestUrls.length ? `<div class="suggest-btns">${suggestUrls.map(s =>
+      `<a class="suggest-btn" href="${s.url}">🗺️ Suggest from ${esc(s.district)}</a>`
+    ).join('')}</div>` : ''}
 
     <div class="sec-title">Identity</div>
     ${frow('Registration No.', d.reg_no)}
@@ -844,7 +911,7 @@ function renderDetail(d) {
 // ── Load filter pill buttons ──────────────────────────────────────────────────
 async function loadMeta() {
   try {
-    const res = await fetch('/api/meta');
+    const res = await fetch('api/meta');
     if (!res.ok) {
       let detail = `HTTP ${res.status}`;
       try { const j = await res.json(); if (j.detail) detail = j.detail; } catch(_) {}
@@ -1046,7 +1113,7 @@ async function loadMap() {
     Object.entries(filterState).forEach(([key, set]) => {
       set.forEach(v => p.append(key, v));
     });
-    const res = await fetch(`/api/locations?${p.toString()}`);
+    const res = await fetch(`api/locations?${p.toString()}`);
     data = await res.json();
   } catch(e) {
     status.textContent = '⚠ Failed to load locations';

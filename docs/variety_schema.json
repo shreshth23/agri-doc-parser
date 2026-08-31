@@ -6,7 +6,7 @@
   "type": "object",
   "required": [
     "denomination", "crop_name", "category", "variety_type", "classification",
-    "season", "source_pdf",
+    "season", "source_pdf", "year",
     "dus_grouping", "dus_candidate", "dus_reference",
     "agronomic_attributes"
   ],
@@ -151,6 +151,11 @@
     "source_pdf": {
       "description": "Source PDF filename this record was extracted from.",
       "type": "string"
+    },
+
+    "year": {
+      "description": "PVJ issue year, derived programmatically from source_pdf via regex. Null if unparseable.",
+      "type": ["integer", "null"]
     },
 
     "dus_grouping": {

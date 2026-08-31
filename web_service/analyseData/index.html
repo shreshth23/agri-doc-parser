@@ -215,9 +215,23 @@ body { font-family: 'Inter', sans-serif; background: var(--bg); color: var(--tex
 .tt-val   { color: var(--text); word-break: break-word; }
 .tt-section { grid-column: 1/-1; font-size: 9px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.8px; color: var(--accent); margin-top: 8px; margin-bottom: 2px; }
 .tt-val .tag { font-size: 10px; }
+
+/* ── Service nav ── */
+#svc-nav { display: flex; align-items: center; gap: 4px; background: var(--surface); border-bottom: 1px solid var(--border); padding: 6px 16px; flex-shrink: 0; font-size: 11px; }
+#svc-nav a { color: var(--muted); text-decoration: none; padding: 4px 10px; border-radius: 6px; font-weight: 500; transition: background 0.15s, color 0.15s; }
+#svc-nav a:hover { background: var(--surface2); color: var(--text); }
+#svc-nav a.active { background: var(--surface2); color: var(--accent); }
+#svc-nav .sep { color: var(--border2); }
 </style>
 </head>
 <body>
+
+<div id="svc-nav">
+  <a href="/">⌂ Hub</a><span class="sep">/</span>
+  <a href="/browse/">Variety Browser</a>
+  <a href="/analyse/" class="active">Data Analyser</a>
+  <a href="/score/">District Scoring</a>
+</div>
 
 <!-- Topbar -->
 <div id="topbar">
@@ -445,7 +459,7 @@ let metaCache = null;
 
 // ── Boot ───────────────────────────────────────────────────────────────────
 async function boot() {
-  const meta = await fetch('/api/meta').then(r => r.json());
+  const meta = await fetch('api/meta').then(r => r.json());
   metaCache = meta;
 
   document.getElementById('total-count').textContent = meta.total.toLocaleString();
@@ -575,8 +589,8 @@ function buildParams(extra = {}) {
 // ── Load ───────────────────────────────────────────────────────────────────
 async function load() {
   const [summary, records] = await Promise.all([
-    fetch('/api/summary?' + buildParams()).then(r => r.json()),
-    fetch('/api/records?'  + buildParams({page, limit: 50})).then(r => r.json()),
+    fetch('api/summary?' + buildParams()).then(r => r.json()),
+    fetch('api/records?'  + buildParams({page, limit: 50})).then(r => r.json()),
   ]);
   renderSummary(summary);
   renderRecords(records);

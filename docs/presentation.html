@@ -1397,6 +1397,365 @@ fully_covered = <strong>false</strong>
 </div>
 ` },
 
+// ── Unified web portal — single deployable app ─────────────────────────────
+{ content: `
+<h1>Unified Web Portal — One App, Three Services</h1>
+<p class="sub">web_service/portal · mounts the three existing FastAPI apps under one process/port</p>
+
+<div class="note" style="font-size:12px;margin-bottom:14px">
+  The three dashboards (Variety Browser, Data Analyser, District Scoring) were separate <code>uvicorn</code> processes on separate ports — fine for local dev, awkward to deploy or navigate between. The portal doesn't rewrite them: it loads each one's existing <code>main.py</code> in-process and mounts it as a Starlette sub-app, so all three stay single-source-of-truth and gain a 4th entry point for free.
+</div>
+
+<div class="pipeline" style="margin-bottom:18px">
+  <div class="pipe-step"><div class="ps-icon">🔍</div><div class="ps-label">browseData</div><div class="ps-sub">was :8000 standalone</div></div>
+  <div class="pipe-step"><div class="ps-icon">📊</div><div class="ps-label">analyseData</div><div class="ps-sub">was :8001 standalone</div></div>
+  <div class="pipe-step"><div class="ps-icon">🗺️</div><div class="ps-label">districtScoring</div><div class="ps-sub">was :8002 standalone</div></div>
+  <div class="pipe-arrow">→</div>
+  <div class="pipe-step" style="background:#f4f8ff;border-color:#bcd6f7"><div class="ps-icon">🌾</div><div class="ps-label">Portal</div><div class="ps-sub">:8003 · one app, one deploy</div></div>
+</div>
+
+<div class="grid col2">
+<div>
+
+<h2>Mount points</h2>
+<table style="font-size:12px">
+  <thead><tr><th style="width:18%">Path</th><th style="width:26%">Service</th><th>Backed by</th></tr></thead>
+  <tbody>
+    <tr><td><code>/</code></td><td>Portal landing page</td><td>3 cards linking out — static, no backend state</td></tr>
+    <tr style="background:#f9f9f9"><td><code>/browse/</code></td><td>Variety Browser</td><td>MongoDB (varieties + locations)</td></tr>
+    <tr><td><code>/analyse/</code></td><td>Data Analyser</td><td>MongoDB (varieties)</td></tr>
+    <tr style="background:#f9f9f9"><td><code>/score/</code></td><td>District Scoring</td><td>No DB — local era5 stage-feature CSVs</td></tr>
+  </tbody>
+</table>
+
+<h2 style="margin-top:16px">Shared nav bar</h2>
+<p style="font-size:12px;color:#666">Every page (including standalone use) now renders the same <code>#svc-nav</code> strip — Hub · Variety Browser · Data Analyser · District Scoring — so moving between tools never means editing the address bar by hand.</p>
+
+</div>
+<div>
+
+<h2>Fix 1 — three files literally named main.py</h2>
+<p style="font-size:12px;color:#666;margin-bottom:6px">A normal <code>import main</code> would clobber <code>sys.modules['main']</code> the second time it ran. Each is loaded under its own module name instead:</p>
+<pre style="font-size:11px"><span class="key">def</span> _load_service_app(module_name, service_dir_name):
+    spec = importlib.util.spec_from_file_location(
+        module_name, path)
+    module = importlib.util.module_from_spec(spec)
+    sys.modules[module_name] = module
+    spec.loader.exec_module(module)
+    <span class="key">return</span> module.app
+
+browse_app  = _load_service_app(<span class="str">"_svc_browse"</span>,  <span class="str">"browseData"</span>)
+analyse_app = _load_service_app(<span class="str">"_svc_analyse"</span>, <span class="str">"analyseData"</span>)
+score_app   = _load_service_app(<span class="str">"_svc_score"</span>,   <span class="str">"districtScoring"</span>)</pre>
+
+<h2 style="margin-top:14px">Fix 2 — mounted sub-apps don't get their own lifespan</h2>
+<p style="font-size:12px;color:#666;margin-bottom:6px"><code>app.mount()</code> alone never fires a mounted sub-app's startup/shutdown hooks on this FastAPI/Starlette version — browseData/analyseData's MongoDB connect step silently never ran. Found by testing (503s carried the generic fallback message, not the specific Mongo error) and fixed by manually driving each sub-app's lifespan from the portal's own:</p>
+<pre style="font-size:11px">@contextlib.asynccontextmanager
+<span class="key">async def</span> lifespan(app):
+    <span class="key">async with</span> AsyncExitStack() <span class="key">as</span> stack:
+        <span class="key">for</span> sub_app <span class="key">in</span> (browse_app, analyse_app, score_app):
+            <span class="key">await</span> stack.enter_async_context(
+                sub_app.router.lifespan_context(sub_app))
+        <span class="key">yield</span></pre>
+
+<h2 style="margin-top:14px">Fix 3 — absolute API paths break when mounted</h2>
+<p style="font-size:12px;color:#666">Each page's own <code>fetch()</code> calls used to hit <code>/api/meta</code> — correct standalone (served at <code>/</code>), wrong once mounted at <code>/browse/</code> (the request escapes the prefix entirely). Every call was changed to a relative path:</p>
+<pre style="font-size:11px"><span class="cm">// before — breaks under /browse/</span>
+fetch(<span class="str">'/api/meta'</span>)
+<span class="cm">// after — resolves correctly standalone AND mounted</span>
+fetch(<span class="str">'api/meta'</span>)</pre>
+
+</div>
+</div>
+` },
+
+// ── District Scoring — choropleth suitability map ──────────────────────────
+{ content: `
+<h1>District Scoring — Choropleth Suitability Map</h1>
+<p class="sub">web_service/districtScoring · new Leaflet Map view + <code>GET /api/geo</code> · reuses the Variety Browser's own geodata</p>
+
+<div class="note" style="font-size:12px;margin-bottom:14px">
+  A ranked table of 500+ districts answers "how suitable" but not "suitable <em>where</em>" at a glance. The new Map tab renders every scored district as a colored polygon — same blue sequential ramp already used for the per-pair heatmap — so the geographic pattern is visible immediately. Districts scoring 0% are hidden by default rather than cluttering the map with "no match at all" fills.
+</div>
+
+<div class="pipeline" style="margin-bottom:18px">
+  <div class="pipe-step"><div class="ps-icon">🏆</div><div class="ps-label">Ranked results</div><div class="ps-sub">up to 500+ districts</div></div>
+  <div class="pipe-arrow">→</div>
+  <div class="pipe-step"><div class="ps-icon">✂️</div><div class="ps-label">Top 150 by score</div><div class="ps-sub">already sorted best-first</div></div>
+  <div class="pipe-arrow">→</div>
+  <div class="pipe-step"><div class="ps-icon">🔎</div><div class="ps-label">GET /api/geo</div><div class="ps-sub">fuzzy name match</div></div>
+  <div class="pipe-arrow">→</div>
+  <div class="pipe-step"><div class="ps-icon">🗺️</div><div class="ps-label">GeoJSON polygons</div><div class="ps-sub">colored by score</div></div>
+</div>
+
+<div class="grid col2">
+<div>
+
+<h2>Where the boundaries come from</h2>
+<p style="font-size:12px;color:#666">era5/district_suitability.py's district names come from Google Earth Engine's FAO GAUL layer — no geometry available locally, and re-authenticating to GEE just for shapes was overkill. Instead <code>/api/geo</code> reuses <strong>the exact same</strong> <code>geodata/District_pan_india.geojson</code> + fuzzy matcher (<code>tools/pan_lookup.py</code>) that already geocodes the Variety Browser's suitability map — two datasets that don't share IDs, joined by the same normalized/fuzzy district-name match already trusted elsewhere in this codebase.</p>
+
+<pre style="font-size:11px"><span class="key">def</span> get_geo(districts: str) -> dict:
+    lookup = get_district_geo_lookup()  <span class="cm"># cached</span>
+    features, unmatched = [], []
+    <span class="key">for</span> name <span class="key">in</span> districts.split(<span class="str">","</span>):
+        entry = match_district(name, <span class="key">None</span>, lookup)
+        <span class="key">if</span> entry:
+            features.append({<span class="str">"geometry"</span>: entry[<span class="str">"geometry"</span>], ...})
+        <span class="key">else</span>:
+            unmatched.append(name)
+    <span class="key">return</span> {<span class="str">"type"</span>: <span class="str">"FeatureCollection"</span>, <span class="str">"features"</span>: features, <span class="str">"unmatched"</span>: unmatched}</pre>
+
+<h2 style="margin-top:14px">Match rate — real run</h2>
+<table style="font-size:12px">
+  <thead><tr><th>Run</th><th>Requested</th><th>Matched</th><th>Rate</th></tr></thead>
+  <tbody>
+    <tr><td>rice_long_kharif, Adilabad → all candidates</td><td>567</td><td>550</td><td><strong>97.0%</strong></td></tr>
+  </tbody>
+</table>
+<p style="font-size:11px;color:#888;margin-top:4px">Unmatched names are mostly split/renamed districts (e.g. Mumbai City vs Mumbai Suburban) or single-word ambiguous cases (Delhi) — reported back by the endpoint rather than silently dropped, so the UI can say how many are missing.</p>
+
+</div>
+<div>
+
+<h2>Why cap at the top 150</h2>
+<table style="font-size:12px">
+  <thead><tr><th></th><th>All ~500+ districts</th><th>Top 150 (shipped)</th></tr></thead>
+  <tbody>
+    <tr><td>Payload</td><td>~26 MB</td><td>~5 MB</td></tr>
+    <tr style="background:#f9f9f9"><td>Response time</td><td>~1.4 s</td><td>~0.2 s</td></tr>
+    <tr><td>What it shows</td><td>Every candidate, including low/irrelevant scores</td><td>Exactly the districts the user is asking about — where <em>is</em> this suitable</td></tr>
+  </tbody>
+</table>
+<p style="font-size:12px;color:#666;margin-top:6px">Results already arrive sorted best-first (<code>rank_targets()</code> sorts descending), so slicing the front of the array keeps precisely the highest-suitability districts — no extra sort needed.</p>
+
+<h2 style="margin-top:14px">Display filter — min result score</h2>
+<p style="font-size:12px;color:#666">A second slider (default 0%) filters the table AND map client-side, instantly, with no re-run: districts scoring <em>at or below</em> the threshold are hidden. At the default, this quietly removes exact-0% "no match anywhere" districts — in one real run, <strong>377 of 567</strong> scored districts were exactly 0%, previously cluttering both the table and the map.</p>
+
+<h2 style="margin-top:14px">Interaction</h2>
+<ul>
+  <li>Hover a district → tooltip with name + score, same field as the table's sort key for the active method</li>
+  <li>Click a district → opens the identical detail panel a table row opens (pairwise heatmap + feature match-rate breakdown)</li>
+  <li>Legend + color ramp shared visually with the existing per-pair heatmap for consistency</li>
+</ul>
+
+</div>
+</div>
+` },
+
+// ── Cross-page deep linking — Suggest Districts ────────────────────────────
+{ content: `
+<h1>Cross-Page Deep Linking — "Suggest Districts"</h1>
+<p class="sub">Variety Browser detail panel → District Scoring, pre-filled and auto-run</p>
+
+<div class="note" style="font-size:12px;margin-bottom:14px">
+  Looking at one variety and wanting to ask "where else could this grow" used to mean re-typing its crop, duration and a source district by hand into the scoring form. A button on the variety's own detail panel now builds that URL directly from the record already on screen and opens District Scoring pre-filled and running.
+</div>
+
+<div class="pipeline" style="margin-bottom:18px">
+  <div class="pipe-step"><div class="ps-icon">📋</div><div class="ps-label">Variety detail</div><div class="ps-sub">crop_name, maturity, season…</div></div>
+  <div class="pipe-arrow">→</div>
+  <div class="pipe-step"><div class="ps-icon">🗺️</div><div class="ps-label">Suggest districts</div><div class="ps-sub">button, same tab</div></div>
+  <div class="pipe-arrow">→</div>
+  <div class="pipe-step"><div class="ps-icon">🔗</div><div class="ps-label">/score/?crop_name=…</div><div class="ps-sub">query params</div></div>
+  <div class="pipe-arrow">→</div>
+  <div class="pipe-step"><div class="ps-icon">🧭</div><div class="ps-label">resolveCropId()</div><div class="ps-sub">match against /api/crops</div></div>
+  <div class="pipe-arrow">→</div>
+  <div class="pipe-step" style="background:#f4f8ff;border-color:#bcd6f7"><div class="ps-icon">🏆</div><div class="ps-label">Auto-run</div><div class="ps-sub">results on load</div></div>
+</div>
+
+<div class="grid col2">
+<div>
+
+<h2>Recognised query params (District Scoring)</h2>
+<table style="font-size:12px">
+  <thead><tr><th style="width:32%">Param</th><th>Meaning</th></tr></thead>
+  <tbody>
+    <tr><td><code>crop</code></td><td>exact era5 config id (<code>rice_medium_kharif</code>) — used as-is if valid</td></tr>
+    <tr style="background:#f9f9f9"><td><code>crop_name</code></td><td>free text (<code>"Rice"</code>, <code>"Paddy (Rice)"</code>) — resolved against <code>/api/crops</code> when <code>crop</code> isn't given/valid</td></tr>
+    <tr><td><code>maturity</code></td><td><code>Early</code>/<code>Medium</code>/<code>Late</code> — narrows to a <code>duration_class</code> when a crop name matches more than one config</td></tr>
+    <tr style="background:#f9f9f9"><td><code>season</code></td><td><code>Kharif</code>/<code>Rabi</code>/… — further narrows if still ambiguous</td></tr>
+    <tr><td><code>source_district</code></td><td>pre-fills the source district field</td></tr>
+    <tr style="background:#f9f9f9"><td><code>reference_year</code></td><td>pre-fills the reference year field</td></tr>
+    <tr><td><code>source_window · target_window · threshold · method · min_score</code></td><td>optional overrides for every other run() knob — all default if omitted</td></tr>
+  </tbody>
+</table>
+<p style="font-size:11px;color:#888;margin-top:6px">Auto-runs once a crop, source district, and reference year are all resolved. If <code>crop_name</code> matches no existing config (e.g. a crop with no era5 JSON yet), the page shows a message and leaves the form for manual entry instead of failing silently.</p>
+
+</div>
+<div>
+
+<h2>Path</h2>
+<pre style="font-size:12px">/score/?&lt;query params&gt;</pre>
+<p style="font-size:12px;color:#666">Served by the mounted District Scoring app (<code>/score/</code> under the portal) — same page as navigating there directly, just with params pre-filled and <code>run()</code> auto-triggered once a crop, source district, and reference year are all resolved.</p>
+
+<h2 style="margin-top:14px">Example URLs</h2>
+<pre style="font-size:11.5px">/score/?crop_name=Rice&amp;maturity=Medium&amp;season=Kharif
+      &amp;source_district=Karimnagar&amp;reference_year=2022</pre>
+<pre style="font-size:11.5px">/score/?crop_name=Paddy%20(Rice)&amp;maturity=Early
+      &amp;source_district=Adilabad&amp;reference_year=2021</pre>
+<pre style="font-size:11.5px">/score/?crop=rice_short_kharif&amp;source_district=Bilaspur%20(Chhattisgarh)
+      &amp;reference_year=2020&amp;method=coverage&amp;min_score=10</pre>
+<p style="font-size:11px;color:#888;margin-top:6px">First two resolve a free-text <code>crop_name</code> against <code>/api/crops</code> (messy text like "Paddy (Rice)" still resolves); the third skips resolution entirely with an exact <code>crop</code> id. A crop with no config yet (e.g. "Wheat") leaves the form for manual entry instead of guessing wrong.</p>
+
+</div>
+</div>
+` },
+
+// ── Vector upgrade — proposed idea, morphology-aware vectors ──────────────────
+{ content: `
+<h1>Vector Upgrade (Idea) — Morphology-Aware Similarity Vectors</h1>
+<p class="sub">Pitch, not implemented · extends tools/era5_gee/build_similarity_vectors.py's KNN recommender</p>
+
+<div class="note" style="font-size:12px;margin-bottom:14px">
+  <strong>The gap:</strong> today's similarity vector is keyed by <code>(district, duration_class)</code> only (see "Rice Variety Classification &amp; Similarity Vectors") — every variety sharing a duration class in the same district gets an <em>identical</em> 30-dim climate vector. Two agronomically different varieties of the same duration are indistinguishable to the recommender; the vector carries no signal about the variety itself, only about where and when it's grown. The fix: make the vector unique per <strong>variety</strong>, not just per district.
+</div>
+
+<h2>Current vs Proposed Vector Composition</h2>
+<div style="display:flex;flex-direction:column;gap:16px;margin:10px 0 20px">
+  <div>
+    <div style="font-size:11px;font-weight:700;color:#888;text-transform:uppercase;letter-spacing:0.7px;margin-bottom:6px">Current — 30 dims, climate only</div>
+    <div style="display:flex;height:34px;border-radius:6px;overflow:hidden;border:1px solid #d6e4f7">
+      <div style="width:100%;background:#dbeafe;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:600;color:#1e40af">s1_rainfall_mm … s7_temp_mean_C &nbsp;(30 columns)</div>
+    </div>
+    <div style="font-size:11px;color:#c62828;margin-top:6px">↳ identical for every variety sharing the same (district × duration_class) — zero variety-specific signal</div>
+  </div>
+  <div>
+    <div style="font-size:11px;font-weight:700;color:#888;text-transform:uppercase;letter-spacing:0.7px;margin-bottom:6px">Proposed — 36 dims, climate + morphology</div>
+    <div style="display:flex;height:34px;border-radius:6px;overflow:hidden;border:1px solid #d6e4f7">
+      <div style="width:83%;background:#dbeafe;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:600;color:#1e40af">climate(district, duration_class) &nbsp;— 30</div>
+      <div style="width:17%;background:#fde3cf;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;color:#9a4a12">morph(variety) — 6</div>
+    </div>
+    <div style="font-size:11px;color:#1b5e20;margin-top:6px">↳ climate block still shared per district; morphology block now varies per variety, even within the same district</div>
+  </div>
+</div>
+
+<div class="grid col2">
+<div>
+
+<h2>1. Morphology sub-vector</h2>
+<p style="font-size:12px;color:#666;margin-bottom:6px">All 6 fields already sit in <code>agronomic_attributes</code> in MongoDB today — no new data collection, just wiring them into the vector build:</p>
+<div style="background:#f9f9f9;border:1px solid #e0e0e0;border-radius:4px;padding:10px 14px;margin:6px 0;font-family:monospace;font-size:12px;line-height:1.9">
+morph(v) = [ dtf, dtm, yield_min, yield_max,<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;seed_weight_g, resist_score ]<br><br>
+resist_score(v) = |resistant| + 0.5&middot;|mod_resistant|<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&minus; |susceptible| &minus; 0.5&middot;|mod_susceptible|
+</div>
+<p style="font-size:12px;color:#666"><code>resist_score</code> collapses the categorical <code>pest_disease_resistance</code> arrays into one signed number — illustrative encoding, open for discussion.</p>
+
+<h2>2. Concatenated vector</h2>
+<div style="background:#f9f9f9;border:1px solid #e0e0e0;border-radius:4px;padding:10px 14px;margin:6px 0;font-family:monospace;font-size:12px;line-height:1.9">
+v(variety, district) = climate(district, duration_class)<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&#10230; morph(variety)<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&isin; &#8477;<sup>30+6</sup> = &#8477;<sup>36</sup>
+</div>
+<p style="font-size:12px;color:#666">Same normalize &rarr; euclidean pipeline already shipped (see "Rice Variety Classification &amp; Similarity Vectors") — just a longer row. <code>climate(district,...)</code> is looked up the same as today; <code>morph(variety)</code> is appended once per (variety × district) row.</p>
+
+</div>
+<div>
+
+<h2>Reality check — data availability today</h2>
+<p style="font-size:12px;color:#666;margin-bottom:6px">Queried live against the current DB (all Rice varieties, 2064 records):</p>
+<table style="font-size:12px">
+  <thead><tr><th>Filter</th><th>Count</th><th>% of total</th></tr></thead>
+  <tbody>
+    <tr><td>All Rice varieties</td><td>2,064</td><td>100%</td></tr>
+    <tr style="background:#f9f9f9"><td>Has <code>maturity</code> (duration classifiable)</td><td>1,456</td><td>71%</td></tr>
+    <tr><td>Has &ge;1 suitability district</td><td>1,038</td><td>50%</td></tr>
+    <tr style="background:#e8f5e9"><td><strong>Buildable TODAY</strong> (climate-only vector)</td><td><strong>712</strong></td><td><strong>34%</strong></td></tr>
+    <tr style="border-top:2px solid #ddd"><td>Has all 4 morphology fields (dtf, dtm, yield, seed_wt)</td><td>146</td><td>7%</td></tr>
+    <tr style="background:#fff5f5"><td><strong>Buildable under this proposal</strong> (climate + full morphology)</td><td style="color:#c62828"><strong>35</strong></td><td style="color:#c62828"><strong>1.7%</strong></td></tr>
+  </tbody>
+</table>
+<div class="note" style="font-size:12px;margin-top:10px">
+  <strong>The catch:</strong> concatenating morphology as new dimensions only works for rows where a variety has <em>all</em> of them populated — that's 35 of 712 currently-usable rows. Extraction is OCR/LLM-based (see 5-Pass LLM slide) and many gazette entries simply don't report yield or seed weight. Sparse morphology coverage, not the idea itself, is the real blocker for Approach A as a per-row vector extension — see the next page for an alternative that sidesteps it.
+</div>
+
+</div>
+</div>
+` },
+
+// ── Vector upgrade — proposed idea, learned weights alternative ───────────────
+{ content: `
+<h1>Vector Upgrade (Idea) — Alternative: Learn Climate Weights from Morphology</h1>
+<p class="sub">Pitch, not implemented · reuses the similarity_weights mechanism already proposed on "Scoring Extension — Weighted &amp; Normalized"</p>
+
+<div class="note" style="font-size:12px;margin-bottom:14px">
+  Approach A (previous page) needs morphology data on <em>every</em> row being compared — only 35 of 2,064 Rice varieties currently qualify. This alternative only needs morphology data during a one-time <strong>training</strong> step, then applies what it learns to <em>every</em> district-scoring or KNN comparison — including the 677 rows (712&minus;35) that have climate data but no morphology data at all.
+</div>
+
+<h2>Core idea</h2>
+<div class="pipeline" style="margin-bottom:18px">
+  <div class="pipe-step"><div class="ps-icon">🌾</div><div class="ps-label">146 rows</div><div class="ps-sub">climate + morphology both present</div></div>
+  <div class="pipe-arrow">→</div>
+  <div class="pipe-step"><div class="ps-icon">📈</div><div class="ps-label">Fit / correlate</div><div class="ps-sub">climate feature vs outcome</div></div>
+  <div class="pipe-arrow">→</div>
+  <div class="pipe-step"><div class="ps-icon">⚖️</div><div class="ps-label">weight(c)</div><div class="ps-sub">one number per climate feature</div></div>
+  <div class="pipe-arrow">→</div>
+  <div class="pipe-step"><div class="ps-icon">🌍</div><div class="ps-label">Apply to ALL 712</div><div class="ps-sub">no morphology needed at query time</div></div>
+</div>
+
+<div class="grid col2">
+<div>
+
+<h2>1. Outcome signal (what "good" means)</h2>
+<div style="background:#f9f9f9;border:1px solid #e0e0e0;border-radius:4px;padding:10px 14px;margin:6px 0;font-family:monospace;font-size:12px;line-height:1.9">
+outcome(v) = yield_mid(v)<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;= ( yield_min(v) + yield_max(v) ) / 2
+</div>
+<p style="font-size:12px;color:#666">Yield is the most complete single morphology field (529/2,064 — see previous page's table) and the most direct proxy for "did this climate actually produce a good variety here." <code>resist_score</code> from the previous page is a usable second target for a separate weight set.</p>
+
+<h2>2. Learned weight — correlation form (simplest)</h2>
+<div style="background:#f9f9f9;border:1px solid #e0e0e0;border-radius:4px;padding:10px 14px;margin:6px 0;font-family:monospace;font-size:12px;line-height:1.9">
+weight(c) = | corr( climate_c , outcome ) |<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;over the 146 training rows
+</div>
+<p style="font-size:12px;color:#666">Pearson correlation between one climate column (e.g. <code>s5_heat_stress_days</code>) and yield, across every training row. A feature that barely moves with yield gets a small weight automatically — no hand-picked "critical stage" flag required.</p>
+
+<h2>3. Learned weight — regression form (captures interaction)</h2>
+<div style="background:#f9f9f9;border:1px solid #e0e0e0;border-radius:4px;padding:10px 14px;margin:6px 0;font-family:monospace;font-size:12px;line-height:1.9">
+outcome &asymp; &beta;&#8320; + &sum;<sub>c&isin;F</sub> &beta;<sub>c</sub>&middot;climate_c<br>
+weight(c) = | &beta;<sub>c</sub> | &nbsp;(normalized to max = 1)
+</div>
+<p style="font-size:12px;color:#666">A plain multiple linear regression (or Ridge, given only 146 rows vs 30 features — regularization matters here). <code>|&beta;<sub>c</sub>|</code> accounts for correlated features stealing each other's credit, which raw correlation can't.</p>
+
+</div>
+<div>
+
+<h2>4. Feeds directly into the existing proposal</h2>
+<p style="font-size:12px;color:#666;margin-bottom:6px">This is exactly the <code>similarity_weights</code> config block already proposed on "Scoring Extension — Weighted &amp; Normalized" — this page just answers <em>where the numbers come from</em>:</p>
+<pre style="font-size:11px">"similarity_weights": {
+  <span class="cm">// was: manually set from is_critical flag</span>
+  <span class="cm">// now: weight(c) learned from 146 yield-labeled rows</span>
+  <span class="key">"s5_heat_stress_days"</span>: 1.0,   <span class="cm">// |corr| = 1.0, strongest</span>
+  <span class="key">"s5_rainfall_mm"</span>:       0.71,
+  <span class="key">"s1_rainfall_mm"</span>:       0.22,
+  ...
+}</pre>
+<p style="font-size:12px;color:#666">Every downstream formula on that page (weighted match count, normalized score) is unchanged — only the source of <code>weight(c)</code> moves from a manual guess to a fitted number.</p>
+
+<h2>Approach A vs B</h2>
+<table style="font-size:12px">
+  <thead><tr><th></th><th>A — Concatenate</th><th>B — Learn weights</th></tr></thead>
+  <tbody>
+    <tr><td>Needs morphology at query time?</td><td style="color:#c62828">Yes, every row</td><td style="color:#1b5e20">No, training only</td></tr>
+    <tr style="background:#f9f9f9"><td>Usable today (Rice)</td><td style="color:#c62828">35 rows (1.7%)</td><td style="color:#1b5e20">712 rows (all climate-complete)</td></tr>
+    <tr><td>Vector dimensionality</td><td>Grows (30&rarr;36)</td><td>Unchanged (30)</td></tr>
+    <tr style="background:#f9f9f9"><td>Distinguishes 2 varieties, same district+duration</td><td style="color:#1b5e20">Yes, directly</td><td style="color:#c62828">No — still one vector per district</td></tr>
+    <tr><td>Reuses existing proposal</td><td>—</td><td style="color:#1b5e20">Yes, "Weighted &amp; Normalized" slide</td></tr>
+    <tr style="background:#f9f9f9"><td>Engineering effort</td><td>Low — append columns</td><td>Medium — fit + validate weights</td></tr>
+  </tbody>
+</table>
+<div class="note" style="font-size:12px;margin-top:10px">
+  <strong>Not mutually exclusive:</strong> B could ship first (works today, small effort, closes an already-open proposal) while A stays the long-term direction as morphology extraction coverage improves — the 5-Pass LLM pipeline already extracts these fields when the gazette text reports them, so 7% &rarr; higher over time is a data-completeness problem, not an architecture one.
+</div>
+<div class="note" style="font-size:12px;margin-top:8px">
+  <strong>Open questions for discussion:</strong> is 146 training rows enough to trust a fitted weight over a hand-picked one? Should weights be learned per <code>duration_class</code> separately, or pooled across all Rice? Does yield alone capture "suitability," or should <code>resist_score</code> be a second, separately-weighted target?
+</div>
+
+</div>
+</div>
+` },
+
 ];
 
 let cur = 0;

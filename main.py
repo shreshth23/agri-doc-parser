@@ -1,15 +1,19 @@
 import gc
 import json
 import os
+import sys
 from pathlib import Path
 
 # Hide GPU from PyTorch before any imports — prevents CUDA init warning on
 # servers where the GPU driver is too old for the installed PyTorch build.
 os.environ.setdefault("CUDA_VISIBLE_DEVICES", "")
 
+sys.path.insert(0, str(Path(__file__).resolve().parent / "tools"))
+
 from scripts.extract import extract, get_converter
 from scripts.chunk import split_into_varieties
 from scripts.llm import extract_variety_json, ensure_model, CLEANUP_STATS, reset_cleanup_stats
+from extract_year import extract_year_from_source_pdf
 
 
 DATA_DIR = Path("data")
@@ -67,6 +71,7 @@ def run(pdf_path: Path, stem: str):
         print(f"  [{i+1}/{len(varieties)}] {variety['name']} ...", end=" ", flush=True)
         data = extract_variety_json(variety["text"])
         data["source_pdf"] = f"{stem}.pdf"
+        data["year"] = extract_year_from_source_pdf(data["source_pdf"])
         results.append(data)
         print("done")
 

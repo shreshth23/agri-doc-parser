@@ -29,6 +29,7 @@ FEATURE_SOURCE_MAP: dict[str, str] = {
     "GDD":              "gdd",               # computed in _stage_features
     "water_balance_mm": "water_balance_mm",  # computed in _stage_features
     "temp_mean_C":      "temp_mean_C",
+    "temp_max_C":       "temp_max_C",        # stage-window max of weekly max (build_stage_vectors)
     "heat_stress_days": "heat_stress_days",
     "warm_night_index": "warm_night_index",  # computed in _stage_features
 }

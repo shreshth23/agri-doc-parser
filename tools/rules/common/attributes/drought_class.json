@@ -1,0 +1,8 @@
+{
+  "id": "drought_class",
+  "name": "Drought tolerance class",
+  "kind": "tolerance",
+  "type": "category",
+  "sources": ["agronomic_attributes.tolerance_drought"],
+  "allowed": ["tolerant", "moderate", "sensitive"]
+}

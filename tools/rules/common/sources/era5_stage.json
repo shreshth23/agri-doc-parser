@@ -1,0 +1,8 @@
+{
+  "id": "era5_stage",
+  "loader": "era5_stage",
+  "grain": "vector",
+  "kind": "climate",
+  "name": "ERA5-Land growth-stage features",
+  "description": "One row per district x year x onset offset from era5/stage_features/*.csv (tools/era5/build_stage_vectors.py). The frame's rows are these rows. The variables are whatever the crop configuration lists under each stage, so a feature added to a crop JSON is usable here with no change."
+}

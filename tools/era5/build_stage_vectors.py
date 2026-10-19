@@ -16,9 +16,9 @@ For each district:
 No MongoDB needed — output is per district. Variety matching happens downstream.
 
 Output:
-    era5/stage_features/era5_stage_features_{year}_{duration}_{crop}_on0.csv  (onset week as-is)
-    era5/stage_features/era5_stage_features_{year}_{duration}_{crop}_on1.csv  (onset + 1 week)
-    era5/stage_features/era5_stage_features_{year}_{duration}_{crop}_on2.csv  (onset + 2 weeks)
+    era5/stage_features_soi/era5_stage_features_{year}_{duration}_{crop}_on0.csv  (onset week as-is)
+    era5/stage_features_soi/era5_stage_features_{year}_{duration}_{crop}_on1.csv  (onset + 1 week)
+    era5/stage_features_soi/era5_stage_features_{year}_{duration}_{crop}_on2.csv  (onset + 2 weeks)
 
 Usage:
     python -m tools.era5.build_stage_vectors --year 2025 --config tools/era5/crops/rice_short_kharif.json
@@ -40,16 +40,18 @@ from typing import Optional
 
 from .crop_config import CropConfig, load_config
 from .sowing_date import _default_sowing_date
-from .aggregate import ERA5_DATA_DIR
-
-WEEKLY_DIR = ERA5_DATA_DIR / "weekly"
-STAGE_FEATURES_DIR = ERA5_DATA_DIR / "stage_features"
+from .config import WEEKLY_DIR, STAGE_FEATURES_DIR
 
 # Simplified feature name → (weekly CSV column, aggregation method)
 WEEKLY_FEATURE_AGG: dict[str, tuple[Optional[str], str]] = {
     "rainfall_mm":       ("weekly_precip_mm",          "sum"),
     "soil_moisture":     ("weekly_soil_moisture_m3m3",  "mean"),
     "temp_mean_C":       ("weekly_temp_mean_C",         "mean"),
+    # weekly_temp_max_C is already the max of daily Tmax within the week
+    # (export_weekly.py aggregate_max), so "max" over a stage's weeks is the
+    # stage-window peak daily Tmax — what the heat-at-flowering rule needs
+    # (s5_heat_stress_days only counts days above a baked-in 35C).
+    "temp_max_C":        ("weekly_temp_max_C",          "max"),
     "water_balance_mm":  ("water_balance_mm",           "sum"),
     "GDD":               ("weekly_gdd",                 "sum"),
     "solar_MJ":          ("weekly_solar_MJ_m2",         "sum"),
@@ -135,6 +137,8 @@ def _agg_stage(week_rows: list[dict], features: list[str]) -> dict:
             result[feat] = None
         elif method == "sum":
             result[feat] = round(sum(vals), 6)
+        elif method == "max":
+            result[feat] = round(max(vals), 6)
         else:
             result[feat] = round(sum(vals) / len(vals), 6)
     return result

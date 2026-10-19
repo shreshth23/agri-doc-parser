@@ -1,0 +1,9 @@
+{
+  "id": "drought_not_tolerant",
+  "name": "Not drought tolerant",
+  "description": "The variety's drought tolerance is moderate or sensitive.",
+  "side": "variety",
+  "kind": "tolerance",
+  "attributes": ["drought_class"],
+  "expr": {"in": [{"var": "drought_class"}, ["moderate", "sensitive"]]}
+}

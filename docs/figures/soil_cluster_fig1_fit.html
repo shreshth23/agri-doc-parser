@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>National Soil Clustering — Fit</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --ink: #111; --ink2: #444; --muted: #888; --line: #e3e3e3; --panel: #fafafa;
+    --gee: #15803d; --gee-bg: #eef8f1; --lab: #1d4ed8; --lab-bg: #eef3fd; --out: #7c3aed; --out-bg: #f5f0fe;
+  }
+  body { width: 1600px; background: #fff; color: var(--ink); font-family: 'Segoe UI', system-ui, sans-serif; padding: 40px 48px 36px; }
+  h1 { font-size: 30px; font-weight: 700; letter-spacing: -0.3px; }
+  .sub { font-size: 15px; color: var(--muted); margin: 6px 0 22px; }
+  .math { font-family: 'Cambria Math', Cambria, 'Times New Roman', serif; font-size: 16px; color: #111; }
+  .math i { font-style: italic; }
+  .fbox { background: #fff; border: 1px solid var(--line); border-radius: 6px; padding: 8px 10px; margin-top: 8px; line-height: 1.75; }
+  code { font-family: 'Cascadia Code', Consolas, monospace; font-size: 11.5px; background: #f0f0f0; padding: 1px 5px; border-radius: 3px; }
+
+  /* lanes */
+  .lanes { display: grid; grid-template-columns: 2fr 3fr; gap: 14px; margin-bottom: 8px; }
+  .lane-tag { font-size: 11px; font-weight: 700; letter-spacing: 1px; text-transform: uppercase; padding: 5px 12px; border-radius: 4px; display: flex; justify-content: space-between; }
+  .lane-tag.gee { background: var(--gee-bg); color: var(--gee); border: 1px solid #cbe9d4; }
+  .lane-tag.lab { background: var(--lab-bg); color: var(--lab); border: 1px solid #cfdcf8; }
+  .lane-tag span { font-weight: 500; letter-spacing: 0; text-transform: none; opacity: .8; }
+
+  .pipe { display: grid; grid-template-columns: 1fr 26px 1fr 26px 1fr 26px 1fr 26px 1fr; align-items: stretch; }
+  .arrow { display: flex; align-items: center; justify-content: center; }
+  .card { background: var(--panel); border: 1px solid #ddd; border-radius: 8px; padding: 14px 14px 12px; border-top: 4px solid var(--c); position: relative; }
+  .card.gee { --c: var(--gee); } .card.lab { --c: var(--lab); } .card.out { --c: var(--out); background: var(--out-bg); border-color: #e1d5fb; border-top-color: var(--out); }
+  .num { position: absolute; top: -14px; left: 12px; width: 24px; height: 24px; border-radius: 50%; background: var(--c); color: #fff; font-size: 12px; font-weight: 700; display: flex; align-items: center; justify-content: center; }
+  .card h3 { font-size: 15px; margin: 4px 0 2px; }
+  .card .what { font-size: 12px; color: var(--muted); margin-bottom: 8px; }
+  .card p { font-size: 12.5px; color: var(--ink2); line-height: 1.55; margin-top: 6px; }
+  .why { font-size: 11.5px; color: #6b5a1e; background: #fff8e6; border-left: 3px solid #e0a11a; padding: 5px 8px; margin-top: 8px; border-radius: 0 4px 4px 0; line-height: 1.45; }
+  .stat { font-size: 22px; font-weight: 700; color: var(--c); line-height: 1.1; }
+  .stat small { font-size: 12px; font-weight: 500; color: var(--muted); }
+
+  .chips { display: grid; grid-template-columns: 58px repeat(3, 1fr); gap: 3px; font-size: 10.5px; margin-top: 4px; }
+  .chips div { text-align: center; padding: 2px 0; border-radius: 3px; }
+  .chips .h { color: var(--muted); font-weight: 600; }
+  .chips .p { text-align: left; font-weight: 600; color: #333; }
+  .chips .on { background: #d7eedf; color: #14532d; }
+  .chips .off { background: #f1f1f1; color: #bbb; }
+
+  /* bottom panels */
+  .bottom { display: grid; grid-template-columns: 1.15fr 1fr 1.05fr; gap: 18px; margin-top: 26px; }
+  .panel { border: 1px solid var(--line); border-radius: 10px; padding: 16px 18px; }
+  .panel h2 { font-size: 16px; margin-bottom: 2px; }
+  .panel .ps { font-size: 12.5px; color: var(--muted); margin-bottom: 10px; }
+  .panel p { font-size: 12.5px; color: var(--ink2); line-height: 1.55; }
+  table { border-collapse: collapse; width: 100%; font-size: 12.5px; margin-top: 8px; }
+  th { text-align: left; font-size: 10.5px; text-transform: uppercase; letter-spacing: .6px; color: #777; background: #f5f5f5; padding: 5px 8px; border-bottom: 1px solid #ddd; }
+  td { padding: 5px 8px; border-bottom: 1px solid #eee; color: #333; }
+  tr.pick td { background: var(--lab-bg); font-weight: 700; }
+  .legend-row { display: flex; gap: 14px; font-size: 11.5px; color: #555; margin-top: 6px; flex-wrap: wrap; }
+  .legend-row span { display: inline-flex; align-items: center; gap: 5px; }
+  .foot { margin-top: 18px; font-size: 11.5px; color: #999; display: flex; justify-content: space-between; }
+</style>
+</head>
+<body>
+
+<h1>① National soil clustering — fitting 25 shared soil types from every pixel in India</h1>
+<p class="sub">SoilGrids 250 m · rice (short-duration, kharif) feature set · 45,861,304 pixels · 572 districts · one K-means fit shared by the whole country</p>
+
+<div class="lanes">
+  <div class="lane-tag gee">Google Earth Engine <span>steps 1–2 · runs on Google's servers</span></div>
+  <div class="lane-tag lab">Lab server (Python · scikit-learn) <span>steps 3–5 · <code>fit_global_full.py</code></span></div>
+</div>
+
+<div class="pipe">
+  <!-- 1 -->
+  <div class="card gee">
+    <div class="num">1</div>
+    <h3>SoilGrids feature image</h3>
+    <div class="what">8 properties × top-soil depths</div>
+    <div class="chips">
+      <div class="h"></div><div class="h">0–5</div><div class="h">5–15</div><div class="h">15–30</div>
+      <div class="p">clay</div><div class="on">●</div><div class="on">●</div><div class="on">●</div>
+      <div class="p">silt</div><div class="on">●</div><div class="on">●</div><div class="on">●</div>
+      <div class="p">sand</div><div class="on">●</div><div class="on">●</div><div class="on">●</div>
+      <div class="p">pH</div><div class="on">●</div><div class="on">●</div><div class="on">●</div>
+      <div class="p">SOC</div><div class="on">●</div><div class="on">●</div><div class="off">–</div>
+      <div class="p">N</div><div class="on">●</div><div class="on">●</div><div class="off">–</div>
+      <div class="p">CEC</div><div class="on">●</div><div class="on">●</div><div class="off">–</div>
+      <div class="p">bulk den.</div><div class="on">●</div><div class="on">●</div><div class="off">–</div>
+    </div>
+    <div class="fbox math" style="text-align:center"><i>x<sub>p</sub></i> ∈ ℝ<sup>20</sup> &nbsp;for every pixel <i>p</i></div>
+  </div>
+  <div class="arrow"><svg width="26" height="20"><path d="M2 10h18M14 4l7 6-7 6" stroke="#aaa" stroke-width="2" fill="none"/></svg></div>
+
+  <!-- 2 -->
+  <div class="card gee">
+    <div class="num">2</div>
+    <h3>Export every pixel</h3>
+    <div class="what"><code>Export.table.toDrive</code>, per district</div>
+    <div class="stat">45.86 M <small>rows</small></div>
+    <div class="stat" style="font-size:17px;margin-top:4px">24 CSVs <small>· ~2 M rows each · ~4 GB</small></div>
+    <p>Districts packed into chunks by pixel count. Each row = 20 raw SoilGrids integers + <code>adm2_code</code> (which district it came from). No coordinates.</p>
+    <div class="why">Why async export: <code>getInfo()</code> caps at ~5,000 rows per call; the old in-GEE trainer timed out at 50k points.</div>
+  </div>
+  <div class="arrow"><svg width="26" height="20"><path d="M2 10h18M14 4l7 6-7 6" stroke="#aaa" stroke-width="2" fill="none"/></svg></div>
+
+  <!-- 3 -->
+  <div class="card lab">
+    <div class="num">3</div>
+    <h3>Real units → robust scaling</h3>
+    <div class="what">same transform GEE uses later</div>
+    <div class="fbox math">
+      <i>x<sub>pj</sub></i> = raw<sub><i>pj</i></sub> / <i>divisor<sub>j</sub></i><br>
+      <i>z<sub>pj</sub></i> = ( <i>x<sub>pj</sub></i> − med<sub><i>j</i></sub> ) / IQR<sub><i>j</i></sub><br>
+      <span style="font-size:13px;color:#666">IQR<sub><i>j</i></sub> = P75<sub><i>j</i></sub> − P25<sub><i>j</i></sub></span>
+    </div>
+    <p>One median / IQR per feature, computed <b>once for all India</b> — so a unit of <i>z</i> means the same thing in every district. e.g. clay: med 27.6 %, IQR 10.7 %.</p>
+    <div class="why">Median/IQR instead of mean/std: peat &amp; desert outliers don't squash the scale.</div>
+  </div>
+  <div class="arrow"><svg width="26" height="20"><path d="M2 10h18M14 4l7 6-7 6" stroke="#aaa" stroke-width="2" fill="none"/></svg></div>
+
+  <!-- 4 -->
+  <div class="card lab">
+    <div class="num">4</div>
+    <h3>Mini-batch K-means</h3>
+    <div class="what">on all 45.86 M × 20 points</div>
+    <div class="fbox math">
+      min &nbsp;<i>J</i> = Σ<sub><i>p</i></sub> ‖ <i>z<sub>p</sub></i> − <i>c</i><sub><i>k</i>(<i>p</i>)</sub> ‖²<br>
+      <span style="font-size:13px;color:#666">over centroids <i>c</i><sub>1</sub>…<i>c<sub>K</sub></i> &amp; labels <i>k</i>(<i>p</i>)</span>
+    </div>
+    <p>Batches of 100k points, 3 restarts, seed 42, ≤200 iterations. ~17 s per K after a 40 s data load.</p>
+    <div class="why">Plain K-means on 46 M rows is impractical; mini-batch gives near-identical centroids.</div>
+  </div>
+  <div class="arrow"><svg width="26" height="20"><path d="M2 10h18M14 4l7 6-7 6" stroke="#aaa" stroke-width="2" fill="none"/></svg></div>
+
+  <!-- 5 -->
+  <div class="card out">
+    <div class="num">5</div>
+    <h3>Pick K, write outputs</h3>
+    <div class="what">K ∈ {20, 25, 30} tried → <b>K = 25</b></div>
+    <p style="margin-top:2px"><b><code>centroids.json</code></b><br>25 × 20 matrix of <i>c<sub>k</sub></i> (normalized space) — the national soil vocabulary.</p>
+    <p><b><code>district_labels_full.json</code></b><br>every pixel labelled, then counted per <code>adm2_code</code>:</p>
+    <div class="fbox math" style="text-align:center">
+      <i>h</i><sub><i>d</i></sub>&thinsp;[<i>k</i>] = <i>n<sub>d,k</sub></i> / <i>N<sub>d</sub></i>
+    </div>
+    <p style="font-size:11.5px;color:#666">572 districts · mean dominant-cluster share 64 %</p>
+  </div>
+</div>
+
+<div class="bottom">
+  <!-- A: what k-means does -->
+  <div class="panel">
+    <h2>What step 4 is doing (drawn in 2-D; really 20-D)</h2>
+    <div class="ps">Lloyd iteration: alternate two moves until centroids stop moving</div>
+    <div style="display:flex;gap:14px;align-items:flex-start">
+      <svg width="270" height="208" viewBox="0 0 300 232" style="flex-shrink:0">
+        <rect x="0.5" y="0.5" width="299" height="231" rx="6" fill="#fcfcfc" stroke="#eee"/>
+        <!-- decision boundaries -->
+        <path d="M150 0 L150 110 L300 150 M150 110 L0 175" stroke="#ddd" stroke-dasharray="4 4" fill="none"/>
+        <!-- cluster A (orange) -->
+        <g fill="#f27318" opacity=".75">
+          <circle cx="60" cy="50" r="4"/><circle cx="85" cy="70" r="4"/><circle cx="45" cy="80" r="4"/><circle cx="95" cy="40" r="4"/><circle cx="70" cy="95" r="4"/><circle cx="110" cy="80" r="4"/><circle cx="40" cy="110" r="4"/><circle cx="120" cy="55" r="4"/><circle cx="75" cy="30" r="4"/>
+        </g>
+        <!-- cluster B (olive/vertisol) -->
+        <g fill="#babf4d" opacity=".9">
+          <circle cx="210" cy="50" r="4"/><circle cx="240" cy="70" r="4"/><circle cx="225" cy="95" r="4"/><circle cx="260" cy="45" r="4"/><circle cx="195" cy="80" r="4"/><circle cx="270" cy="100" r="4"/><circle cx="185" cy="40" r="4"/><circle cx="250" cy="120" r="4"/>
+        </g>
+        <!-- cluster C (blue/acidic) -->
+        <g fill="#184ff2" opacity=".7">
+          <circle cx="130" cy="170" r="4"/><circle cx="160" cy="185" r="4"/><circle cx="110" cy="195" r="4"/><circle cx="175" cy="160" r="4"/><circle cx="145" cy="150" r="4"/><circle cx="195" cy="190" r="4"/><circle cx="120" cy="155" r="4"/>
+        </g>
+        <!-- assign lines -->
+        <g stroke="#999" stroke-width="1" stroke-dasharray="2 2">
+          <line x1="120" y1="55" x2="78" y2="68"/><line x1="195" y1="80" x2="232" y2="75"/><line x1="175" y1="160" x2="150" y2="173"/>
+        </g>
+        <!-- old centroids -->
+        <g fill="none" stroke="#111" stroke-width="1.5">
+          <circle cx="100" cy="100" r="7"/><circle cx="215" cy="105" r="7"/><circle cx="170" cy="200" r="7"/>
+        </g>
+        <!-- moves -->
+        <g stroke="#111" stroke-width="1.5" fill="none" marker-end="url(#ah)">
+          <line x1="96" y1="94" x2="82" y2="72"/><line x1="220" y1="99" x2="230" y2="80"/><line x1="165" y1="195" x2="153" y2="178"/>
+        </g>
+        <defs><marker id="ah" markerWidth="8" markerHeight="8" refX="6" refY="4" orient="auto"><path d="M0 0L8 4L0 8z" fill="#111"/></marker></defs>
+        <!-- new centroids -->
+        <g fill="#111"><path d="M78 60l3 6 7 1-5 5 1 7-6-3-6 3 1-7-5-5 7-1z"/><path d="M232 67l3 6 7 1-5 5 1 7-6-3-6 3 1-7-5-5 7-1z"/><path d="M150 164l3 6 7 1-5 5 1 7-6-3-6 3 1-7-5-5 7-1z"/></g>
+        <text x="8" y="225" font-size="10.5" fill="#999">○ old centroid → ★ new centroid (mean of its points)</text>
+      </svg>
+      <div style="flex:1">
+        <div class="fbox math" style="margin-top:0;white-space:nowrap;font-size:15px">
+          <b style="font-family:'Segoe UI';font-size:12px;color:#555">① assign</b><br>
+          <i>k</i>(<i>p</i>) = argmin<sub><i>k</i></sub> ‖ <i>z<sub>p</sub></i> − <i>c<sub>k</sub></i> ‖²<br>
+          <b style="font-family:'Segoe UI';font-size:12px;color:#555">② update</b><br>
+          <i>c<sub>k</sub></i> = mean{ <i>z<sub>p</sub></i> : <i>k</i>(<i>p</i>) = <i>k</i> }
+        </div>
+        <div class="fbox math" style="font-size:14.5px;white-space:nowrap">
+          <b style="font-family:'Segoe UI';font-size:12px;color:#555">mini-batch version</b><br>
+          for each <i>z</i> in a 100k batch:<br>
+          <i>n<sub>k</sub></i> ← <i>n<sub>k</sub></i> + 1, &nbsp;<i>η</i> = 1/<i>n<sub>k</sub></i><br>
+          <i>c<sub>k</sub></i> ← (1 − <i>η</i>) <i>c<sub>k</sub></i> + <i>η z</i>
+        </div>
+      </div>
+    </div>
+    <p style="margin-top:8px">Dashed lines split the space into the regions nearest each centroid. Because there is <b>one</b> fit for all of India, cluster <i>k</i> is the same point in soil space in every district.</p>
+  </div>
+
+  <!-- B: choosing K -->
+  <div class="panel">
+    <h2>Choosing K — no metric picks one</h2>
+    <div class="ps">measured on the full fit (CH on 1 M px, silhouette on 20k px)</div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+      <div class="fbox math" style="margin-top:0;font-size:14.5px">
+        CH = <span style="display:inline-block;vertical-align:middle;text-align:center"><span style="display:block;border-bottom:1px solid #111;padding:0 3px">SSB / (<i>K</i>−1)</span><span style="display:block;padding:0 3px">SSW / (<i>N</i>−<i>K</i>)</span></span>
+        <div style="font-size:11.5px;color:#666;line-height:1.4;font-family:'Segoe UI'">between- vs within-cluster spread · higher = better separated</div>
+      </div>
+      <div class="fbox math" style="margin-top:0;font-size:14.5px">
+        <i>s</i>(<i>p</i>) = <span style="display:inline-block;vertical-align:middle;text-align:center"><span style="display:block;border-bottom:1px solid #111;padding:0 3px"><i>b</i>(<i>p</i>) − <i>a</i>(<i>p</i>)</span><span style="display:block;padding:0 3px">max(<i>a</i>, <i>b</i>)</span></span>
+        <div style="font-size:11.5px;color:#666;line-height:1.4;font-family:'Segoe UI'"><i>a</i>: own cluster, <i>b</i>: nearest other · range −1…1</div>
+      </div>
+    </div>
+    <svg width="100%" height="118" viewBox="0 0 440 118" style="margin-top:8px">
+      <!-- silhouette on 0..1 -->
+      <text x="0" y="12" font-size="11" fill="#555" font-weight="600">Silhouette (full 0–1 scale)</text>
+      <line x1="30" y1="22" x2="30" y2="100" stroke="#ccc"/><line x1="30" y1="100" x2="200" y2="100" stroke="#ccc"/>
+      <text x="24" y="26" font-size="9" fill="#999" text-anchor="end">1.0</text><text x="24" y="103" font-size="9" fill="#999" text-anchor="end">0</text>
+      <line x1="30" y1="61" x2="200" y2="61" stroke="#f0f0f0"/><text x="24" y="64" font-size="9" fill="#999" text-anchor="end">0.5</text>
+      <polyline points="60,83.7 115,84.1 170,84.6" fill="none" stroke="#1d4ed8" stroke-width="2"/>
+      <g fill="#1d4ed8"><circle cx="60" cy="83.7" r="3.5"/><circle cx="115" cy="84.1" r="4.5"/><circle cx="170" cy="84.6" r="3.5"/></g>
+      <text x="60" y="113" font-size="10" fill="#777" text-anchor="middle">20</text><text x="115" y="113" font-size="10" fill="#111" font-weight="700" text-anchor="middle">25</text><text x="170" y="113" font-size="10" fill="#777" text-anchor="middle">30</text>
+      <text x="115" y="75" font-size="10" fill="#1d4ed8" text-anchor="middle">≈ 0.20, flat</text>
+      <!-- CH -->
+      <text x="240" y="12" font-size="11" fill="#555" font-weight="600">Calinski–Harabasz (×1000)</text>
+      <line x1="270" y1="22" x2="270" y2="100" stroke="#ccc"/><line x1="270" y1="100" x2="440" y2="100" stroke="#ccc"/>
+      <text x="264" y="26" font-size="9" fill="#999" text-anchor="end">250</text><text x="264" y="103" font-size="9" fill="#999" text-anchor="end">190</text>
+      <polyline points="300,34.7 355,63.3 410,89.6" fill="none" stroke="#b45309" stroke-width="2"/>
+      <g fill="#b45309"><circle cx="300" cy="34.7" r="3.5"/><circle cx="355" cy="63.3" r="4.5"/><circle cx="410" cy="89.6" r="3.5"/></g>
+      <text x="300" y="113" font-size="10" fill="#777" text-anchor="middle">20</text><text x="355" y="113" font-size="10" fill="#111" font-weight="700" text-anchor="middle">25</text><text x="410" y="113" font-size="10" fill="#777" text-anchor="middle">30</text>
+      <text x="395" y="45" font-size="10" fill="#b45309" text-anchor="middle">falls with K</text>
+    </svg>
+    <table>
+      <thead><tr><th>K</th><th>CH</th><th>Silhouette</th><th>Inertia (SSW)</th></tr></thead>
+      <tbody>
+        <tr><td>20</td><td>240,242</td><td>0.209</td><td>8.19 × 10⁷</td></tr>
+        <tr class="pick"><td>25 ✓</td><td>218,245</td><td>0.204</td><td>7.31 × 10⁷</td></tr>
+        <tr><td>30</td><td>198,005</td><td>0.198</td><td>6.76 × 10⁷</td></tr>
+      </tbody>
+    </table>
+    <p style="margin-top:8px">CH keeps falling (K = 10–40 also tried), silhouette is flat near 0.2 and inertia has no elbow → Indian soils form a <b>continuum</b>, not natural blobs. <b>K = 25 was chosen for interpretability</b>, inside the agreed 20–30 range.</p>
+  </div>
+
+  <!-- C: vocabulary -->
+  <div class="panel">
+    <h2>Result — a shared soil vocabulary</h2>
+    <div class="ps">25 centroids, converted back to real units: <span class="math" style="font-size:14px"><i>x</i> = <i>c</i> · IQR + med</span></div>
+    <table>
+      <thead><tr><th></th><th>Cluster</th><th>clay %</th><th>sand %</th><th>pH</th><th>SOC g/kg</th><th>national share</th></tr></thead>
+      <tbody>
+        <tr><td><span style="display:inline-block;width:14px;height:14px;border-radius:3px;background:#f21818"></span></td><td>2 · arid sandy</td><td>24</td><td>56</td><td>7.9</td><td>6</td><td>4.6 %</td></tr>
+        <tr><td><span style="display:inline-block;width:14px;height:14px;border-radius:3px;background:#bf644d"></span></td><td>9 · heavy black clay</td><td>46</td><td>23</td><td>7.3</td><td>13</td><td>5.3 %</td></tr>
+        <tr><td><span style="display:inline-block;width:14px;height:14px;border-radius:3px;background:#babf4d"></span></td><td>7 · clayey, high CEC</td><td>39</td><td>19</td><td>7.2</td><td>14</td><td>6.1 %</td></tr>
+        <tr><td><span style="display:inline-block;width:14px;height:14px;border-radius:3px;background:#61f218"></span></td><td>5 · alluvial loam</td><td>24</td><td>39</td><td>7.6</td><td>15</td><td>4.9 %</td></tr>
+        <tr><td><span style="display:inline-block;width:14px;height:14px;border-radius:3px;background:#184ff2"></span></td><td>1 · acidic upland</td><td>28</td><td>35</td><td>5.5</td><td>28</td><td>3.5 %</td></tr>
+        <tr><td><span style="display:inline-block;width:14px;height:14px;border-radius:3px;background:#784dbf"></span></td><td>8 · organic-rich</td><td>21</td><td>45</td><td>6.2</td><td>82</td><td>1.7 %</td></tr>
+      </tbody>
+    </table>
+    <p style="font-size:11px;color:#999;margin-top:2px">6 of 25 shown. Names are informal readings of the centroid values, not official soil classes.</p>
+    <div class="fbox" style="background:var(--out-bg);border-color:#e1d5fb;margin-top:10px">
+      <p style="font-size:12.5px"><b>Why this matters:</b> with a per-district fit (the old Method 1), “cluster 0” in Nagpur and “cluster 0” in Bikaner were unrelated points, so ‖<i>c</i><sup>(A)</sup> − <i>c</i><sup>(B)</sup>‖ meant nothing. Now every district's descriptor <i>h<sub>d</sub></i> is a vector over the <b>same</b> 25 centroids, so any two districts can be compared directly.</p>
+    </div>
+  </div>
+</div>
+
+<div class="foot">
+  <span>Code: <code>tools/soilgrids/export_all_pixels.py</code> → <code>fit_global_full.py</code> · output in <code>soil/global_clusters/</code></span>
+  <span>Figure 1 of 2 — continued in Figure 2: serving the clusters as a per-pixel map</span>
+</div>
+
+</body>
+</html>

@@ -1,10 +1,10 @@
 """
 Step 4a — Download the merged annual ERA5 weekly GEE asset to a local CSV.
 
-Reads from era5_weekly_{year} (the single asset produced by merge_weekly.py).
+Reads from era5_soi_weekly_{year} (the single asset produced by merge_weekly.py).
 Fetches in batches so GEE response limits are not hit.
 
-Output: era5/weekly/ERA5_weekly_{year}.csv
+Output: era5/weekly_soi/ERA5_weekly_{year}.csv
 
 Usage:
     python -m tools.era5.download_weekly --year 2025
@@ -16,10 +16,7 @@ import argparse
 import csv
 import sys
 
-from .config import GEE_PROJECT, weekly_asset_id
-from .aggregate import ERA5_DATA_DIR
-
-WEEKLY_DIR = ERA5_DATA_DIR / "weekly"
+from .config import GEE_PROJECT, WEEKLY_DIR, weekly_asset_id
 
 WEEKLY_COLUMNS = [
     "year", "week_num", "week_start",

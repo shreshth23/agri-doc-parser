@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Soil Clusters Map</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<style>
+:root { --bg:#0d0f14; --surface:#151820; --border:#252a38; --text:#e2e6f0; --muted:#8089a8; --accent:#4f8ef7; }
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: system-ui, sans-serif; background: var(--bg); color: var(--text); font-size: 13px; display: flex; height: 100vh; }
+#side { width: 340px; background: var(--surface); border-right: 1px solid var(--border); display: flex; flex-direction: column; }
+#side header { padding: 12px 14px; border-bottom: 1px solid var(--border); }
+#side h1 { font-size: 15px; }
+#side p.sub { color: var(--muted); font-size: 11.5px; margin-top: 3px; }
+.ctl { padding: 10px 14px; border-bottom: 1px solid var(--border); display: grid; gap: 8px; }
+.ctl label { color: var(--muted); font-size: 11.5px; display: flex; justify-content: space-between; }
+input[type=text] { width: 100%; padding: 6px 8px; background: var(--bg); border: 1px solid var(--border); color: var(--text); border-radius: 6px; }
+button { background: var(--bg); border: 1px solid var(--border); color: var(--text); border-radius: 6px; padding: 5px 9px; cursor: pointer; }
+button:hover { border-color: var(--accent); }
+#legend { overflow-y: auto; flex: 1; padding: 6px 8px; }
+.row { display: grid; grid-template-columns: 18px 26px 1fr; gap: 8px; align-items: center; padding: 4px 6px; border-radius: 6px; cursor: pointer; }
+.row:hover { background: var(--bg); }
+.row.on { outline: 1px solid var(--accent); }
+.sw { width: 18px; height: 18px; border-radius: 4px; }
+.row .id { font-weight: 600; }
+.row .pr { color: var(--muted); font-size: 11px; }
+#map { flex: 1; }
+#info { position: absolute; z-index: 1000; right: 12px; top: 12px; width: 300px; background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 12px; display: none; max-height: 80vh; overflow-y: auto; }
+#info h2 { font-size: 14px; }
+#info .s { color: var(--muted); font-size: 11.5px; margin-bottom: 8px; }
+.bar { display: grid; grid-template-columns: 26px 1fr 42px; gap: 6px; align-items: center; margin: 3px 0; font-size: 11.5px; }
+.bar div.f { height: 10px; border-radius: 3px; }
+#msg { position: absolute; z-index: 1000; left: 356px; top: 12px; background: #3a1d22; border: 1px solid #7a2f3a; color: #ffb4bd; padding: 8px 12px; border-radius: 8px; display: none; max-width: 520px; font-size: 12px; }
+</style>
+</head>
+<body>
+<div id="side">
+  <header>
+    <h1>National soil clusters</h1>
+    <p class="sub" id="sub">loading…</p>
+  </header>
+  <div class="ctl">
+    <label>Pixel opacity <span id="opv">0.85</span></label>
+    <input type="range" id="op" min="0.2" max="1" step="0.05" value="0.85">
+    <input type="text" id="q" list="dl" placeholder="Search district…">
+    <datalist id="dl"></datalist>
+    <div style="display:flex;gap:6px">
+      <button id="reset">Show all clusters</button>
+      <button id="bnd">Toggle boundaries</button>
+    </div>
+    <p class="sub" style="color:var(--muted);font-size:11px">Hue = cluster (ordered by soil similarity: nearby hues = similar soil). Click a swatch to isolate one cluster.</p>
+  </div>
+  <div id="legend"></div>
+</div>
+<div id="map"></div>
+<div id="info"></div>
+<div id="msg"></div>
+<script>
+const map = L.map("map", { zoomControl: true }).setView([22.5, 80], 5);
+L.tileLayer("https://{s}.basemaps.cartocdn.com/dark_nolabels/{z}/{x}/{y}{r}.png", { attribution: "© OSM, CARTO · SoilGrids via GEE", maxZoom: 12 }).addTo(map);
+
+map.createPane("pixels"); map.getPane("pixels").style.zIndex = 250;
+let clusters = [], labels = {}, pixelLayer = null, only = null, opacity = 0.85, boundaries = null, bndOn = true;
+const $ = id => document.getElementById(id);
+const colorOf = k => "#" + clusters[k].color;
+function showMsg(t) { $("msg").textContent = t; $("msg").style.display = t ? "block" : "none"; }
+
+async function setTiles() {
+  showMsg("");
+  const res = await fetch("api/tiles" + (only === null ? "" : "?only=" + only));
+  if (!res.ok) { showMsg((await res.json()).detail || "tile request failed"); return; }
+  const { url } = await res.json();
+  if (pixelLayer) map.removeLayer(pixelLayer);
+  pixelLayer = L.tileLayer(url, { opacity, maxZoom: 12, pane: "pixels" }).addTo(map);
+  document.querySelectorAll(".row").forEach(r => r.classList.toggle("on", +r.dataset.k === only));
+}
+
+function buildLegend() {
+  const box = $("legend"); box.innerHTML = "";
+  [...clusters].sort((a, b) => a.hue_deg - b.hue_deg || a.id - b.id).forEach(c => {
+    const d = document.createElement("div");
+    d.className = "row"; d.dataset.k = c.id;
+    d.innerHTML = `<div class="sw" style="background:#${c.color}"></div><div class="id">${c.id}</div>
+      <div class="pr">${Object.entries(c.props).map(([k, v]) => k + " " + v).join(" · ")}</div>`;
+    d.onclick = () => { only = (only === c.id) ? null : c.id; setTiles(); };
+    box.appendChild(d);
+  });
+}
+
+function showDistrict(p) {
+  const lab = labels[p.ADM2_CODE];
+  const box = $("info"); box.style.display = "block";
+  if (!lab) { box.innerHTML = `<h2>${p.ADM2_NAME}</h2><div class="s">${p.ADM1_NAME}</div>No soil pixels for this district.`; return; }
+  const rows = Object.entries(lab.counts).map(([k, n]) => [+k, n]).sort((a, b) => b[1] - a[1]);
+  box.innerHTML = `<h2>${p.ADM2_NAME}</h2><div class="s">${p.ADM1_NAME} · ${lab.total.toLocaleString()} px · dominant cluster ${lab.dominant}</div>` +
+    rows.map(([k, n]) => { const f = n / lab.total; return `<div class="bar"><span>c${k}</span>
+      <div><div class="f" style="width:${Math.max(f * 100, 1)}%;background:${colorOf(k)}"></div></div><span>${(f * 100).toFixed(1)}%</span></div>`; }).join("");
+}
+
+function zoomTo(layer) { map.fitBounds(layer.getBounds(), { maxZoom: 9 }); }
+
+async function init() {
+  const cres = await fetch("api/clusters"), cr = await cres.json();
+  if (!cres.ok) { $("sub").textContent = "not ready"; showMsg(cr.detail || "cluster files failed to load"); return; }
+  clusters = cr.clusters; $("sub").textContent = `${cr.crop} · K = ${cr.k}`;
+  buildLegend();
+  const lres = await fetch("api/labels");
+  if (lres.ok) labels = await lres.json();
+  setTiles();
+  const geo = await (await fetch("api/geo")).json();
+  const byName = {};
+  boundaries = L.geoJSON(geo, {
+    style: { color: "#ffffff", weight: 0.4, opacity: 0.35, fillOpacity: 0 },
+    onEachFeature: (f, layer) => {
+      const p = f.properties, label = `${p.ADM2_NAME}, ${p.ADM1_NAME}`;
+      byName[label] = { layer, p };
+      layer.on("click", () => { showDistrict(p); layer.setStyle({ color: "#fff", weight: 2, opacity: 1 }); setTimeout(() => boundaries.resetStyle(layer), 1500); });
+    }
+  }).addTo(map);
+  $("dl").innerHTML = Object.keys(byName).sort().map(n => `<option value="${n}">`).join("");
+  $("q").onchange = e => { const h = byName[e.target.value]; if (h) { zoomTo(h.layer); showDistrict(h.p); } };
+}
+
+$("op").oninput = e => { opacity = +e.target.value; $("opv").textContent = opacity; if (pixelLayer) pixelLayer.setOpacity(opacity); };
+$("reset").onclick = () => { only = null; setTiles(); };
+$("bnd").onclick = () => { bndOn = !bndOn; if (boundaries) bndOn ? boundaries.addTo(map) : map.removeLayer(boundaries); };
+init().catch(e => showMsg(String(e)));
+</script>
+</body>
+</html>

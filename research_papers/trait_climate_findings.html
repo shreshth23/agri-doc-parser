@@ -1,0 +1,469 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Trait–Climate Filter Findings</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:opsz,wght@8..60,500;8..60,600;8..60,700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --paper:      #eef0e6;
+    --paper-2:    #f7f8f1;
+    --ink:        #1f2a22;
+    --ink-soft:   #51604f;
+    --ink-faint:  #7c8874;
+    --line:       #ccd3bc;
+    --line-soft:  #dde1d1;
+
+    --climate:      #2f6f8f;
+    --climate-soft: #dbe7eb;
+    --climate-ink:  #1c4457;
+
+    --trait:      #a8681f;
+    --trait-soft: #f1e3c9;
+    --trait-ink:  #6f4514;
+
+    --good:       #3f7a4f;
+    --good-soft:  #dfeadd;
+    --mod:        #9c7a17;
+    --mod-soft:   #f0e6c4;
+    --low:        #7c8574;
+    --low-soft:   #e4e6da;
+    --none:       #a15040;
+    --none-soft:  #f2e0da;
+  }
+  @media (prefers-color-scheme: dark){
+    :root:not([data-theme="light"]){
+      --paper:#12160f; --paper-2:#191f14; --ink:#e9ecdf; --ink-soft:#b7c0ab; --ink-faint:#85906f;
+      --line:#333c28; --line-soft:#262e1c;
+      --climate:#7cb8d3; --climate-soft:#1c3742; --climate-ink:#bfe1ee;
+      --trait:#e2ac66; --trait-soft:#3c2e17; --trait-ink:#f1cd97;
+      --good:#79c288; --good-soft:#1f3323; --mod:#d8bd58; --mod-soft:#3a3212;
+      --low:#9aa38a; --low-soft:#262c1e; --none:#d98d78; --none-soft:#3a241d;
+    }
+  }
+  :root[data-theme="dark"]{
+    --paper:#12160f; --paper-2:#191f14; --ink:#e9ecdf; --ink-soft:#b7c0ab; --ink-faint:#85906f;
+    --line:#333c28; --line-soft:#262e1c;
+    --climate:#7cb8d3; --climate-soft:#1c3742; --climate-ink:#bfe1ee;
+    --trait:#e2ac66; --trait-soft:#3c2e17; --trait-ink:#f1cd97;
+    --good:#79c288; --good-soft:#1f3323; --mod:#d8bd58; --mod-soft:#3a3212;
+    --low:#9aa38a; --low-soft:#262c1e; --none:#d98d78; --none-soft:#3a241d;
+  }
+
+  *{ box-sizing:border-box; }
+  html,body{ margin:0; padding:0; }
+  body{
+    background:var(--paper); color:var(--ink);
+    font-family:"IBM Plex Sans", ui-sans-serif, "Segoe UI", system-ui, sans-serif;
+    font-size:15.5px; line-height:1.55;
+  }
+  .page{ max-width:900px; margin:0 auto; padding:52px 26px 90px; }
+
+  h1,h2,h3{ font-family:"Source Serif 4", ui-serif, Georgia, serif; font-weight:600; color:var(--ink); text-wrap:balance; margin:0; }
+
+  header.masthead{ padding-bottom:22px; border-bottom:1px solid var(--line); margin-bottom:8px; }
+  .eyebrow{ font-family:"IBM Plex Mono", ui-monospace, monospace; font-size:12px; letter-spacing:.09em; text-transform:uppercase; color:var(--ink-faint); margin-bottom:12px; display:flex; gap:9px; align-items:center; }
+  .eyebrow .dot{ width:6px; height:6px; border-radius:50%; background:var(--trait); }
+  h1.title{ font-size:29px; line-height:1.2; }
+  .subtitle{ margin-top:8px; font-size:15px; color:var(--ink-soft); max-width:64ch; }
+
+  /* tabs */
+  .tabbar{ display:flex; gap:4px; margin:26px 0 30px; border-bottom:1px solid var(--line); }
+  .tabbtn{
+    font-family:"IBM Plex Mono", monospace; font-size:12.5px; letter-spacing:.04em; text-transform:uppercase;
+    background:none; border:none; cursor:pointer; color:var(--ink-faint);
+    padding:10px 4px; margin-right:22px; border-bottom:2px solid transparent; transition:color .15s, border-color .15s;
+  }
+  .tabbtn:hover{ color:var(--ink); }
+  .tabbtn.active{ color:var(--ink); border-bottom-color:var(--trait); }
+  .tabpanel{ display:none; }
+  .tabpanel.active{ display:block; }
+
+  section{ margin-top:38px; }
+  section:first-child{ margin-top:0; }
+  section > h2{ font-size:19px; margin-bottom:4px; }
+  .section-note{ color:var(--ink-soft); font-size:13.5px; max-width:68ch; margin-bottom:16px; }
+
+  /* headline tiles */
+  .tiles{ display:grid; grid-template-columns:repeat(3,1fr); gap:12px; }
+  .tile{ background:var(--paper-2); border:1px solid var(--line); border-radius:3px; padding:14px 15px 16px; }
+  .tile .tag{ font-family:"IBM Plex Mono", monospace; font-size:10.5px; letter-spacing:.06em; text-transform:uppercase; padding:2px 6px; border-radius:2px; display:inline-block; }
+  .tile.supported .tag{ background:var(--good-soft); color:var(--good); }
+  .tile.partial .tag{ background:var(--mod-soft); color:var(--mod); }
+  .tile.unsupported .tag{ background:var(--none-soft); color:var(--none); }
+  .tile h3{ font-size:14.5px; margin-top:9px; line-height:1.3; }
+  .tile p{ font-size:12.5px; color:var(--ink-soft); margin:6px 0 0; }
+
+  /* rule cards */
+  .rule{ border:1px solid var(--line); border-radius:4px; background:var(--paper-2); padding:18px 20px 20px; margin-bottom:16px; }
+  .rule-head{ display:flex; justify-content:space-between; align-items:baseline; gap:10px; flex-wrap:wrap; }
+  .rule-num{ font-family:"IBM Plex Mono", monospace; font-size:11px; color:var(--ink-faint); letter-spacing:.06em; }
+  .rule h3{ font-size:16.5px; margin-top:3px; }
+  .confidence{ font-family:"IBM Plex Mono", monospace; font-size:10.5px; letter-spacing:.05em; text-transform:uppercase; padding:3px 8px; border-radius:12px; white-space:nowrap; }
+  .confidence.high{ background:var(--good-soft); color:var(--good); }
+  .confidence.mod{ background:var(--mod-soft); color:var(--mod); }
+  .confidence.low{ background:var(--low-soft); color:var(--ink-faint); }
+  .confidence.none{ background:var(--none-soft); color:var(--none); }
+  .rule ul, .card ul{ margin:12px 0 0; padding-left:19px; }
+  .rule li, .card li{ margin-bottom:6px; font-size:13.8px; color:var(--ink-soft); }
+  .rule li b, .card li b{ color:var(--ink); font-weight:600; }
+  .rule li:last-child, .card li:last-child{ margin-bottom:0; }
+
+  .field-chip{ font-family:"IBM Plex Mono", monospace; font-size:11.5px; padding:1px 7px; border-radius:3px; white-space:nowrap; display:inline-block; }
+  .field-chip.climate{ background:var(--climate-soft); color:var(--climate-ink); }
+  .field-chip.trait{ background:var(--trait-soft); color:var(--trait-ink); }
+
+  .legend{ display:flex; gap:16px; flex-wrap:wrap; font-size:12.5px; color:var(--ink-soft); margin-top:14px; }
+  .legend span{ display:inline-flex; align-items:center; gap:6px; }
+  .swatch{ width:10px; height:10px; border-radius:3px; display:inline-block; }
+
+  /* paper cards (evidence log) */
+  .group-label{
+    font-family:"IBM Plex Mono", monospace; font-size:11px; letter-spacing:.07em; text-transform:uppercase;
+    color:var(--ink-faint); margin:26px 0 10px;
+  }
+  .group-label:first-child{ margin-top:0; }
+  .card{ border:1px solid var(--line); border-radius:4px; padding:14px 17px 15px; margin-bottom:10px; background:var(--paper-2); }
+  .card.dim{ opacity:.72; }
+  .card-head{ display:flex; justify-content:space-between; align-items:baseline; gap:10px; flex-wrap:wrap; }
+  .card-head a{ color:var(--ink); text-decoration:none; border-bottom:1px solid var(--line); }
+  .card-head a:hover{ color:var(--climate-ink); border-bottom-color:var(--climate); }
+  .card-head h3{ font-size:15px; font-weight:600; }
+  .card-meta{ font-family:"IBM Plex Mono", monospace; font-size:10.5px; color:var(--ink-faint); margin-top:2px; }
+  a.pagelink{ color:var(--climate-ink); text-decoration:none; border-bottom:1px dotted var(--climate); white-space:nowrap; }
+  a.pagelink:hover{ border-bottom-style:solid; }
+
+  .xlsx-note{ font-size:13px; color:var(--ink-soft); }
+  .xlsx-note a{ color:var(--ink); }
+
+  /* gap list */
+  .gap-list{ list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:10px; }
+  .gap-item{ border:1px solid var(--line); border-radius:4px; background:var(--paper-2); padding:13px 16px; }
+  .gap-item .gname{ font-weight:600; font-size:14.5px; color:var(--ink); }
+  .gap-item .gwhy{ font-size:13.5px; color:var(--ink-soft); margin-top:5px; }
+
+  footer{ margin-top:44px; padding-top:18px; border-top:1px solid var(--line); font-size:12.5px; color:var(--ink-faint); }
+  footer p{ margin:5px 0; max-width:74ch; }
+
+  code{ font-family:"IBM Plex Mono", monospace; font-size:.92em; }
+
+  @media (max-width:640px){
+    .tiles{ grid-template-columns:1fr; }
+    .page{ padding:36px 16px 64px; }
+    h1.title{ font-size:23px; }
+  }
+</style>
+</head>
+<body>
+<div class="page">
+
+  <header class="masthead">
+    <div class="eyebrow"><span class="dot"></span>VARTA-Seeds &middot; District Scoring &middot; Research Notes</div>
+    <h1 class="title">Can variety traits narrow the district shortlist?</h1>
+    <p class="subtitle">13 papers in this folder, checked for evidence that variety morphology/phenology can add a second filter on top of the existing pure-climate district ranking. Every claim below links straight to the source PDF and page.</p>
+  </header>
+
+  <div class="tabbar">
+    <button class="tabbtn active" data-tab="findings">Findings</button>
+    <button class="tabbtn" data-tab="gaps">Missing Inputs</button>
+  </div>
+
+  <div id="tab-findings" class="tabpanel active">
+
+    <section>
+      <div class="tiles">
+        <div class="tile supported">
+          <span class="tag">Well supported</span>
+          <h3>Flowering-stage heat &rarr; sterility</h3>
+          <p>2 papers land in the same ~32&ndash;38&deg;C band at anthesis (the flowering stage) &mdash; but one is citing a 1978 source secondhand, not an independent measurement. See below.</p>
+        </div>
+        <div class="tile partial">
+          <span class="tag">Partially supported</span>
+          <h3>Height &rarr; drought tolerance</h3>
+          <p>1 strong trial + 1 corroborating review. Direction flips in flood-prone districts.</p>
+        </div>
+        <div class="tile unsupported">
+          <span class="tag">Zero evidence found</span>
+          <h3>Tall stem &rarr; wind / lodging</h3>
+          <p>The original example. None of the 13 papers mention wind speed or lodging &mdash; not confirmed, not refuted.</p>
+        </div>
+      </div>
+    </section>
+
+    <section>
+      <h2>Recommended filter rules</h2>
+      <p class="section-note">The only two rules with a direction, a mechanism, and (mostly) a number behind them. Both reuse fields we already store.</p>
+
+      <div class="rule">
+        <div class="rule-head">
+          <div><div class="rule-num">RULE 01</div><h3>Exclude targets that overheat at flowering</h3></div>
+          <span class="confidence high">high confidence</span>
+        </div>
+        <ul>
+          <li><b>Rule:</b> flag target districts where flowering-window <span class="field-chip climate">era5.temp_max_C</span> (daily max temperature) exceeds a threshold set by the variety's own <span class="field-chip trait">tolerance_heat</span> &mdash; sensitive ~32&ndash;34&deg;C, moderate ~35&ndash;37&deg;C, tolerant ~38&ndash;40&deg;C (Satake &amp; Yoshida 1978 bands, via Deb et al.); Megala et al. independently reports a close but not identical &gt;33&deg;C onset / &gt;38&deg;C severe.</li>
+          <li><b>Evidence:</b>
+            Megala et al. 2020 &mdash; <a class="pagelink" href="s40003-019-00443-5.pdf#page=1" target="_blank">abstract/thresholds p.291</a>,
+            <a class="pagelink" href="s40003-019-00443-5.pdf#page=4" target="_blank">panicle-temp data p.294&ndash;296</a>,
+            <a class="pagelink" href="s40003-019-00443-5.pdf#page=7" target="_blank">correlation table p.297</a>
+          </li>
+          <li>Deb, Paul &amp; Bhattacharya 2024 &mdash; <a class="pagelink" href="J%20Agronomy%20Crop%20Science%20-%202024%20-%20Deb%20-%20Adjustments%20of%20flower%20opening%20time%20and%20duration%20in%20tropical%20rice%20%20Oryza%20sativa%20ssp.pdf#page=11" target="_blank">sterility bands p.11</a> (cites Satake &amp; Yoshida 1978)</li>
+          <li>Shabnam et al. 2023 &mdash; <a class="pagelink" href="1692426530.pdf#page=4" target="_blank">yield/quality vs. heat p.1094</a></li>
+          <li><b>Caveat:</b> Deb et al. found the direction of the heat&ndash;flowering-time shift flips winter vs. summer. Use the thresholds as hard cutoffs, not a slope.</li>
+          <li><b>Provenance:</b> the 32&ndash;40&deg;C bands trace to Satake &amp; Yoshida 1978, a paper not in this folder &mdash; we only have Deb et al.'s secondhand citation of it, read by an automated pass, not independently verified against the primary source. Treat these numbers as "this is what rice-heat literature commonly cites," not as independently confirmed &mdash; check p.11 of the Deb PDF yourself before quoting them.</li>
+        </ul>
+      </div>
+
+      <div class="rule">
+        <div class="rule-head">
+          <div><div class="rule-num">RULE 02</div><h3>Weight height against pre-flowering rainfall</h3></div>
+          <span class="confidence mod">moderate confidence</span>
+        </div>
+        <ul>
+          <li><b>Rule:</b> for <span class="field-chip trait">stem_length = Tall</span> + non-tolerant <span class="field-chip trait">tolerance_drought</span>, penalize targets with low <span class="field-chip climate">era5.rainfall_mm</span> in the 20-to-10-day window before flowering. Flip the sign for flood-prone/high-rainfall targets &mdash; tall stature is favorable under standing water.</li>
+          <li><b>Evidence:</b> Subiramaniyan et al. 2024 &mdash;
+            <a class="pagelink" href="au.172175957.75063329_v1.pdf#page=2" target="_blank">vulnerable window p.2</a>,
+            <a class="pagelink" href="au.172175957.75063329_v1.pdf#page=5" target="_blank">height/root data p.5</a> (cites Matsushima 1962)
+          </li>
+          <li>Amudha et al. 2023 &mdash;
+            <a class="pagelink" href="IJTK-3389.pdf#page=3" target="_blank">tall &times; deepwater p.19</a>,
+            <a class="pagelink" href="IJTK-3389.pdf#page=10" target="_blank">Kattuyanam&rarr;TNR2 p.26</a>
+          </li>
+          <li>Deepika &amp; Devaraju 2023 &mdash; <a class="pagelink" href="9.pdf#page=5" target="_blank">official size-category&rarr;cm calibration p.76</a> (Table 2)</li>
+          <li><b>Caveat:</b> the stronger signal in the source trial was <i>root length</i>, which we don't extract at all &mdash; height is a weaker, secondary proxy.</li>
+        </ul>
+      </div>
+
+      <div class="legend">
+        <span><span class="swatch" style="background:var(--climate-soft); border:1px solid var(--climate)"></span> ERA5 climate field</span>
+        <span><span class="swatch" style="background:var(--trait-soft); border:1px solid var(--trait)"></span> MongoDB variety field</span>
+      </div>
+    </section>
+
+    <section>
+      <h2>Full evidence log</h2>
+      <p class="section-note">Every paper in this folder, grouped by theme. Click a paper title to open the PDF; page links jump straight to where the claim was found.</p>
+
+      <div class="group-label">Heat &amp; flowering timing</div>
+
+      <div class="card">
+        <div class="card-head">
+          <h3><a href="s40003-019-00443-5.pdf#page=1" target="_blank">Megala et al. 2020</a> &mdash; First Spikelet Opening Time &amp; heat tolerance</h3>
+          <span class="confidence high">high</span>
+        </div>
+        <div class="card-meta">Agric Res 9(3):291&ndash;300 &middot; <code>s40003-019-00443-5.pdf</code></div>
+        <ul>
+          <li>Panicle temp &lt;24&deg;C &rarr; early flowering / heat escape; &gt;25&deg;C &rarr; late, more sterile &mdash; <a class="pagelink" href="s40003-019-00443-5.pdf#page=5" target="_blank">p.295&ndash;296</a></li>
+          <li>This early-flowering trait (first spikelet opening time) correlates with days-to-50%-flowering (r=0.942) and against fertility% (r=&minus;0.702) &mdash; <a class="pagelink" href="s40003-019-00443-5.pdf#page=7" target="_blank">Table 4, p.297</a></li>
+          <li>Maps to: <span class="field-chip trait">days_to_flowering</span> + <span class="field-chip trait">tolerance_heat</span> &times; <span class="field-chip climate">flowering-stage temperature</span></li>
+        </ul>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <h3><a href="J%20Agronomy%20Crop%20Science%20-%202024%20-%20Deb%20-%20Adjustments%20of%20flower%20opening%20time%20and%20duration%20in%20tropical%20rice%20%20Oryza%20sativa%20ssp.pdf#page=1" target="_blank">Deb, Paul &amp; Bhattacharya 2024</a> &mdash; flower opening time &amp; duration vs. daily heat</h3>
+          <span class="confidence high">high&ndash;mod</span>
+        </div>
+        <div class="card-meta">J Agronomy &amp; Crop Science, e12706 &middot; <code>J Agronomy Crop Science - 2024 - Deb - ....pdf</code></div>
+        <ul>
+          <li>Each day's flower-opening window (how long the flowers stay open) gets shorter as temperature rises, in both seasons, R&sup2;=0.95 &mdash; <a class="pagelink" href="J%20Agronomy%20Crop%20Science%20-%202024%20-%20Deb%20-%20Adjustments%20of%20flower%20opening%20time%20and%20duration%20in%20tropical%20rice%20%20Oryza%20sativa%20ssp.pdf#page=8" target="_blank">Fig.6, p.8</a></li>
+          <li>Winter daytime highs advance flowering; summer daytime highs delay it &mdash; the direction flips by season &mdash; <a class="pagelink" href="J%20Agronomy%20Crop%20Science%20-%202024%20-%20Deb%20-%20Adjustments%20of%20flower%20opening%20time%20and%20duration%20in%20tropical%20rice%20%20Oryza%20sativa%20ssp.pdf#page=7" target="_blank">Tables 4&amp;5, p.7</a></li>
+          <li>Sterility bands 32&ndash;34&deg;C sensitive / 35&ndash;37&deg;C moderate / 38&ndash;40&deg;C tolerant, citing Satake &amp; Yoshida 1978 &mdash; <a class="pagelink" href="J%20Agronomy%20Crop%20Science%20-%202024%20-%20Deb%20-%20Adjustments%20of%20flower%20opening%20time%20and%20duration%20in%20tropical%20rice%20%20Oryza%20sativa%20ssp.pdf#page=11" target="_blank">p.11</a></li>
+          <li>Maps to: <span class="field-chip trait">days_to_flowering</span> + <span class="field-chip trait">tolerance_heat</span> &times; <span class="field-chip climate">era5.temp_max_C</span> / <span class="field-chip climate">era5.temp_min_C</span> (daily max/min temperature)</li>
+        </ul>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <h3><a href="1692426530.pdf#page=1" target="_blank">Shabnam et al. 2023</a> &mdash; transplanting date vs. flowering heat</h3>
+          <span class="confidence mod">moderate</span>
+        </div>
+        <div class="card-meta">Indian J Ecology 50(4):1091&ndash;1095 &middot; <code>1692426530.pdf</code></div>
+        <ul>
+          <li>Late transplanting &rarr; hotter flowering window &rarr; lower yield, amylose%, aroma score; higher alkali spread value &mdash; <a class="pagelink" href="1692426530.pdf#page=4" target="_blank">p.1094</a></li>
+          <li>Plant height and leaf area benefited from favorable temperature &amp; solar radiation in early growth &mdash; <a class="pagelink" href="1692426530.pdf#page=2" target="_blank">p.1092</a></li>
+          <li>No new variable &mdash; uses temperature + solar radiation, both already in ERA5</li>
+        </ul>
+      </div>
+
+      <div class="card dim">
+        <div class="card-head">
+          <h3><a href="IJTK-3389.pdf#page=1" target="_blank">Amudha et al. 2023</a> &mdash; early-morning-flowering naming</h3>
+          <span class="confidence mod">moderate</span>
+        </div>
+        <div class="card-meta">Indian J Traditional Knowledge 22(1):17&ndash;29 &middot; <code>IJTK-3389.pdf</code></div>
+        <ul>
+          <li>Thattan Samba / Panamara Samba named &amp; known as early-morning-flowering, heat-escaping &mdash; <a class="pagelink" href="IJTK-3389.pdf#page=5" target="_blank">p.21</a></li>
+          <li>Anecdotal / traditional-knowledge evidence, not a measured trial</li>
+        </ul>
+      </div>
+
+      <div class="card dim">
+        <div class="card-head">
+          <h3><a href="s42977-024-00223-5.pdf#page=1" target="_blank">Deb 2024</a> &mdash; photoperiod sensitivity vs. flowering variability</h3>
+          <span class="confidence low">low&ndash;mod</span>
+        </div>
+        <div class="card-meta">Biologia Futura 75:453&ndash;458 &middot; <code>s42977-024-00223-5.pdf</code></div>
+        <ul>
+          <li>Photoperiod-sensitive cultivars show tighter year-to-year flowering timing (23.8 vs 31.9 min variability) &mdash; <a class="pagelink" href="s42977-024-00223-5.pdf#page=4" target="_blank">Table 6, p.456</a></li>
+          <li>Photoperiod sensitivity (how a variety's flowering timing responds to day length) is a trait we don't currently extract &mdash; see Missing Inputs</li>
+        </ul>
+      </div>
+
+      <div class="card dim">
+        <div class="card-head">
+          <h3><a href="s42977-025-00277-z.pdf#page=1" target="_blank">Deb, Dutta &amp; Nauri 2025</a> &mdash; sunlight intensity vs. flowering</h3>
+          <span class="confidence low">low&ndash;mod</span>
+        </div>
+        <div class="card-meta">Biologia Futura 76:507&ndash;519 &middot; <code>s42977-025-00277-z.pdf</code></div>
+        <ul>
+          <li>&lt;40,000 lux (cloudy) delays flower opening and makes flowers take longer to fully open; how long they stay open overall is unaffected &mdash; <a class="pagelink" href="s42977-025-00277-z.pdf#page=4" target="_blank">p.510&ndash;511</a></li>
+          <li>Confirmed experimentally with artificial shade &mdash; <a class="pagelink" href="s42977-025-00277-z.pdf#page=9" target="_blank">p.515</a></li>
+          <li>Needs sub-daily illuminance (lux) &mdash; finer unit/resolution than our ERA5 solar radiation aggregate</li>
+        </ul>
+      </div>
+
+      <div class="group-label">Morphology &amp; drought / water regime</div>
+
+      <div class="card">
+        <div class="card-head">
+          <h3><a href="au.172175957.75063329_v1.pdf#page=1" target="_blank">Subiramaniyan et al. 2024</a> &mdash; height + root length vs. drought</h3>
+          <span class="confidence high">high</span>
+        </div>
+        <div class="card-meta">preprint &middot; <code>au.172175957.75063329_v1.pdf</code></div>
+        <ul>
+          <li>Drought-tolerant landraces shorter (100&ndash;106cm) &amp; longer-rooted than susceptible ones (125&ndash;127cm) &mdash; <a class="pagelink" href="au.172175957.75063329_v1.pdf#page=5" target="_blank">p.5</a></li>
+          <li>Sensitive window: 20 to 10 days before flowering, citing Matsushima 1962 &mdash; <a class="pagelink" href="au.172175957.75063329_v1.pdf#page=2" target="_blank">p.2</a></li>
+          <li>Maps to: <span class="field-chip trait">stem_length_excluding_panicle</span> + <span class="field-chip trait">tolerance_drought</span> &times; <span class="field-chip climate">pre-flowering rainfall</span></li>
+        </ul>
+      </div>
+
+      <div class="card dim">
+        <div class="card-head">
+          <h3><a href="9.pdf#page=1" target="_blank">Deepika &amp; Devaraju 2023</a> &mdash; official size category &rarr; cm calibration</h3>
+          <span class="confidence low">reference</span>
+        </div>
+        <div class="card-meta">Mysore J Agric Sci 57(2):72&ndash;87 &middot; <code>9.pdf</code></div>
+        <ul>
+          <li>Stem length bands: Very short &lt;91cm / Short 91&ndash;110cm / Medium 111&ndash;130cm &mdash; <a class="pagelink" href="9.pdf#page=5" target="_blank">Table 2, p.76</a></li>
+          <li>Reference only &mdash; no environmental treatment, but calibrates our categorical <span class="field-chip trait">stem_length</span> values to real cm ranges</li>
+        </ul>
+      </div>
+
+      <div class="card dim">
+        <div class="card-head">
+          <h3><a href="2302_23652376.pdf#page=1" target="_blank">Tamilselvi et al. 2025</a> &mdash; simulated (chemical) drought screening</h3>
+          <span class="confidence low">low&ndash;mod</span>
+        </div>
+        <div class="card-meta">Appl Ecol Environ Res 23(2):2365&ndash;2376 &middot; <code>2302_23652376.pdf</code></div>
+        <ul>
+          <li>Germination%, root/shoot length, vigor index decline monotonically as osmotic stress rises &mdash; <a class="pagelink" href="2302_23652376.pdf#page=4" target="_blank">p.2368&ndash;2371</a></li>
+          <li>Genotype-specific collapse thresholds, but in lab osmotic-potential units (bar), not field rainfall</li>
+        </ul>
+      </div>
+
+      <div class="card dim">
+        <div class="card-head">
+          <h3><a href="Basudha_Data-Paper1.pdf#page=1" target="_blank">Debal Deb / Basudha 2018</a> &mdash; folk rice landrace inventory</h3>
+          <span class="confidence low">low</span>
+        </div>
+        <div class="card-meta">Basudha Data Paper No.1 &middot; <code>Basudha_Data-Paper1.pdf</code></div>
+        <ul>
+          <li>~1,500 accessions tagged by land type (upland/lowland/deepwater/coastal saline) &amp; one-word adaptation &mdash; <a class="pagelink" href="Basudha_Data-Paper1.pdf#page=5" target="_blank">p.5</a>, <a class="pagelink" href="Basudha_Data-Paper1.pdf#page=8" target="_blank">p.8</a>, <a class="pagelink" href="Basudha_Data-Paper1.pdf#page=13" target="_blank">p.13</a>, <a class="pagelink" href="Basudha_Data-Paper1.pdf#page=23" target="_blank">p.23</a></li>
+          <li>Provenance catalog, not mechanistic &mdash; flags "land type / water regime" as a variable class we don't have</li>
+        </ul>
+      </div>
+
+      <div class="card dim">
+        <div class="card-head">
+          <h3><a href="PGR10-10.pdf#page=1" target="_blank">Kumar et al. 2010</a> &mdash; altitude vs. trait divergence</h3>
+          <span class="confidence low">low</span>
+        </div>
+        <div class="card-meta">Plant Genetic Resources 8(2):151&ndash;158 &middot; <code>PGR10-10.pdf</code></div>
+        <ul>
+          <li>Jaulia landrace populations diverge in yield/panicle traits across altitude niches (1000&ndash;1800masl) &mdash; <a class="pagelink" href="PGR10-10.pdf#page=4" target="_blank">Table 3, p.154</a></li>
+          <li>Correlational only, no mechanism &mdash; would need a new elevation/DEM layer to use</li>
+        </ul>
+      </div>
+
+      <div class="group-label">Not usable</div>
+
+      <div class="card dim">
+        <div class="card-head">
+          <h3><a href="remotesensing-12-02957-v2.pdf#page=1" target="_blank">Wang et al. 2020</a> &mdash; satellite crop-type classification</h3>
+          <span class="confidence none">n/a</span>
+        </div>
+        <div class="card-meta"><code>remotesensing-12-02957-v2.pdf</code></div>
+        <ul><li>SAR + optical crop mapping. No climate or trait variable at all &mdash; a different data modality entirely.</li></ul>
+      </div>
+
+      <div class="card dim">
+        <div class="card-head">
+          <h3><a href="life-13-00473.pdf#page=1" target="_blank">life-13-00473.pdf</a> &mdash; misfiled</h3>
+          <span class="confidence none">n/a</span>
+        </div>
+        <div class="card-meta"><code>life-13-00473.pdf</code></div>
+        <ul><li>This is a GI-endoscopy anesthesiology review &mdash; unrelated to agriculture. Worth re-sourcing whatever paper this filename was meant to hold.</li></ul>
+      </div>
+
+    </section>
+
+    <section>
+      <p class="xlsx-note">Also in this folder (raw field data behind the Deb et al. flowering-time papers above, not separately mined here &mdash; filenames use the original researchers' shorthand: FOT = flower opening time, FED = flower-exposure duration, PPS/PPI = photoperiod-sensitivity index): <a href="FOT-FED-Seasonal-Temp%20-2020-22-Recalc-2023.xlsx">FOT-FED-Seasonal-Temp -2020-22-Recalc-2023.xlsx</a>, <a href="PPS-PPI-Calculation-%26FOT-Sunny.xlsx">PPS-PPI-Calculation-&amp;FOT-Sunny.xlsx</a>, <a href="Rice%20FOT%20%26%20Illuminance%20%26%20Expt-Summary-2022.xlsx">Rice FOT &amp; Illuminance &amp; Expt-Summary-2022.xlsx</a>.</p>
+    </section>
+
+  </div>
+
+  <div id="tab-gaps" class="tabpanel">
+    <section>
+      <h2>What we'd need but don't have</h2>
+      <p class="section-note">Gaps that came up repeatedly while reading. Worth naming even where we don't act on them yet.</p>
+      <ul class="gap-list">
+        <li class="gap-item">
+          <div class="gname">Sub-daily / peak-hour temperature</div>
+          <div class="gwhy">Most heat-sterility findings are keyed to the ~9:30&ndash;11:00am anthesis window, not a daily mean. ERA5 growth-stage aggregates are almost certainly too coarse.</div>
+        </li>
+        <li class="gap-item">
+          <div class="gname">Canopy / panicle temperature</div>
+          <div class="gwhy">The actual driver in Megala et al. &mdash; a derived quantity (air temp &times; humidity &times; wind &times; solar via transpirational cooling), not raw air temperature.</div>
+        </li>
+        <li class="gap-item">
+          <div class="gname">Land type / water-regime classification</div>
+          <div class="gwhy">Rainfed upland vs. lowland vs. deepwater vs. coastal saline keeps surfacing (Basudha inventory, Amudha review) as the real adaptation axis for landraces &mdash; a categorical tag neither ERA5 nor MongoDB stores. <b>Correction:</b> raw soil moisture is <i>not</i> a gap &mdash; <code>tools/era5/export_daily.py</code> already pulls ERA5-Land's <code>volumetric_soil_water_layer_1</code>, and it's verified present with real values (0.27&ndash;0.44 m&sup3;/m&sup3;) at every stage through Flowering in the actual <code>era5/stage_features/*.csv</code> output. What's missing is the categorical land-type tag, not the underlying moisture number.</div>
+        </li>
+        <li class="gap-item">
+          <div class="gname">Root length / depth</div>
+          <div class="gwhy">The stronger of the two drought-tolerance signals in Subiramaniyan et al. &mdash; not one of the official traits variety-registration documents record, so never extracted from the passport PDFs.</div>
+        </li>
+        <li class="gap-item">
+          <div class="gname">Photoperiod sensitivity (day-length response)</div>
+          <div class="gwhy">Controls year-to-year flowering-date consistency (Deb 2024) &mdash; a categorical trait we don't currently pull out of the passports.</div>
+        </li>
+        <li class="gap-item">
+          <div class="gname">Solar illuminance at flowering (lux)</div>
+          <div class="gwhy">Deb, Dutta &amp; Nauri 2025 &mdash; a different unit and much finer time resolution than the ERA5 solar radiation we aggregate today.</div>
+        </li>
+      </ul>
+    </section>
+  </div>
+
+  <footer>
+    <p>13 PDFs in this folder read across 4 parallel passes. Page links jump to the PDF's own physical page (verified per-file against each journal's printed pagination) &mdash; open in a PDF-capable browser for the anchor to work.</p>
+    <p>No code was changed. These are reading notes, meant to be checked against the papers themselves before any rule is pitched or implemented.</p>
+  </footer>
+
+</div>
+
+<script>
+  document.querySelectorAll('.tabbtn').forEach(function(btn){
+    btn.addEventListener('click', function(){
+      document.querySelectorAll('.tabbtn').forEach(function(b){ b.classList.remove('active'); });
+      document.querySelectorAll('.tabpanel').forEach(function(p){ p.classList.remove('active'); });
+      btn.classList.add('active');
+      document.getElementById('tab-' + btn.dataset.tab).classList.add('active');
+    });
+  });
+</script>
+</body>
+</html>

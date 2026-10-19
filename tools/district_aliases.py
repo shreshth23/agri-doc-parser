@@ -57,7 +57,7 @@ ALIAS_GROUPS: list[list[str]] = [
     # ── Odisha — 2011 English-spelling standardization ──────────────────
     ["Angul", "Anugul"],
     ["Baleshwar", "Balasore"],
-    ["Boudh", "Baudh"],
+    ["Boudh", "Baudh", "Bauda"],
     ["Debagarh", "Deogarh"],
     ["Kendujhar", "Keonjhar"],
     ["Sonepur", "Subarnapur", "Sonapur"],
@@ -68,7 +68,7 @@ ALIAS_GROUPS: list[list[str]] = [
     ["Howrah", "Haora"],
     ["Bardhaman", "Burdwan"],
     ["Koch Bihar", "Cooch Behar", "Coochbehar"],
-    ["Paschim Medinipur", "West Midnapore", "Medinipur West", "Paschim Medinipore"],
+    ["Paschim Medinipur", "West Midnapore", "Medinipur West", "Paschim Medinipore", "Pashchim Medinipur"],
     ["Purba Medinipur", "East Midnapore", "Medinipur East", "Purba Medinipore"],
     ["Darjiling", "Darjeeling"],
     ["Maldah", "Malda"],
@@ -82,13 +82,15 @@ ALIAS_GROUPS: list[list[str]] = [
     ["Viluppuram", "Villupuram"],
     ["Tiruppur", "Tirupur"],
     ["Thanjavur", "Tanjore"],
-    ["Tirunelveli", "Tinnevelly"],
+    ["Tirunelveli", "Tinnevelly", "Tirunelveli Kattabo", "Tirunelveli Kattabomman"],
     ["Kancheepuram", "Kanchipuram"],
     ["Puducherry", "Pondicherry"],
 
     # ── Andhra Pradesh / Telangana ────────────────────────────────────────
     ["Y.S.R.", "YSR", "Kadapa", "Cuddapah"],
     ["Rangareddy", "Ranga Reddy"],
+    ["Hanumakonda", "Hanamkonda", "Warangal Urban"],   # renamed 2021
+    ["Warangal", "Warangal Rural"],                    # renamed 2021
     ["West Godavari", "Eluru"],
     ["East Godavari", "Rajahmundry", "Rajamundry"],
 
@@ -105,7 +107,37 @@ ALIAS_GROUPS: list[list[str]] = [
 
     # ── Delhi ─────────────────────────────────────────────────────────────
     ["Delhi", "New Delhi"],
+
+    # ── Manipur — word-order swap between GAUL/soil-vector data and the
+    # pan-India boundary file ────────────────────────────────────────────
+    ["Imphal East", "East Imphal"],
+    ["Imphal West", "West Imphal"],
+
+    # ── Uttar Pradesh (more renames) ─────────────────────────────────────
+    ["Amroha", "Jyotiba Phule Nagar"],
+
+    # ── Punjab ────────────────────────────────────────────────────────────
+    ["Shahid Bhagat Singh Nagar", "Nawan Shehar", "Nawanshahr"],
+
+    # ── Uttarakhand — fuzzy score (paurigarhwal vs garhwal ≈ 0.737) falls
+    # just under the 0.78 threshold; explicit alias is safer than lowering
+    # the global threshold for everyone else ────────────────────────────
+    ["Garhwal", "Pauri Garhwal"],
+
+    # ── Chhattisgarh (more renames) ──────────────────────────────────────
+    ["Uttar Bastar Kanker", "Kanker"],
 ]
+
+# Deliberately left unaliased (same judgment call as the Bilaspur-style
+# ambiguous cases above — see soilViewer's blank-map-patches investigation):
+#   - "East" (Sikkim, correct name "East Sikkim") — a bare, generic single
+#     word; aliasing it globally risks silently mis-resolving an unrelated
+#     future "East ___" lookup elsewhere in this shared file. One district,
+#     real collision risk — not worth it.
+#   - Kavaratti (Lakshadweep), Mumbai Suburban, Andaman Islands — genuine
+#     unit-granularity mismatches against geodata/District_pan_india.geojson
+#     (a combined UT/city polygon, or a district split into two polygons
+#     there). No alias can fix a missing polygon.
 
 # ── Same district name used in >1 state ──────────────────────────────────
 # build_stage_vectors.py disambiguates these as "Name (State)" in the era5

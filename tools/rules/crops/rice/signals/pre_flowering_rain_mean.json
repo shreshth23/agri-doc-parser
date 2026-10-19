@@ -1,0 +1,11 @@
+{
+  "id": "pre_flowering_rain_mean",
+  "name": "Mean pre-flowering rainfall",
+  "description": "Mean rainfall over panicle initiation + booting across the district's year x onset-offset cases.",
+  "stage": "s3+s4",
+  "kind": "water",
+  "unit": "mm",
+  "needs": ["pre_flowering_rainfall_mm"],
+  "aggregate": {"op": "mean", "of": "pre_flowering_rainfall_mm"},
+  "min_vectors": 3
+}

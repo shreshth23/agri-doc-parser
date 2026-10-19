@@ -1,0 +1,23 @@
+{
+  "id": "flowering_tmax_exceed_share",
+  "name": "Share of seasons where flowering-window Tmax exceeds a threshold",
+  "description": "Of the district's year x onset-offset cases, the share whose peak daily maximum temperature during flowering (s5) is above threshold_c.",
+  "stage": "s5",
+  "kind": "heat",
+  "unit": "share",
+  "needs": ["s5_temp_max_C"],
+  "args": {
+    "threshold_c": {
+      "type": "number",
+      "unit": "C",
+      "description": "Daily-max temperature that counts as overheating"
+    }
+  },
+  "per_vector": [{"name": "exceeds", "expr": {"gt": [{"var": "s5_temp_max_C"}, {"var": "threshold_c"}]}}],
+  "aggregate": {"op": "share_true", "of": "exceeds"},
+  "min_vectors": 3,
+  "audit": [{"threshold_c": 33}, {"threshold_c": 36}, {"threshold_c": 39}],
+  "caveats": [
+    "s5_temp_max_C is the peak daily maximum over the whole flowering window, not the temperature at the hour of anthesis."
+  ]
+}

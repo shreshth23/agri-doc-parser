@@ -1,0 +1,31 @@
+{
+  "id": "pre_flowering_dry_share",
+  "name": "Share of seasons with a dry pre-flowering window",
+  "description": "Of the district's year x onset-offset cases, the share whose rainfall over panicle initiation + booting is below the cut-off for the crop's duration class.",
+  "stage": "s3+s4",
+  "kind": "water",
+  "unit": "share",
+  "needs": ["pre_flowering_rainfall_mm", "duration_class"],
+  "args": {
+    "min_rain_mm_by_duration": {
+      "type": "table",
+      "unit": "mm",
+      "description": "Rainfall cut-off per duration class, e.g. {\"short\": 210, \"medium\": 225, \"long\": 210}"
+    }
+  },
+  "per_vector": [
+    {
+      "name": "dry",
+      "expr": {
+        "lt": [
+          {"var": "pre_flowering_rainfall_mm"},
+          {"lookup": [{"var": "min_rain_mm_by_duration"}, {"var": "duration_class"}]}
+        ]
+      }
+    }
+  ],
+  "aggregate": {"op": "share_true", "of": "dry"},
+  "min_vectors": 3,
+  "audit": [{"min_rain_mm_by_duration": {"short": 210.0, "medium": 225.0, "long": 210.0}}],
+  "caveats": ["The window (s3 + s4) brackets the paper's 20-10 days before flowering but is longer for medium/long duration."]
+}

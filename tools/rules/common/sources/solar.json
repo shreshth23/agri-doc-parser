@@ -1,0 +1,8 @@
+{
+  "id": "solar",
+  "loader": "solar",
+  "grain": "vector",
+  "kind": "daylight",
+  "name": "Sunrise and day length per growth stage",
+  "description": "Computed from the district centroid and the dates of each stage window (NOAA sunrise equation). Provides sN_day_length_h and sN_sunrise_ist_h for every stage sN of the crop configuration. No download."
+}

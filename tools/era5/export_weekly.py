@@ -1,10 +1,10 @@
 """
 Step 2 — Aggregate daily ERA5 district assets into weekly GEE FeatureCollection assets.
 
-Source: monthly daily assets (era5_daily_{year}_{MM}) created by export_daily.py.
+Source: monthly daily assets (era5_soi_daily_{year}_{MM}) created by export_daily.py.
 All computation stays in GEE — no local downloads.
 
-Output: 4 quarterly assets — projects/agri-503112/assets/era5_weekly_{year}_q{1-4}
+Output: 4 quarterly assets — projects/agri-503112/assets/era5_soi_weekly_{year}_q{1-4}
 Schema: one feature per (district × week)
 Raw (10):    weekly_precip_mm, weekly_pet_mm, weekly_temp_mean/max/min_C,
              weekly_rh_pct, weekly_soil_moisture_m3m3, weekly_solar_MJ_m2,
@@ -24,7 +24,7 @@ from __future__ import annotations
 import argparse
 import sys
 
-from .config import GEE_PROJECT, DISTRICTS_FC, INDIA_FILTER, daily_asset_id, quarterly_weekly_asset_id, QUARTER_WEEKS
+from .config import GEE_PROJECT, TASK_PREFIX, daily_asset_id, quarterly_weekly_asset_id, QUARTER_WEEKS, districts_fc
 
 HEAVY_RAIN_THRESHOLD_MM = 50
 
@@ -147,14 +147,11 @@ def export_year(ee, year: int, quarters: list[int] | None = None,
                 district: str | None = None):
     annual_fc = _build_annual_fc(ee, year)
 
-    districts = (
-        ee.FeatureCollection(DISTRICTS_FC)
-          .filter(ee.Filter.eq(*INDIA_FILTER))
-          .select(["ADM1_NAME", "ADM2_NAME", "ADM2_CODE"])
-    )
+    districts = districts_fc(ee)
     if district:
         districts = districts.filter(ee.Filter.eq("ADM2_NAME", district))
-    district_list = districts.toList(700)
+    n_d = districts.size().getInfo()
+    district_list = districts.toList(n_d)
 
     target_quarters = quarters or [1, 2, 3, 4]
 
@@ -163,7 +160,7 @@ def export_year(ee, year: int, quarters: list[int] | None = None,
         week_nums = QUARTER_WEEKS[q]
         q_fc      = _build_quarter_fc(ee, annual_fc, district_list, year, week_nums)
         asset_id  = quarterly_weekly_asset_id(year, q)
-        task_desc = f"era5_weekly_{year}_q{q}"
+        task_desc = f"{TASK_PREFIX}_weekly_{year}_q{q}"
         if district:
             task_desc += f"_{district.replace(' ', '_')}"
             asset_id  += f"_{district.replace(' ', '_')}"
@@ -172,7 +169,6 @@ def export_year(ee, year: int, quarters: list[int] | None = None,
             collection=q_fc, description=task_desc, assetId=asset_id,
         )
         task.start()
-        n_d = 1 if district else 573
         print(f"  Submitted: {task_desc}  →  weeks {week_nums[0]}–{week_nums[-1]}"
               f"  ({len(week_nums) * n_d} expected features)")
 
@@ -181,9 +177,9 @@ def export_year(ee, year: int, quarters: list[int] | None = None,
 
 def check_status(ee, year: int):
     tasks = [t for t in ee.batch.Task.list()
-             if "era5_weekly" in t.config.get("description", "")]
+             if f"{TASK_PREFIX}_weekly" in t.config.get("description", "")]
     if not tasks:
-        print("No era5_weekly tasks found.")
+        print(f"No {TASK_PREFIX}_weekly tasks found.")
         return
     print(f"{'Task':<40} {'State'}")
     print("-" * 60)

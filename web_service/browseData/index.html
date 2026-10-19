@@ -774,6 +774,34 @@ function renderPestDisease(pdr) {
 // districts at once, so instead of arbitrarily picking one we surface a
 // button per distinct district (suitability districts ∪ applicant_district)
 // and let the user pick which one to use as the source.
+// Variety-record paths that any rule of any crop reads (tools/rules/common/ and
+// tools/rules/crops/<crop>/ — /score/api/rules without ?crop lists them all),
+// fetched once from the scoring service (mounted at /score under the portal).
+// Suggest links then carry those traits as repeatable trait=<path>:<value>
+// params, so a NEW rule's traits ride along with no edit here. If the scoring
+// service isn't reachable (browse running standalone) the list stays empty
+// and links are exactly as before.
+let ruleTraitPaths = [];
+fetch('../score/api/rules')
+  .then(r => (r.ok ? r.json() : []))
+  .then(rules => {
+    const paths = new Set();
+    for (const r of rules) for (const spec of Object.values(r.variety_inputs || {})) spec.sources.forEach(p => paths.add(p));
+    ruleTraitPaths = [...paths];
+  })
+  .catch(() => {});
+
+function traitValue(d, path) {
+  let cur = d;
+  for (const key of path.split('.')) {
+    if (cur === null || cur === undefined) return null;
+    cur = cur[key];
+  }
+  if (cur === null || cur === undefined || typeof cur === 'object') return null;
+  const s = String(cur).trim();
+  return (!s || ['none', 'null', 'nan'].includes(s.toLowerCase())) ? null : s;
+}
+
 function buildSuggestUrls(d) {
   if (!d.crop_name) return [];
 
@@ -802,6 +830,10 @@ function buildSuggestUrls(d) {
     if (d.maturity) params.set('maturity', d.maturity);
     if (d.season && d.season.length) params.set('season', d.season[0]);
     if (referenceYear) params.set('reference_year', referenceYear);
+    for (const path of ruleTraitPaths) {
+      const v = traitValue(d, path);
+      if (v) params.append('trait', `${path}:${v}`);
+    }
     return { district, url: `/score/?${params.toString()}` };
   });
 }

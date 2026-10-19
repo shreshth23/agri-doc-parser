@@ -1,0 +1,14 @@
+{
+  "id": "panicle_init_day_length_h",
+  "name": "Day length at panicle initiation",
+  "description": "Mean day length over the panicle-initiation window (s3), averaged across the district's year x onset-offset cases.",
+  "stage": "s3",
+  "kind": "daylight",
+  "unit": "h",
+  "needs": ["s3_day_length_h"],
+  "aggregate": {"op": "mean", "of": "s3_day_length_h"},
+  "min_vectors": 3,
+  "caveats": [
+    "Astronomical day length (sunrise to sunset at the district centroid); it does not include twilight, which rice also responds to."
+  ]
+}

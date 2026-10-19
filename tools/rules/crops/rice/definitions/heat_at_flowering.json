@@ -1,0 +1,43 @@
+{
+  "id": "heat_at_flowering",
+  "version": 2,
+  "enabled": true,
+  "name": "Exclude targets that overheat at flowering",
+  "description": "Rice flowers are sterilised by heat at anthesis. A variety's heat class sets the flowering-window daily-max temperature it can take; a target district whose peak flowering Tmax exceeds that in too many recent year/onset combinations is excluded.",
+  "confidence": "high",
+  "applies_to": {"crop": ["rice"]},
+  "variety": ["heat_class"],
+  "requires": ["heat_class"],
+  "params": {
+    "tmax_by_class": {"sensitive": 33.0, "moderate": 36.0, "tolerant": 39.0},
+    "max_share_of_vectors": 0.4
+  },
+  "derived": [{"name": "threshold_c", "expr": {"lookup": [{"var": "params.tmax_by_class"}, {"var": "heat_class"}]}}],
+  "uses": [
+    {
+      "signal": "flowering_tmax_exceed_share",
+      "as": "overheat_share",
+      "with": {"threshold_c": {"var": "threshold_c"}}
+    },
+    {"signal": "flowering_tmax_peak", "as": "peak_tmax"}
+  ],
+  "decision": {
+    "when": {"ge": [{"var": "overheat_share"}, {"var": "params.max_share_of_vectors"}]},
+    "effect": {
+      "type": "exclude",
+      "reason": "Flowering-window Tmax exceeds {threshold_c:.0f}C ({heat_class} variety) in {overheat_share:.0%} of recent year/onset cases (peak {peak_tmax:.1f}C)"
+    }
+  },
+  "evidence": [
+    "Deb, Paul & Bhattacharya 2024, J Agron Crop Sci 210(3) e12706, p.11 (sterility bands, citing Satake & Yoshida 1978)",
+    "Megala et al. 2020, Agric Res 9(3):291-300, p.291-297 (>33C onset, >38C severe)",
+    "Shabnam et al. 2023, Indian J Ecol 50(4):1091-1095, p.1094"
+  ],
+  "caveats": [
+    "CALIBRATION, NOT FACT: the per-class Tmax values are mid-bands of the Satake & Yoshida 1978 ranges (sensitive 32-34, moderate 35-37, tolerant 38-40 C), which we only have secondhand via Deb et al.; not checked against the primary source. Needs expert review.",
+    "PPV&FRA defines no temperature meaning for sensitive/moderate/tolerant (its rice DUS guideline has no heat-tolerance characteristic); labels in our data are applicant-reported, and the literature defines them by spikelet-fertility loss under controlled stress, not by ambient temperature.",
+    "heat_class falls back to the generic agronomic_attributes.tolerance_temperature field when tolerance_heat is absent; that field can refer to cold, so the fallback is a proxy (the result's inputs.heat_class.from says which field was used).",
+    "max_share_of_vectors (0.4) is a judgement call: the rule fires when the district overheats in at least this share of its recent year x onset-offset cases.",
+    "Deb et al. found the heat->flowering-time direction flips winter vs summer; these are hard cutoffs for the kharif flowering window, not a slope."
+  ]
+}

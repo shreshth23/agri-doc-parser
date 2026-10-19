@@ -1,0 +1,637 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Paper Relations Explorer</title>
+<style>
+:root {
+  --bg: #f4f5f1; --surface: #ffffff; --surface2: #f8f9f5; --border: #dfe2d8; --border2: #cdd2c3;
+  --text: #1d2420; --muted: #5d685f; --faint: #8a948b; --accent: #2f6f55; --accent-soft: #e2efe8;
+  --warn: #9a5b12; --warn-soft: #fbefdc; --err: #a33b32; --err-soft: #f8e1de;
+  --tag-l: 32%; --tag-bg-a: .13; --shadow: 0 1px 2px rgba(20,30,20,.06), 0 4px 14px rgba(20,30,20,.05);
+  --mono: ui-monospace, "Cascadia Mono", Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #111512; --surface: #181d19; --surface2: #1d231f; --border: #2a322c; --border2: #36403a;
+    --text: #e4e9e3; --muted: #a2ada4; --faint: #75807a; --accent: #6cc39c; --accent-soft: #1f3329;
+    --warn: #e5b267; --warn-soft: #362a17; --err: #ee8f86; --err-soft: #3a211e;
+    --tag-l: 74%; --tag-bg-a: .20; --shadow: none;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #111512; --surface: #181d19; --surface2: #1d231f; --border: #2a322c; --border2: #36403a;
+  --text: #e4e9e3; --muted: #a2ada4; --faint: #75807a; --accent: #6cc39c; --accent-soft: #1f3329;
+  --warn: #e5b267; --warn-soft: #362a17; --err: #ee8f86; --err-soft: #3a211e;
+  --tag-l: 74%; --tag-bg-a: .20; --shadow: none;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body { background: var(--bg); color: var(--text); font: 14px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+a { color: var(--accent); }
+button, select, input { font: inherit; color: inherit; }
+
+/* header */
+header { position: sticky; top: 0; z-index: 5; background: var(--surface); border-bottom: 1px solid var(--border); }
+.bar { max-width: 1440px; margin: 0 auto; padding: 12px 20px; display: flex; gap: 14px; align-items: center; flex-wrap: wrap; }
+.brand { display: flex; flex-direction: column; margin-right: auto; min-width: 0; }
+.brand h1 { font-size: 17px; margin: 0; letter-spacing: -.01em; }
+.status { font-size: 12px; color: var(--muted); display: flex; align-items: center; gap: 6px; }
+.dot { width: 8px; height: 8px; border-radius: 50%; background: var(--faint); flex: none; }
+.dot.ok { background: #3aa574; } .dot.warn { background: #d99a2b; } .dot.err { background: #d0503f; }
+.btn { background: var(--surface2); border: 1px solid var(--border2); border-radius: 7px; padding: 6px 11px; cursor: pointer; text-decoration: none; color: var(--text); font-size: 13px; white-space: nowrap; }
+.btn:hover { border-color: var(--accent); }
+.btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+:root[data-theme="dark"] .btn.primary { color: #0e1a14; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .btn.primary { color: #0e1a14; } }
+.seg { display: inline-flex; border: 1px solid var(--border2); border-radius: 7px; overflow: hidden; }
+.seg button { border: 0; background: var(--surface2); padding: 6px 12px; cursor: pointer; font-size: 13px; }
+.seg button + button { border-left: 1px solid var(--border2); }
+.seg button.on { background: var(--accent); color: #fff; }
+:root[data-theme="dark"] .seg button.on { color: #0e1a14; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .seg button.on { color: #0e1a14; } }
+#banner { display: none; max-width: 1440px; margin: 10px auto 0; padding: 10px 14px; border-radius: 8px; font-size: 13px; }
+#banner.show { display: block; }
+#banner.warn { background: var(--warn-soft); color: var(--warn); }
+#banner.err { background: var(--err-soft); color: var(--err); }
+
+/* layout */
+.layout { max-width: 1440px; margin: 0 auto; padding: 18px 20px 60px; display: grid; grid-template-columns: 270px minmax(0, 1fr); gap: 20px; align-items: start; }
+aside { position: sticky; top: 76px; background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 14px; box-shadow: var(--shadow); max-height: calc(100vh - 96px); overflow: auto; }
+aside h3 { font-size: 11px; text-transform: uppercase; letter-spacing: .07em; color: var(--faint); margin: 14px 0 6px; font-weight: 600; }
+aside h3:first-child { margin-top: 0; }
+aside input[type=search], aside select { width: 100%; padding: 7px 9px; border: 1px solid var(--border2); border-radius: 7px; background: var(--surface2); }
+.chips { display: flex; flex-wrap: wrap; gap: 5px; }
+.fchip { border: 1px solid transparent; border-radius: 99px; padding: 3px 9px; font-size: 12px; cursor: pointer;
+  background: hsla(var(--h), var(--s), 50%, var(--tag-bg-a)); color: hsl(var(--h), var(--s), var(--tag-l)); }
+.fchip .n { opacity: .7; margin-left: 3px; font-variant-numeric: tabular-nums; }
+.fchip.on { border-color: hsl(var(--h), var(--s), 45%); box-shadow: inset 0 0 0 1px hsl(var(--h), var(--s), 45%); }
+.fchip.zero { opacity: .4; }
+.check { display: flex; gap: 8px; align-items: center; font-size: 13px; margin-top: 4px; cursor: pointer; }
+.aside-foot { margin-top: 16px; display: flex; gap: 8px; flex-wrap: wrap; }
+
+main { min-width: 0; }
+.summary { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 12px; color: var(--muted); font-size: 13px; }
+.summary b { color: var(--text); }
+.summary .spacer { margin-left: auto; }
+
+/* paper sections */
+.paper { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; margin-bottom: 18px; box-shadow: var(--shadow); overflow: hidden; }
+.paper-head { padding: 14px 16px 12px; border-bottom: 1px solid var(--border); background: var(--surface2); }
+.paper-top { display: flex; gap: 10px; align-items: baseline; flex-wrap: wrap; }
+.short { font-weight: 700; font-size: 15px; }
+.stype { font-size: 12px; color: var(--muted); }
+.count { margin-left: auto; font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.ptitle { margin: 4px 0 2px; font-size: 13.5px; font-weight: 600; }
+.cite { font-size: 12.5px; color: var(--muted); }
+.plinks { display: flex; gap: 8px; margin-top: 8px; flex-wrap: wrap; align-items: center; }
+.plinks a { font-size: 12.5px; text-decoration: none; border: 1px solid var(--border2); border-radius: 6px; padding: 3px 9px; background: var(--surface); color: var(--text); }
+.plinks a:hover { border-color: var(--accent); color: var(--accent); }
+details.more { margin-top: 8px; font-size: 13px; }
+details.more summary { cursor: pointer; color: var(--accent); font-size: 12.5px; }
+details.more dl { display: grid; grid-template-columns: 120px 1fr; gap: 4px 12px; margin: 8px 0 0; }
+details.more dt { color: var(--faint); font-size: 12px; }
+details.more dd { margin: 0; }
+.rels { display: grid; grid-template-columns: repeat(auto-fill, minmax(360px, 1fr)); gap: 12px; padding: 14px 16px 16px; }
+.paper.collapsed .rels { display: none; }
+.toggle { background: none; border: 0; color: var(--accent); cursor: pointer; font-size: 12.5px; padding: 0; }
+
+/* relation card */
+.rel { border: 1px solid var(--border); border-left: 4px solid hsl(var(--h), var(--s), 48%); border-radius: 9px; padding: 11px 13px; background: var(--surface); display: flex; flex-direction: column; gap: 7px; }
+.rel-tags { display: flex; gap: 5px; flex-wrap: wrap; align-items: center; }
+.tag { border-radius: 5px; padding: 1px 7px; font-size: 11.5px; background: hsla(var(--h), var(--s), 50%, var(--tag-bg-a)); color: hsl(var(--h), var(--s), var(--tag-l)); }
+.tag.plain { --h: 100; --s: 6%; }
+.dir { margin-left: auto; font-size: 11.5px; font-weight: 600; }
+.dir.pos { color: #2f8a5c; } .dir.neg { color: #c2453a; } .dir.thr { color: #b7791f; } .dir.cat { color: var(--muted); } .dir.mix { color: #7c5cc4; }
+.rel-text { font-size: 14px; font-weight: 550; line-height: 1.45; }
+.fa { font-size: 12.5px; color: var(--muted); }
+.fa b { color: var(--text); font-weight: 550; }
+.kv { font-size: 12.5px; background: var(--surface2); border: 1px solid var(--border); border-radius: 6px; padding: 6px 8px; }
+.kv .k { font-size: 10.5px; text-transform: uppercase; letter-spacing: .06em; color: var(--faint); display: block; margin-bottom: 1px; }
+.kv.stats { font-family: var(--mono); font-size: 12px; }
+.ours { display: flex; flex-wrap: wrap; gap: 4px; }
+.ochip { font-family: var(--mono); font-size: 11px; border-radius: 5px; padding: 1px 6px; border: 1px solid; }
+.ochip.era5 { color: #2d6f9a; border-color: #9cc3de; background: rgba(45,111,154,.07); }
+.ochip.variety { color: #94621a; border-color: #e0c08e; background: rgba(148,98,26,.07); }
+.ochip.soil { color: #7a5a3c; border-color: #cdb49a; background: rgba(122,90,60,.07); }
+.ochip.other { color: var(--muted); border-color: var(--border2); }
+:root[data-theme="dark"] .ochip.era5 { color: #8cc4ea; border-color: #2e5570; }
+:root[data-theme="dark"] .ochip.variety { color: #e8bd7a; border-color: #5f4620; }
+:root[data-theme="dark"] .ochip.soil { color: #d6b894; border-color: #5a4430; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .ochip.era5 { color: #8cc4ea; border-color: #2e5570; }
+  :root:not([data-theme="light"]) .ochip.variety { color: #e8bd7a; border-color: #5f4620; }
+  :root:not([data-theme="light"]) .ochip.soil { color: #d6b894; border-color: #5a4430; }
+}
+.use { font-size: 12.5px; color: var(--accent); }
+.note { font-size: 12px; color: var(--muted); font-style: italic; }
+.rel-foot { display: flex; gap: 8px; align-items: center; font-size: 11.5px; color: var(--faint); border-top: 1px dashed var(--border); padding-top: 7px; margin-top: auto; }
+.ev { display: inline-flex; align-items: center; gap: 5px; }
+.evdot { width: 7px; height: 7px; border-radius: 50%; flex: none; }
+.rel-foot .loc { flex: 1; min-width: 0; }
+.link { background: none; border: 0; color: var(--accent); cursor: pointer; padding: 0; font-size: 12px; }
+mark { background: #ffe58a; color: inherit; border-radius: 2px; padding: 0 1px; }
+:root[data-theme="dark"] mark { background: #6b5a14; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) mark { background: #6b5a14; } }
+
+/* table view */
+.tablewrap { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; overflow: auto; box-shadow: var(--shadow); }
+table { border-collapse: collapse; width: 100%; font-size: 12.5px; }
+th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--border); vertical-align: top; }
+th { position: sticky; top: 0; background: var(--surface2); font-size: 11.5px; color: var(--muted); cursor: pointer; white-space: nowrap; user-select: none; }
+th .arrow { opacity: .6; }
+tbody tr { cursor: pointer; }
+tbody tr:hover td { background: var(--surface2); }
+td.rel-cell { min-width: 280px; }
+
+/* dialog */
+dialog { border: 1px solid var(--border2); border-radius: 12px; padding: 0; width: min(820px, 94vw); max-height: 88vh; background: var(--surface); color: var(--text); }
+dialog::backdrop { background: rgba(10,15,12,.45); }
+.dlg-head { display: flex; gap: 10px; align-items: flex-start; padding: 14px 18px; border-bottom: 1px solid var(--border); position: sticky; top: 0; background: var(--surface); }
+.dlg-head h2 { font-size: 15px; margin: 0; flex: 1; line-height: 1.4; }
+.dlg-body { padding: 8px 18px 18px; overflow: auto; }
+.dlg-body dl { display: grid; grid-template-columns: 170px 1fr; gap: 0; margin: 0; }
+.dlg-body dt, .dlg-body dd { padding: 7px 0; border-bottom: 1px solid var(--border); margin: 0; }
+.dlg-body dt { color: var(--faint); font-size: 12px; font-family: var(--mono); padding-right: 12px; }
+.dlg-body dd { font-size: 13px; white-space: pre-wrap; word-break: break-word; }
+
+.empty { text-align: center; padding: 60px 20px; color: var(--muted); background: var(--surface); border: 1px dashed var(--border2); border-radius: 12px; }
+.loading { text-align: center; padding: 80px 20px; color: var(--muted); }
+
+@media (max-width: 900px) {
+  .layout { grid-template-columns: 1fr; padding: 12px 16px 48px; }
+  aside { position: static; max-height: none; }
+  .rels { grid-template-columns: 1fr; padding: 12px; }
+  .bar { padding: 10px 16px; }
+  .dlg-body dl { grid-template-columns: 1fr; }
+  .dlg-body dt { border-bottom: 0; padding-bottom: 0; }
+}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="bar">
+    <div class="brand">
+      <h1>Paper Relations Explorer</h1>
+      <div class="status"><span class="dot" id="dot"></span><span id="statusText">Loading from Google Sheet…</span></div>
+    </div>
+    <div class="seg" role="tablist" aria-label="View">
+      <button id="vTable" class="on" type="button">Table</button>
+      <button id="vPaper" type="button">By paper</button>
+    </div>
+    <button class="btn" id="refresh" type="button" title="Reload from the Google Sheet">↻ Refresh</button>
+    <a class="btn" id="openSheet" target="_blank" rel="noopener">Open sheet ↗</a>
+    <label class="btn" title="Use a local CSV instead of the sheet">Load CSV…<input type="file" id="fileIn" accept=".csv,text/csv" hidden></label>
+    <button class="btn" id="theme" type="button" title="Toggle light/dark">◐</button>
+  </div>
+  <div id="banner"></div>
+</header>
+
+<div class="layout">
+  <aside>
+    <h3>Search</h3>
+    <input type="search" id="q" placeholder="heat, drought, Norungan, s5_temp…" autocomplete="off">
+    <h3>Paper</h3>
+    <select id="fPaper"></select>
+    <h3>Driver <button class="link" id="clearDriver" type="button" style="float:right;text-transform:none;letter-spacing:0">clear</button></h3>
+    <div class="chips" id="fDriver"></div>
+    <h3>Growth stage</h3>
+    <select id="fStage"></select>
+    <h3>Evidence</h3>
+    <select id="fEvidence"></select>
+    <h3>Our data</h3>
+    <label class="check"><input type="checkbox" id="fOurs"> Only rows that map to ERA5 / variety fields</label>
+    <div class="aside-foot">
+      <button class="btn" id="reset" type="button">Reset filters</button>
+      <button class="btn" id="download" type="button" title="Download the rows currently shown">⤓ CSV</button>
+    </div>
+  </aside>
+
+  <main>
+    <div class="summary" id="summary"></div>
+    <div id="content"><div class="loading">Loading relations…</div></div>
+  </main>
+</div>
+
+<dialog id="dlg">
+  <div class="dlg-head"><h2 id="dlgTitle"></h2><button class="btn" id="dlgClose" type="button">Close</button></div>
+  <div class="dlg-body" id="dlgBody"></div>
+</dialog>
+
+<script>
+/* ---------- config: the Google Sheet is the backend ---------- */
+const params = new URLSearchParams(location.search);
+const SHEET_ID = params.get('sheet') || '1YWTUC5OnDyneM9bqTNJ9sQGEnxZNSqB-jI5eFh3lhrs';
+const SHEET_GID = params.get('gid') || '0';
+const SOURCES = [
+  `https://docs.google.com/spreadsheets/d/${SHEET_ID}/gviz/tq?tqx=out:csv&gid=${SHEET_GID}`,
+  `https://docs.google.com/spreadsheets/d/${SHEET_ID}/export?format=csv&gid=${SHEET_GID}`,
+];
+const CACHE_KEY = 'paperRelations.cache.' + SHEET_ID;
+const COLUMNS = ['paper_title','citation','paper_link','paper_drive_link','source_type','study_location','material_studied','paper_summary',
+  'relation_category','growth_stage','factor','affected_attribute','relation','direction','threshold_or_values','statistical_evidence',
+  'evidence_location','evidence_strength','our_existing_attribute','possible_use','notes_caveats'];
+
+/* ---------- derived groupings (so ~70 free-text categories become a few filters) ---------- */
+const DRIVERS = [
+  { name: 'Temperature & climate',    h: 12,  s: '70%', re: /heat|climate|temperature/i },
+  { name: 'Water & drought',          h: 205, s: '65%', re: /water|drought|rain/i },
+  { name: 'Light & cloud',            h: 45,  s: '85%', re: /light|cloud/i },
+  { name: 'Day length & season',      h: 265, s: '55%', re: /photoperiod|^season/i },
+  { name: 'Management',               h: 150, s: '50%', re: /management|sowing/i },
+  { name: 'Land, soil & adaptation',  h: 85,  s: '45%', re: /land type|altitude|niche|soil|adaptation|local|environment|selection/i },
+  { name: 'Genetics, pests & disease',h: 330, s: '60%', re: /genetic|pest|disease/i },
+  { name: 'Trait ↔ trait & physiology', h: 180, s: '55%', re: /trait ↔ trait|plant temperature|plant physiology|plant composition/i },
+  { name: 'Traditional knowledge',    h: 30,  s: '40%', re: /traditional knowledge/i },
+  { name: 'Reference, methods & data',h: 210, s: '8%',  re: /not usable|method|dataset|calibration|variety profile|context|remote-sensing|spectral|region →|co-occurrence/i },
+];
+// order in which rules are tried (most specific first); display order is DRIVERS order
+const RULE_ORDER = ['Reference, methods & data','Traditional knowledge','Genetics, pests & disease','Trait ↔ trait & physiology',
+  'Day length & season','Light & cloud','Water & drought','Temperature & climate','Management','Land, soil & adaptation'];
+const OTHER = { name: 'Other', h: 0, s: '0%' };
+const STAGES = [
+  ['Several stages', /\band\b|\bvs\b|,|establishment → maturity/i],
+  ['Seedling / establishment', /germination|seedling|establishment/i],
+  ['Panicle initiation / booting', /panicle initiation|booting|reproductive/i],
+  ['Flowering / anthesis', /flower|anthesis|heading/i],
+  ['Grain filling', /grain filling/i],
+  ['Vegetative / tillering', /vegetative|tillering/i],
+  ['Maturity / post-harvest', /maturity|post-harvest/i],
+  ['Whole season', /whole season|kharif/i],
+];
+const EVIDENCE = [
+  ['Measured', /measured/i, '#3aa574'],
+  ['Computed from raw data', /computed by us/i, '#2f95a8'],
+  ['Cited from other studies', /cited/i, '#d99a2b'],
+  ['Traditional knowledge', /traditional/i, '#a87a4a'],
+  ['Reported / other', /.*/, '#8a948b'],
+];
+
+function driverOf(cat) {
+  for (const n of RULE_ORDER) { const d = DRIVERS.find(x => x.name === n); if (d.re.test(cat)) return d; }
+  return OTHER;
+}
+function stageOf(s) { for (const [n, re] of STAGES) if (re.test(s)) return n; return 'Other / n.a.'; }
+function evidenceOf(s) { for (const [n, re, c] of EVIDENCE) if (re.test(s)) return { name: n, color: c }; }
+function dirClass(d) {
+  d = d.toLowerCase();
+  if (/season-dependent|moderator|pleiotropic|sign flip|positive on|varies/.test(d)) return 'mix';
+  if (/no effect|^—|descriptive|lookup|categorical|classification|data source|feature importance|co-occurrence|proxy|window/.test(d)) return 'cat';
+  if (/threshold/.test(d)) return 'thr';
+  if (/negative/.test(d)) return 'neg';
+  if (/positive/.test(d)) return 'pos';
+  return 'cat';
+}
+function shortName(r) {
+  if (r.paper_title.startsWith('[WRONG FILE]')) return 'Wrong file (life-13-00473)';
+  const year = (r.citation.match(/\((\d{4})\)/) || [])[1] || '';
+  const surnames = [...r.citation.split('(')[0].matchAll(/([A-Z][A-Za-zÀ-ÿ'’-]+) (?:[A-Z]\.)+/g)].map(m => m[1]);
+  const first = surnames[0] || r.paper_title.slice(0, 24);
+  const who = surnames.length > 2 ? `${first} et al.` : surnames.length === 2 ? `${first} & ${surnames[1]}` : first;
+  const base = `${who} ${year}`.trim();
+  return r.paper_title.startsWith('[DATASET]') ? `Dataset · ${base}` : base;
+}
+
+/* ---------- CSV ---------- */
+function parseCSV(text) {
+  if (text.charCodeAt(0) === 0xFEFF) text = text.slice(1);
+  const rows = []; let row = [], field = '', q = false;
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i];
+    if (q) {
+      if (c === '"') { if (text[i + 1] === '"') { field += '"'; i++; } else q = false; }
+      else field += c;
+    } else if (c === '"') q = true;
+    else if (c === ',') { row.push(field); field = ''; }
+    else if (c === '\n') { row.push(field); rows.push(row); row = []; field = ''; }
+    else if (c !== '\r') field += c;
+  }
+  if (field !== '' || row.length) { row.push(field); rows.push(row); }
+  const header = rows.shift().map(h => h.trim());
+  return rows.filter(r => r.some(v => v.trim() !== '')).map(r => Object.fromEntries(header.map((h, i) => [h, (r[i] || '').trim()])));
+}
+function toCSV(rows) {
+  const esc = v => '"' + String(v ?? '').replace(/"/g, '""') + '"';
+  return [COLUMNS.map(esc).join(','), ...rows.map(r => COLUMNS.map(c => esc(r[c])).join(','))].join('\r\n');
+}
+
+/* ---------- state ---------- */
+let DATA = [];            // enriched rows
+let view = 'table';
+const openPapers = new Set();
+const collapsed = new Set();
+const activeDrivers = new Set();
+let sortKey = null, sortDir = 1;
+
+function safeGet(k) { try { return localStorage.getItem(k); } catch { return null; } }
+function safeSet(k, v) { try { localStorage.setItem(k, v); } catch {} }
+
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+let qRe = null;
+function hl(s) {
+  const e = esc(s);
+  if (!qRe) return e;
+  return e.replace(qRe, m => `<mark>${m}</mark>`);
+}
+
+/* ---------- loading ---------- */
+function setStatus(kind, text) { $('dot').className = 'dot ' + kind; $('statusText').textContent = text; }
+function banner(kind, html) { const b = $('banner'); b.className = html ? `show ${kind}` : ''; b.innerHTML = html || ''; }
+
+/* JSONP via the Visualization API: a <script> tag is not subject to CORS, so this also works
+   when the page is opened straight from disk (file:// sends Origin "null", which Google rejects for fetch). */
+function loadJSONP(timeoutMs = 12000) {
+  return new Promise((resolve, reject) => {
+    const cb = '__sheetCb' + Date.now();
+    const s = document.createElement('script');
+    const timer = setTimeout(() => { cleanup(); reject(new Error('timed out (sheet not public?)')); }, timeoutMs);
+    function cleanup() { clearTimeout(timer); delete window[cb]; s.remove(); }
+    window[cb] = resp => {
+      cleanup();
+      if (resp.status === 'error') reject(new Error((resp.errors && resp.errors[0] && resp.errors[0].detailed_message) || 'sheet error'));
+      else resolve(resp.table);
+    };
+    s.onerror = () => { cleanup(); reject(new Error('could not reach docs.google.com')); };
+    s.src = `https://docs.google.com/spreadsheets/d/${SHEET_ID}/gviz/tq?tqx=${encodeURIComponent('out:json;responseHandler:' + cb)}&headers=1&gid=${SHEET_GID}&_=${Date.now()}`;
+    document.head.appendChild(s);
+  });
+}
+function tableToRows(table) {
+  const labels = table.cols.map(c => (c.label || '').trim());
+  const cell = c => c == null || c.v == null ? '' : (typeof c.v === 'string' ? c.v : (c.f ?? String(c.v)));
+  return table.rows.map(r => Object.fromEntries(labels.map((h, i) => [h, cell(r.c[i]).trim()])))
+    .filter(o => Object.values(o).some(v => v !== ''));
+}
+
+async function load() {
+  setStatus('', 'Loading from Google Sheet…');
+  banner();
+  let lastErr = '';
+  try {
+    const rows = tableToRows(await loadJSONP());
+    if (!rows.length || !('relation' in rows[0])) throw new Error('no "relation" column found');
+    safeSet(CACHE_KEY, JSON.stringify({ at: Date.now(), rows }));
+    ingest(rows, `Google Sheet · ${rows.length} relations · loaded ${new Date().toLocaleTimeString()}`, 'ok');
+    return;
+  } catch (e) { lastErr = e.message || String(e); }
+  for (const url of SOURCES) {
+    try {
+      const res = await fetch(url, { cache: 'no-store' });
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      const text = await res.text();
+      if (/^\s*</.test(text)) throw new Error('got an HTML page instead of CSV (is the sheet shared as "Anyone with the link"?)');
+      const rows = parseCSV(text);
+      if (!rows.length || !('relation' in rows[0])) throw new Error('no "relation" column found');
+      safeSet(CACHE_KEY, JSON.stringify({ at: Date.now(), rows }));
+      ingest(rows, `Google Sheet · ${rows.length} relations · loaded ${new Date().toLocaleTimeString()}`, 'ok');
+      return;
+    } catch (e) { lastErr = e.message || String(e); }
+  }
+  const cached = safeGet(CACHE_KEY);
+  if (cached) {
+    const { at, rows } = JSON.parse(cached);
+    ingest(rows, `Cached copy · ${rows.length} relations · from ${new Date(at).toLocaleString()}`, 'warn');
+    banner('warn', `Couldn't reach the Google Sheet (${esc(lastErr)}). Showing the last copy saved in this browser.`);
+    return;
+  }
+  setStatus('err', 'Could not load the sheet');
+  banner('err', `Couldn't load the Google Sheet: ${esc(lastErr)}. Check that it is shared as <b>Anyone with the link → Viewer</b>, or use <b>Load CSV…</b> to open the exported file.`);
+  $('content').innerHTML = '<div class="empty">No data loaded.</div>';
+}
+
+function ingest(rows, statusText, kind) {
+  DATA = rows.map((r, i) => {
+    for (const c of COLUMNS) if (!(c in r)) r[c] = '';
+    const d = driverOf(r.relation_category);
+    return Object.assign(r, {
+      _i: i, _short: shortName(r), _driver: d, _stage: stageOf(r.growth_stage), _ev: evidenceOf(r.evidence_strength),
+      _hay: COLUMNS.map(c => r[c]).join(' \u0001 ').toLowerCase(),
+    });
+  });
+  setStatus(kind, statusText);
+  buildFilters();
+  render();
+}
+
+/* ---------- filters ---------- */
+function papers() {
+  const m = new Map();
+  for (const r of DATA) { if (!m.has(r.paper_title)) m.set(r.paper_title, { title: r.paper_title, short: r._short, rows: [] }); m.get(r.paper_title).rows.push(r); }
+  return [...m.values()];
+}
+function buildFilters() {
+  const keep = { p: $('fPaper').value, s: $('fStage').value, e: $('fEvidence').value };
+  $('fPaper').innerHTML = '<option value="">All papers & datasets</option>' +
+    papers().map(p => `<option value="${esc(p.title)}">${esc(p.short)} (${p.rows.length})</option>`).join('');
+  const stages = [...STAGES.map(s => s[0]), 'Other / n.a.'].filter(s => DATA.some(r => r._stage === s));
+  $('fStage').innerHTML = '<option value="">All stages</option>' + stages.map(s => `<option>${esc(s)}</option>`).join('');
+  $('fEvidence').innerHTML = '<option value="">All evidence types</option>' +
+    EVIDENCE.map(e => e[0]).filter(n => DATA.some(r => r._ev.name === n)).map(n => `<option>${esc(n)}</option>`).join('');
+  $('fPaper').value = keep.p; $('fStage').value = keep.s; $('fEvidence').value = keep.e;
+}
+function filtered(ignoreDriver = false) {
+  const q = $('q').value.trim().toLowerCase();
+  const terms = q ? q.split(/\s+/) : [];
+  const p = $('fPaper').value, s = $('fStage').value, e = $('fEvidence').value, ours = $('fOurs').checked;
+  return DATA.filter(r =>
+    (!p || r.paper_title === p) && (!s || r._stage === s) && (!e || r._ev.name === e) &&
+    (!ours || r.our_existing_attribute) &&
+    (ignoreDriver || !activeDrivers.size || activeDrivers.has(r._driver.name)) &&
+    terms.every(t => r._hay.includes(t)));
+}
+function renderDriverChips() {
+  const base = filtered(true);
+  const groups = [...DRIVERS, OTHER].filter(d => DATA.some(r => r._driver.name === d.name));
+  $('fDriver').innerHTML = groups.map(d => {
+    const n = base.filter(r => r._driver.name === d.name).length;
+    return `<button type="button" class="fchip${activeDrivers.has(d.name) ? ' on' : ''}${n ? '' : ' zero'}" data-d="${esc(d.name)}"
+      style="--h:${d.h};--s:${d.s}">${esc(d.name)}<span class="n">${n}</span></button>`;
+  }).join('');
+}
+
+/* ---------- rendering ---------- */
+function oursChips(s) {
+  if (!s) return '';
+  const out = [];
+  for (const seg of s.split('|').map(x => x.trim()).filter(Boolean)) {
+    const idx = seg.indexOf(':');
+    const label = idx > -1 ? seg.slice(0, idx).trim() : '';
+    const rest = idx > -1 ? seg.slice(idx + 1) : seg;
+    const cls = /era5/i.test(label) ? 'era5' : /variety/i.test(label) ? 'variety' : /soil/i.test(label) ? 'soil' : 'other';
+    let depth = 0, cur = '';
+    const toks = [];
+    for (const ch of rest) { if (ch === '(') depth++; if (ch === ')') depth--; if (ch === ',' && depth === 0) { toks.push(cur); cur = ''; } else cur += ch; }
+    toks.push(cur);
+    for (const t of toks.map(x => x.trim()).filter(Boolean)) out.push(`<span class="ochip ${cls}" title="${esc(label)}">${hl(t)}</span>`);
+  }
+  return `<div class="ours">${out.join('')}</div>`;
+}
+function relCard(r) {
+  const d = r._driver;
+  return `<article class="rel" style="--h:${d.h};--s:${d.s}">
+    <div class="rel-tags">
+      <span class="tag" title="Driver group">${esc(d.name)}</span>
+      <span class="tag plain" title="Growth stage">${hl(r.growth_stage || '—')}</span>
+      <span class="dir ${dirClass(r.direction)}" title="Direction">${hl(r.direction)}</span>
+    </div>
+    <div class="rel-text">${hl(r.relation)}</div>
+    ${r.factor && r.factor !== '—' ? `<div class="fa"><b>${hl(r.factor)}</b> → ${hl(r.affected_attribute)}</div>` : ''}
+    ${r.threshold_or_values ? `<div class="kv"><span class="k">Values</span>${hl(r.threshold_or_values)}</div>` : ''}
+    ${r.statistical_evidence ? `<div class="kv stats"><span class="k">Stats</span>${hl(r.statistical_evidence)}</div>` : ''}
+    ${oursChips(r.our_existing_attribute)}
+    ${r.possible_use ? `<div class="use">▸ ${hl(r.possible_use)}</div>` : ''}
+    ${r.notes_caveats ? `<div class="note">${hl(r.notes_caveats)}</div>` : ''}
+    <div class="rel-foot">
+      <span class="ev" title="${esc(r.evidence_strength)}"><span class="evdot" style="background:${r._ev.color}"></span>${esc(r._ev.name)}</span>
+      <span class="loc" title="Where in the source">· ${hl(r.evidence_location)}</span>
+      <button class="link" type="button" data-open="${r._i}">All fields</button>
+    </div>
+  </article>`;
+}
+function paperLinks(r) {
+  const out = [];
+  if (/^https?:/.test(r.paper_drive_link)) out.push(`<a href="${esc(r.paper_drive_link)}" target="_blank" rel="noopener">📄 PDF (Drive)</a>`);
+  if (/^https?:/.test(r.paper_link)) out.push(`<a href="${esc(r.paper_link)}" target="_blank" rel="noopener">🔗 ${/doi\.org/.test(r.paper_link) ? 'DOI' : 'Source'}</a>`);
+  return out.join('');
+}
+function renderPaperView(rows) {
+  const groups = [];
+  const idx = new Map();
+  for (const r of rows) {
+    if (!idx.has(r.paper_title)) { idx.set(r.paper_title, groups.length); groups.push({ first: r, rows: [] }); }
+    groups[idx.get(r.paper_title)].rows.push(r);
+  }
+  const total = new Map(papers().map(p => [p.title, p.rows.length]));
+  return groups.map(g => {
+    const r = g.first, t = r.paper_title, n = g.rows.length, all = total.get(t);
+    const isCol = collapsed.has(t);
+    return `<section class="paper${isCol ? ' collapsed' : ''}" data-paper="${esc(t)}">
+      <div class="paper-head">
+        <div class="paper-top">
+          <span class="short">${esc(r._short)}</span>
+          <span class="stype">${hl(r.source_type)}</span>
+          <span class="count">${n === all ? `${n} relation${n > 1 ? 's' : ''}` : `${n} of ${all} shown`}</span>
+        </div>
+        <div class="ptitle">${hl(t)}</div>
+        <div class="cite">${hl(r.citation)}</div>
+        <div class="plinks">${paperLinks(r)}
+          <button class="toggle" type="button" data-collapse="${esc(t)}">${isCol ? 'Show relations' : 'Hide relations'}</button>
+        </div>
+        <details class="more"${openPapers.has(t) ? ' open' : ''} data-details="${esc(t)}">
+          <summary>Summary, location & material</summary>
+          <dl>
+            <dt>Summary</dt><dd>${hl(r.paper_summary)}</dd>
+            <dt>Location</dt><dd>${hl(r.study_location)}</dd>
+            <dt>Material</dt><dd>${hl(r.material_studied)}</dd>
+          </dl>
+        </details>
+      </div>
+      <div class="rels">${g.rows.map(relCard).join('')}</div>
+    </section>`;
+  }).join('');
+}
+const TABLE_COLS = [
+  ['_short', 'Paper'], ['_driverName', 'Driver'], ['_stage', 'Stage'], ['factor', 'Factor'],
+  ['affected_attribute', 'Affected attribute'], ['relation', 'Relation'], ['direction', 'Direction'], ['_evName', 'Evidence'],
+];
+function renderTableView(rows) {
+  const val = (r, k) => k === '_driverName' ? r._driver.name : k === '_evName' ? r._ev.name : r[k];
+  if (sortKey) rows = [...rows].sort((a, b) => String(val(a, sortKey)).localeCompare(String(val(b, sortKey)), undefined, { numeric: true }) * sortDir);
+  return `<div class="tablewrap"><table>
+    <thead><tr>${TABLE_COLS.map(([k, l]) => `<th data-sort="${k}">${l} <span class="arrow">${sortKey === k ? (sortDir > 0 ? '▲' : '▼') : ''}</span></th>`).join('')}</tr></thead>
+    <tbody>${rows.map(r => `<tr data-open="${r._i}">
+      <td style="white-space:nowrap">${esc(r._short)}</td>
+      <td><span class="tag" style="--h:${r._driver.h};--s:${r._driver.s}">${esc(r._driver.name)}</span></td>
+      <td>${esc(r._stage)}</td>
+      <td>${hl(r.factor)}</td>
+      <td>${hl(r.affected_attribute)}</td>
+      <td class="rel-cell">${hl(r.relation)}</td>
+      <td><span class="dir ${dirClass(r.direction)}" style="margin:0">${hl(r.direction)}</span></td>
+      <td style="white-space:nowrap"><span class="ev"><span class="evdot" style="background:${r._ev.color}"></span>${esc(r._ev.name)}</span></td>
+    </tr>`).join('')}</tbody></table></div>`;
+}
+function render() {
+  const q = $('q').value.trim();
+  qRe = q ? new RegExp(q.split(/\s+/).map(t => esc(t).replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|'), 'gi') : null;
+  renderDriverChips();
+  const rows = filtered();
+  const nPapers = new Set(rows.map(r => r.paper_title)).size;
+  const nOurs = rows.filter(r => r.our_existing_attribute).length;
+  $('summary').innerHTML = DATA.length ? `<span>Showing <b>${rows.length}</b> of ${DATA.length} relations from <b>${nPapers}</b> source${nPapers === 1 ? '' : 's'}</span>
+    <span>· ${nOurs} map to our data</span>
+    ${view === 'paper' ? `<span class="spacer"></span><button class="link" type="button" id="expandAll">Expand all</button><button class="link" type="button" id="collapseAll">Collapse all</button>` : ''}` : '';
+  $('content').innerHTML = !rows.length ? '<div class="empty">No relations match these filters.</div>'
+    : view === 'paper' ? renderPaperView(rows) : renderTableView(rows);
+  $('vPaper').classList.toggle('on', view === 'paper');
+  $('vTable').classList.toggle('on', view === 'table');
+}
+
+/* ---------- detail dialog ---------- */
+function openDetail(i) {
+  const r = DATA[i];
+  $('dlgTitle').textContent = `${r._short} — ${r.relation}`;
+  $('dlgBody').innerHTML = `<dl>${COLUMNS.map(c => {
+    const v = r[c];
+    const val = /^https?:/.test(v) ? `<a href="${esc(v)}" target="_blank" rel="noopener">${esc(v)}</a>` : (esc(v) || '<span style="color:var(--faint)">—</span>');
+    return `<dt>${c}</dt><dd>${val}</dd>`;
+  }).join('')}</dl>`;
+  $('dlg').showModal();
+}
+
+/* ---------- events ---------- */
+let t;
+$('q').addEventListener('input', () => { clearTimeout(t); t = setTimeout(render, 120); });
+['fPaper', 'fStage', 'fEvidence', 'fOurs'].forEach(id => $(id).addEventListener('change', render));
+$('fDriver').addEventListener('click', e => {
+  const b = e.target.closest('[data-d]'); if (!b) return;
+  const n = b.dataset.d; activeDrivers.has(n) ? activeDrivers.delete(n) : activeDrivers.add(n); render();
+});
+$('clearDriver').onclick = () => { activeDrivers.clear(); render(); };
+$('reset').onclick = () => { $('q').value = ''; $('fPaper').value = ''; $('fStage').value = ''; $('fEvidence').value = ''; $('fOurs').checked = false; activeDrivers.clear(); render(); };
+$('vPaper').onclick = () => { view = 'paper'; render(); };
+$('vTable').onclick = () => { view = 'table'; render(); };
+$('refresh').onclick = load;
+$('openSheet').href = `https://docs.google.com/spreadsheets/d/${SHEET_ID}/edit`;
+$('fileIn').addEventListener('change', async e => {
+  const f = e.target.files[0]; if (!f) return;
+  const rows = parseCSV(await f.text());
+  banner('warn', `Showing local file <b>${esc(f.name)}</b>. Press Refresh to go back to the Google Sheet.`);
+  ingest(rows, `Local file · ${rows.length} relations`, 'warn');
+  e.target.value = '';
+});
+$('download').onclick = () => {
+  const blob = new Blob([toCSV(filtered())], { type: 'text/csv;charset=utf-8' });
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'paper_relations_filtered.csv'; a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+};
+$('content').addEventListener('click', e => {
+  const o = e.target.closest('[data-open]'); if (o) return openDetail(+o.dataset.open);
+  const c = e.target.closest('[data-collapse]');
+  if (c) { const k = c.dataset.collapse; collapsed.has(k) ? collapsed.delete(k) : collapsed.add(k); return render(); }
+  const th = e.target.closest('th[data-sort]');
+  if (th) { const k = th.dataset.sort; sortDir = sortKey === k ? -sortDir : 1; sortKey = k; return render(); }
+});
+$('content').addEventListener('toggle', e => {
+  const d = e.target.closest && e.target.closest('details[data-details]'); if (!d) return;
+  d.open ? openPapers.add(d.dataset.details) : openPapers.delete(d.dataset.details);
+}, true);
+$('summary').addEventListener('click', e => {
+  if (e.target.id === 'expandAll') { collapsed.clear(); render(); }
+  if (e.target.id === 'collapseAll') { papers().forEach(p => collapsed.add(p.title)); render(); }
+});
+$('dlgClose').onclick = () => $('dlg').close();
+$('dlg').addEventListener('click', e => { if (e.target === $('dlg')) $('dlg').close(); });
+$('theme').onclick = () => {
+  const root = document.documentElement;
+  const dark = root.dataset.theme ? root.dataset.theme === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches;
+  root.dataset.theme = dark ? 'light' : 'dark'; safeSet('paperRelations.theme', root.dataset.theme);
+};
+const savedTheme = safeGet('paperRelations.theme'); if (savedTheme) document.documentElement.dataset.theme = savedTheme;
+
+load();
+</script>
+</body>
+</html>

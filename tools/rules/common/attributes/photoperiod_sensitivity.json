@@ -1,0 +1,9 @@
+{
+  "id": "photoperiod_sensitivity",
+  "name": "Photoperiod sensitivity",
+  "kind": "phenology",
+  "type": "category",
+  "sources": ["agronomic_attributes.photoperiod_sensitivity"],
+  "allowed": ["sensitive", "insensitive"],
+  "notes": "Not extracted from the PPV&FRA passport today: the path is reserved so the value can be typed into the scoring form, and starts filling in by itself if extraction adds the field."
+}

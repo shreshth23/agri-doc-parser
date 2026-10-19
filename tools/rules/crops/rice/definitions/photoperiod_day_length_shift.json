@@ -1,0 +1,43 @@
+{
+  "id": "photoperiod_day_length_shift",
+  "version": 2,
+  "enabled": false,
+  "name": "Warn: photoperiod-sensitive variety moved to a different day length",
+  "description": "A photoperiod-sensitive variety times its flowering by day length. Warn when the day length during panicle initiation in the target district differs from the source district's, where the variety is known to perform, by more than max_shift_h.",
+  "confidence": "low",
+  "applies_to": {"crop": ["rice"]},
+  "variety": ["photoperiod_sensitivity"],
+  "requires": ["photoperiod_sensitivity"],
+  "params": {"max_shift_h": 0.5},
+  "uses": [
+    {"signal": "panicle_init_day_length_h", "as": "target_day_length_h"},
+    {"signal": "panicle_init_day_length_h", "as": "source_day_length_h", "on": "source"}
+  ],
+  "decision": {
+    "when": {
+      "all": [
+        {"eq": [{"var": "photoperiod_sensitivity"}, "sensitive"]},
+        {
+          "gt": [
+            {"abs": [{"sub": [{"var": "target_day_length_h"}, {"var": "source_day_length_h"}]}]},
+            {"var": "params.max_shift_h"}
+          ]
+        }
+      ]
+    },
+    "effect": {
+      "type": "flag",
+      "reason": "Photoperiod-sensitive variety: day length at panicle initiation is {target_day_length_h:.2f} h here against {source_day_length_h:.2f} h in the source district"
+    }
+  },
+  "evidence": [
+    "Deb 2024, Biologia Futura 75:453-458, Table 6 p.456 (photoperiod-sensitive cultivars flower with tighter year-to-year timing: flowering is tied to day length)"
+  ],
+  "caveats": [
+    "DEMONSTRATION RULE, off by default. It shows a second data source (sunrise/day length) and a source-vs-target comparison working; it has not been reviewed by an agronomist.",
+    "CALIBRATION, NOT FACT: max_shift_h (0.5 h) is a placeholder, not a published threshold. No paper in research_papers/ gives a day-length tolerance for moving a photoperiod-sensitive variety.",
+    "Photoperiod sensitivity is not extracted from the PPV&FRA passport, so the trait has to be typed into the scoring form and the rule is otherwise not_applicable.",
+    "The window is the fixed panicle-initiation stage of the duration class; a truly photoperiod-sensitive variety shifts that window itself, which this rule does not model.",
+    "Day length is astronomical (sunrise to sunset at the district centroid) and ignores twilight."
+  ]
+}

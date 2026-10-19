@@ -1,0 +1,11 @@
+{
+  "id": "flowering_tmax_peak",
+  "name": "Hottest flowering-window Tmax on record",
+  "description": "Highest peak daily maximum temperature during flowering (s5) across the district's year x onset-offset cases.",
+  "stage": "s5",
+  "kind": "heat",
+  "unit": "C",
+  "needs": ["s5_temp_max_C"],
+  "aggregate": {"op": "max", "of": "s5_temp_max_C"},
+  "min_vectors": 3
+}

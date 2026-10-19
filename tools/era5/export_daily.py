@@ -3,7 +3,7 @@ Step 1 — Export ERA5-Land daily climate data for all Indian districts as a
 GEE FeatureCollection asset. All computation happens inside GEE.
 One export task is submitted per month; GEE runs them in parallel.
 
-Output assets: projects/agri-503112/assets/era5_daily_{year}_{MM}
+Output assets: projects/agri-503112/assets/era5_soi_daily_{year}_{MM}
 Schema:        one feature per (district × day)
 Properties:    date, year, month, week, state, district, district_code
                + 11 ERA5 climate bands (unit-converted)
@@ -20,7 +20,7 @@ import argparse
 import sys
 from datetime import date, timedelta
 
-from .config import GEE_PROJECT, ERA5_COLLECTION, DISTRICTS_FC, INDIA_FILTER, SCALE, daily_asset_id
+from .config import GEE_PROJECT, ERA5_COLLECTION, SCALE, TASK_PREFIX, daily_asset_id, districts_fc
 
 
 def _init_ee():
@@ -86,7 +86,7 @@ def _export_month(ee, year: int, month: int, districts) -> str:
     day_offsets = ee.List.sequence(0, n_days - 1)
     monthly_fc  = ee.FeatureCollection(day_offsets.map(day_fc)).flatten()
 
-    task_desc = f"era5_daily_{year}_{month:02d}"
+    task_desc = f"{TASK_PREFIX}_daily_{year}_{month:02d}"
     asset_id  = f"{daily_asset_id(year)}_{month:02d}"
 
     task = ee.batch.Export.table.toAsset(
@@ -100,11 +100,7 @@ def _export_month(ee, year: int, month: int, districts) -> str:
 
 def export_year(year: int, months: list[int] | None = None):
     ee = _init_ee()
-    districts = (
-        ee.FeatureCollection(DISTRICTS_FC)
-          .filter(ee.Filter.eq(*INDIA_FILTER))
-          .select(["ADM1_NAME", "ADM2_NAME", "ADM2_CODE"])
-    )
+    districts = districts_fc(ee)
     target_months = months or list(range(1, 13))
 
     print(f"\nSubmitting ERA5 daily export tasks — {year}")
@@ -119,9 +115,9 @@ def export_year(year: int, months: list[int] | None = None):
 def check_status():
     ee = _init_ee()
     tasks = [t for t in ee.batch.Task.list()
-             if "era5_daily" in t.config.get("description", "")]
+             if f"{TASK_PREFIX}_daily" in t.config.get("description", "")]
     if not tasks:
-        print("No era5_daily tasks found.")
+        print(f"No {TASK_PREFIX}_daily tasks found.")
         return
     print(f"{'Task':<35} {'State'}")
     print("-" * 55)

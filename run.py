@@ -8,11 +8,13 @@ to `data/` on success.
 Steps per PDF:
   1. Extract markdown via docling  (skipped if output/<stem>/<stem>.md exists)
   2. Chunk + LLM-extract JSON      (skipped if json/<stem>.json exists)
-  3. Push all JSON to MongoDB + normalize state names  (deduplication built-in)
+  3. Push all JSON to MongoDB + normalize state names + geotag applicants
+     (deduplication built-in; geotagging re-scans all human applicants each
+     run — see tools/add_applicant_village_points.py::run_geotagging — so
+     agri_db.locations never drifts out of sync with agri_db.varieties)
   4. Move PDF: todo/ → data/
 
 Skipped steps:
-  - add_applicant_village_points (geotagging)
   - sync_to_atlas
 
 Usage:
@@ -205,6 +207,14 @@ def push_to_mongo(stems_done: list[str]):
     print("\n  --- Backfilling year from source_pdf ---")
     stats3 = run_extract_year(col)
     print(f"  Checked: {stats3['total']}  Changed: {stats3['changed']}  Unresolved: {stats3['unresolved']}")
+
+    print("\n  --- Geotagging applicants (agri_db.locations) ---")
+    from tools.add_applicant_village_points import run_geotagging
+    loc_col = client[DB_NAME]["locations"]
+    geo_stats = run_geotagging(col, loc_col)
+    print(f"  village={geo_stats['village']}  tehsil={geo_stats['tehsil']}  "
+          f"district={geo_stats['district']}  state={geo_stats['state']}  "
+          f"unresolved={geo_stats['unresolved']}")
 
     client.close()
 

@@ -39,8 +39,16 @@ from tools.era5.climate_similarity import discover_years  # noqa: E402
 from tools.era5.district_suitability import all_districts, collect_vectors, pairwise_detail, rank_targets  # noqa: E402
 from tools.pan_lookup import load_district_lookup, match_district  # noqa: E402
 from tools.district_aliases import resolve_alias  # noqa: E402
+from tools.rules.catalog import available_crops, get_catalog  # noqa: E402
+from tools.rules.engine import RuleError, apply_rules, rule_metadata, summarize_row  # noqa: E402
+from tools.rules.frame import build_frame  # noqa: E402
 
 CROPS_DIR = REPO_ROOT / "tools" / "era5" / "crops"
+
+# Which result field carries each scoring method's headline percentage —
+# what a "penalize" rule effect scales into adjusted_score_pct. Mirrors
+# RANK_KEY's primary key in district_suitability.py.
+SCORE_FIELD = {"count": "score_pct", "coverage": "coverage_pct", "symmetric": "combined_pct"}
 PORT = int(os.environ.get("PORT", 8002))
 
 app = FastAPI(title="District Suitability Scoring", version="1.0.0")
@@ -192,6 +200,64 @@ def get_sources(crop: Annotated[str, Query()]) -> dict:
     return {"years": years, "districts": districts}
 
 
+# Rules and signals differ by crop: tools/rules/common/ applies to every crop,
+# tools/rules/crops/<crop>/ to one. A crop's catalogue (the two merged) is
+# loaded and cross-checked once (tools.rules.catalog.get_catalog caches it);
+# restart the server after adding/editing a JSON file there.
+def get_rule_catalog(crop_name: str | None = None):
+    """Catalogue for a crop *name* ("rice" — CropConfig.crop, not a config id)."""
+    try:
+        return get_catalog(crop_name)
+    except RuleError as exc:
+        raise HTTPException(status_code=500, detail=f"Rule definitions are invalid: {exc}")
+
+
+def _catalogs_for(crop: str | None) -> list:
+    """The catalogue of one crop config id, or of every crop that has rules."""
+    if crop:
+        return [get_rule_catalog(get_config(crop).crop)]
+    return [get_rule_catalog(name) for name in (available_crops() or [None])]
+
+
+def _merge_described(catalogs: list, describe, key) -> list[dict]:
+    """Concatenate per-crop listings; what lives in common/ appears once."""
+    seen, out = set(), []
+    for catalog in catalogs:
+        for item in describe(catalog):
+            if key(item) not in seen:
+                seen.add(key(item))
+                out.append(item)
+    return out
+
+
+@app.get("/api/rules")
+def get_rule_list(crop: Annotated[str | None, Query(description="Crop config id, e.g. rice_short_kharif. Omit for the rules of every crop.")] = None) -> list[dict]:
+    """The rules for one crop — a new filter is just a new JSON file under
+    tools/rules/crops/<crop>/definitions/ (or common/definitions/). Each rule
+    carries `scope`: "common" or its crop. Powers the rules panel in the UI."""
+    return _merge_described(_catalogs_for(crop),
+                            lambda c: [rule_metadata(r, c) for r in c.rules.values()],
+                            lambda r: (r["scope"], r["id"]))
+
+
+@app.get("/api/signals")
+def get_signal_list(crop: Annotated[str | None, Query()] = None) -> list[dict]:
+    """The signals for one crop (or every crop) — the named measurements rules
+    are built from — with what each reads, its arguments and which rules use it."""
+    return _merge_described(_catalogs_for(crop), lambda c: c.describe_signals(), lambda s: (s["scope"], s["id"]))
+
+
+@app.get("/api/variables")
+def get_variable_list(crop: Annotated[str | None, Query()] = None) -> list[dict]:
+    """Every variable a signal can read, and the source that provides it. With
+    `crop` (a config id), exactly what exists for that crop configuration."""
+    if crop:
+        config = get_config(crop)
+        return get_rule_catalog(config.crop).describe_variables(config)
+    return _merge_described(_catalogs_for(None), lambda c: c.describe_variables(),
+                            lambda v: (v["scope"], v["source"], v["variable"]))
+
+
 @app.get("/api/run")
 def run_scoring(
     crop: Annotated[str, Query()],
@@ -202,6 +268,9 @@ def run_scoring(
     threshold: Annotated[float, Query(ge=0, le=100)] = 50.0,
     top_n: Annotated[int, Query(ge=1, le=1000)] = 1000,
     method: Annotated[ScoringMethod, Query()] = "count",
+    rules: Annotated[str | None, Query(description="Comma-separated rule ids from /api/rules; omit for plain scoring.")] = None,
+    rule_action: Annotated[Literal["annotate", "hide"], Query()] = "annotate",
+    trait: Annotated[list[str] | None, Query(description="Variety trait for rules, repeatable: trait=<dotted.path.in.variety.record>:<value>, e.g. trait=agronomic_attributes.tolerance_heat:sensitive. Which paths matter is defined by the rule files (see /api/rules).")] = None,
 ) -> dict:
     config = get_config(crop)
     requested_source_district = source_district
@@ -221,8 +290,16 @@ def run_scoring(
         raise HTTPException(status_code=404, detail=str(exc))
     elapsed_ms = round((time.perf_counter() - start) * 1000, 1)
 
+    rules_block = None
+    if rules:
+        results, rules_block = _apply_rules_to_results(
+            results, config, target_years, set(available_years), method, rules, rule_action,
+            traits=_parse_traits(trait), source_district=source_district,
+            source_years=list(range(reference_year - source_window, reference_year)),
+        )
+
     source_years = list(range(reference_year - source_window, reference_year))
-    return {
+    response = {
         "params": {
             "crop": crop, "source_district": source_district, "reference_year": reference_year,
             "source_window": source_window, "target_window": target_window, "threshold": threshold,
@@ -240,6 +317,66 @@ def run_scoring(
         "elapsed_ms": elapsed_ms,
         "count": len(results),
         "results": results,
+    }
+    if rules_block is not None:
+        response["rules"] = rules_block
+    return response
+
+
+def _parse_traits(trait_params: list[str] | None) -> dict[str, str]:
+    """['a.b:value', ...] -> {'a.b': 'value'}. Split on the FIRST colon only
+    (values are free text), blank values dropped."""
+    traits: dict[str, str] = {}
+    for item in trait_params or []:
+        path, sep, value = item.partition(":")
+        if not sep or not path.strip():
+            raise HTTPException(status_code=400, detail=f"Bad trait {item!r}: expected <path>:<value>.")
+        if value.strip():
+            traits[path.strip()] = value.strip()
+    return traits
+
+
+def _apply_rules_to_results(results, config, target_years, available_years, method, rules_param,
+                             rule_action, traits, source_district, source_years):
+    """Annotate each ranked row with rule_results/rules_summary (and
+    adjusted_score_pct when a penalize rule fired); optionally drop excluded
+    rows. Ranking order is left exactly as scored — rules never re-sort."""
+    catalog = get_rule_catalog(config.crop)
+    ids = [r.strip() for r in rules_param.split(",") if r.strip()]
+    unknown = [r for r in ids if r not in catalog.rules]
+    if unknown:
+        raise HTTPException(status_code=400, detail=f"Unknown rule id(s) {unknown} for crop {config.crop!r}; see /api/rules.")
+    selected = [catalog.rules[r] for r in ids]
+
+    # Only rules that compare against the source district need its frame.
+    source_frame = (build_frame(source_district, source_years, config, catalog=catalog,
+                                available_years=available_years)
+                    if catalog.needs_source_frame(selected) else None)
+
+    counts: dict[str, dict[str, int]] = {r["id"]: {} for r in selected}
+    score_field = SCORE_FIELD[method]
+    for row in results:
+        frame = build_frame(row["target_district"], target_years, config, catalog=catalog,
+                            available_years=available_years)
+        row_results = apply_rules(selected, crop=config.crop, traits=traits, vectors=frame,
+                                  source_vectors=source_frame, catalog=catalog, config=config)
+        row["rule_results"] = row_results
+        row["rules_summary"] = summarize_row(row_results)
+        if row["rules_summary"]["score_factor"] != 1.0 and row.get(score_field) is not None:
+            row["adjusted_score_pct"] = round(row[score_field] * row["rules_summary"]["score_factor"], 1)
+        for rr in row_results:
+            counts[rr["rule_id"]][rr["status"]] = counts[rr["rule_id"]].get(rr["status"], 0) + 1
+
+    hidden = 0
+    if rule_action == "hide":
+        kept = [r for r in results if not r["rules_summary"]["excluded"]]
+        hidden = len(results) - len(kept)
+        results = kept
+
+    return results, {
+        "applied": ids, "action": rule_action, "traits": traits,
+        "status_counts": counts, "hidden": hidden,
+        "rules": {r["id"]: {"name": r["name"], "effect": r["decision"]["effect"]["type"]} for r in selected},
     }
 
 

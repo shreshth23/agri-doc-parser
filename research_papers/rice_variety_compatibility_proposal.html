@@ -1,0 +1,233 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Proposed Rice Variety Compatibility Layer</title>
+<style>
+:root{--ink:#17202a;--muted:#5f6b76;--line:#dfe5ea;--bg:#f5f7f9;--card:#fff;--blue:#1f5f9d;--green:#237a4b;--amber:#a86a00;--red:#a63d3d}
+*{box-sizing:border-box} body{margin:0;background:var(--bg);color:var(--ink);font-family:Inter,system-ui,-apple-system,Segoe UI,Roboto,sans-serif;line-height:1.55}
+main{max-width:1100px;margin:auto;padding:38px 28px 70px}
+.hero{background:#17324d;color:#fff;border-radius:16px;padding:30px 32px;margin-bottom:22px}
+.hero h1{margin:0 0 8px;font-size:30px}.hero p{margin:0;color:#dbe7f1}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:22px;margin:16px 0}
+h2{font-size:20px;margin:0 0 14px} h3{font-size:15px;margin:20px 0 8px}
+p{color:#38434d}.muted{color:var(--muted);font-size:13px}
+table{width:100%;border-collapse:collapse;font-size:13px}th,td{border:1px solid var(--line);padding:9px 10px;vertical-align:top}th{background:#eef3f7;text-align:left}
+.badge{display:inline-block;border-radius:99px;padding:3px 8px;font-size:11px;font-weight:700;margin:2px 3px 2px 0}.hard{background:#fdecec;color:var(--red)}.soft{background:#fff4d8;color:var(--amber)}.info{background:#e9f2fb;color:var(--blue)}.good{background:#e9f7ee;color:var(--green)}
+pre{background:#f1f4f6;border:1px solid var(--line);border-radius:8px;padding:14px;overflow:auto;font-size:12px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:16px}@media(max-width:760px){.two{grid-template-columns:1fr}}
+.callout{border-left:4px solid var(--blue);padding:12px 14px;background:#f3f7fb}
+ol,ul{padding-left:22px} li{margin:5px 0}
+a{color:#075ea8;text-decoration:none}a:hover{text-decoration:underline}
+.ref{font-size:12px;margin:8px 0;padding:9px 10px;background:#fafafa;border:1px solid var(--line);border-radius:7px}
+.smallcaps{font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);font-weight:700}
+</style>
+</head>
+<body>
+<main>
+
+<section class="hero">
+  <div class="smallcaps" style="color:#bcd0e2">Professor discussion note</div>
+  <h1>Adding a Variety-Compatibility Layer to the Climate Recommender</h1>
+  <p>Rice pilot • India-focused • Proposed next step after the existing climate-similarity engine</p>
+</section>
+
+<section class="card">
+<h2>1. Current system</h2>
+<p>The project already has two connected pipelines: (1) PPVFRA Plant Variety Journal extraction into structured variety records, and (2) ERA5-Land / SoilGrids climate processing into district-level, growth-stage climate vectors.</p>
+<table>
+<tr><th>Current component</th><th>Status</th></tr>
+<tr><td>PPVFRA variety data</td><td>Structured passport + agronomic + stress-tolerance + DUS fields in MongoDB/Atlas.</td></tr>
+<tr><td>Climate data</td><td>ERA5-Land + SoilGrids, processed through GEE.</td></tr>
+<tr><td>Growth stages</td><td>7 stages; current rice vectors use short/medium/long duration classes (90/120/150 d).</td></tr>
+<tr><td>Climate features</td><td>Rainfall, temperature, soil moisture, water balance, GDD, solar/radiation-related features, flowering heat-stress days, RH, etc.</td></tr>
+<tr><td>Similarity</td><td>Source-district history vs target-district climate; multiple years and up to 225 source×target pair comparisons; Count, Target Coverage and Symmetric Coverage are implemented.</td></tr>
+</table>
+<p class="muted">Project materials document 573 districts × 3 duration classes = 1,719 stage-feature rows, and the rice pilot climate vector currently contains 30 climate features.</p>
+</section>
+
+<section class="card">
+<h2>2. The proposed change</h2>
+<div class="callout">
+<b>Current question:</b> “Is the target climate similar to the climate in which this variety is known to succeed?”<br><br>
+<b>Proposed additional question:</b> “Given the predicted climate trajectory, is this particular variety biologically and agronomically compatible with it?”
+</div>
+<p>The proposal is <b>not</b> to concatenate every morphology field into the climate vector. PPVFRA data are sparse across varieties, so direct vector concatenation would sharply reduce usable coverage.</p>
+<p>Instead, use variety attributes as <b>stage-aware constraints, modifiers and ranking factors after climate candidates are generated.</b></p>
+</section>
+
+<section class="card">
+<h2>3. High-value relations to investigate first for rice</h2>
+<table>
+<tr><th>#</th><th>Climate signal</th><th>Variety / agronomic attribute</th><th>Proposed relation</th><th>Use</th><th>Evidence</th></tr>
+
+<tr><td>R1</td><td>Heat during flowering / anthesis</td><td><code>tolerance_temperature</code></td>
+<td>High temperature around anthesis can cause spikelet sterility; genotypes differ in sensitivity. A sensitive variety should receive a larger penalty when its flowering window overlaps repeated heat events.</td>
+<td><span class="badge soft">Soft penalty</span></td>
+<td><a href="https://doi.org/10.1093/jxb/erm003" target="_blank">Jagadish et al., 2007</a></td></tr>
+
+<tr><td>R2</td><td>Flowering heat exposure</td><td><code>days_to_flowering</code> + duration</td>
+<td>The important variable is not only seasonal temperature; it is whether the variety's predicted flowering window falls on hot days. Therefore duration/flowering timing should shift the exposure window.</td>
+<td><span class="badge good">Core design rule</span></td>
+<td><a href="https://doi.org/10.3389/fpls.2023.1226064" target="_blank">Bal et al., 2023</a></td></tr>
+
+<tr><td>R3</td><td>Hot nights during reproduction</td><td><code>tolerance_temperature</code></td>
+<td>High Tmin during reproduction can reduce yield; in the Indian Swarna study, a sudden Tmin increase above ~30°C was associated with 40–50% yield reduction at Mohanpur.</td>
+<td><span class="badge soft">Soft penalty</span></td>
+<td><a href="https://doi.org/10.3389/fpls.2023.1226064" target="_blank">Bal et al., 2023</a></td></tr>
+
+<tr><td>R4</td><td>Cold nights during reproduction</td><td><code>tolerance_temperature</code></td>
+<td>Low Tmin during reproductive stages can reduce yield/seed set; at Dapoli, sudden Tmin below ~20°C was associated with yield decline.</td>
+<td><span class="badge soft">Soft penalty</span></td>
+<td><a href="https://doi.org/10.3389/fpls.2023.1226064" target="_blank">Bal et al., 2023</a></td></tr>
+
+<tr><td>R5</td><td>Heat during grain filling</td><td>duration + grain-quality objective</td>
+<td>High temperature during grain filling can shorten the filling period and reduce yield and amylose content; this was demonstrated in Basmati rice at 32°C vs 22°C.</td>
+<td><span class="badge soft">Soft penalty</span></td>
+<td><a href="https://doi.org/10.1002/jsfa.6941" target="_blank">Ahmed et al., 2015</a></td></tr>
+
+<tr><td>R6</td><td>Water deficit / negative water balance</td><td><code>tolerance_drought</code></td>
+<td>When stage-level rainfall − PET becomes strongly negative, drought-tolerant varieties should lose less score than sensitive varieties.</td>
+<td><span class="badge soft">Soft penalty</span></td>
+<td><a href="https://doi.org/10.3389/fpls.2023.1226064" target="_blank">India field-study framework</a> + variety stress field</td></tr>
+
+<tr><td>R7</td><td>Flooding / water stagnation</td><td><code>tolerance_water_stagnation</code></td>
+<td>Where prolonged wet conditions imply stagnation/flood risk, water-stagnation tolerance should act as a compatibility modifier.</td>
+<td><span class="badge soft">Soft penalty / filter</span></td>
+<td><a href="https://doi.org/10.3389/fpls.2023.1226064" target="_blank">India multi-ecology study</a></td></tr>
+
+<tr><td>R8</td><td>Salinity risk</td><td><code>tolerance_salinity</code> + soil salinity indicator</td>
+<td>Salinity tolerance should only activate when the target soil/environment indicates salinity stress; it should not affect normal sites.</td>
+<td><span class="badge soft">Contextual penalty</span></td>
+<td><a href="https://doi.org/10.3389/fpls.2023.1226064" target="_blank">Climate/ecology framework</a> + variety stress data</td></tr>
+
+<tr><td>R9</td><td>Season / water regime</td><td><code>season</code>, <code>irrigation_type</code></td>
+<td>A rainfed variety and an irrigated-only variety should not receive identical recommendations in the same climate if water availability assumptions differ.</td>
+<td><span class="badge hard">Compatibility filter</span> / <span class="badge soft">penalty</span></td>
+<td>PPVFRA agronomic field + existing system design</td></tr>
+
+<tr><td>R10</td><td>Soil fertility / nutrient environment</td><td><code>soil_fertility</code> + fertilizer N/P/K fields</td>
+<td>Match the variety's documented fertilizer/fertility requirement to target soil and management capability. High-yield potential alone should not boost a variety if required inputs are unavailable.</td>
+<td><span class="badge soft">Agronomic penalty</span></td>
+<td>PPVFRA agronomic fields</td></tr>
+
+<tr><td>R11</td><td>Expected environmental stress</td><td><code>yield_potential</code></td>
+<td>Use yield potential only after suitability/compatibility is assessed: estimate a realizable-performance score rather than letting yield potential dominate the climate match.</td>
+<td><span class="badge soft">Ranking factor</span></td>
+<td>PPVFRA yield field</td></tr>
+
+<tr><td>R12</td><td>Heavy rain + wind risk (future)</td><td>plant height / lodging-related DUS traits</td>
+<td>Investigate whether plant architecture and lodging-related traits can modify risk under heavy rainfall/wind. Do not encode until trait→response evidence is established.</td>
+<td><span class="badge info">Research candidate</span></td>
+<td>DUS fields + future literature review</td></tr>
+</table>
+</section>
+
+<section class="card">
+<h2>4. Why this fits the existing pipeline</h2>
+<pre>
+ERA5 / SoilGrids
+      ↓
+Monsoon onset + target climate
+      ↓
+Existing similarity engine
+      ↓
+Candidate rice varieties
+      ↓
+Variety phenology
+(days to flowering / maturity)
+      ↓
+Align predicted weather to each variety's stages
+      ↓
+Stress rules
+(heat / cold / drought / flooding / salinity)
+      ↓
+Variety tolerance modifiers
+      ↓
+Agronomic compatibility
+(irrigation / fertility / NPK / season)
+      ↓
+Performance + commercial ranking
+(yield potential / quality / market)
+      ↓
+Final ranked varieties + explanation
+</pre>
+<p><b>Important:</b> the existing climate-similarity score remains the candidate-generation mechanism. The new layer is a <b>compatibility and risk layer</b>, not a replacement for the current system.</p>
+</section>
+
+<section class="card">
+<h2>5. Proposed scoring concept</h2>
+<pre>
+base_score = existing_climate_similarity
+
+stress_penalty =
+    Σ stage_weight × climate_stress × variety_sensitivity
+
+agronomic_penalty =
+    irrigation_mismatch
+  + fertility_mismatch
+  + NPK_mismatch
+  + season_mismatch
+
+final_score =
+    base_score
+  - stress_penalty
+  - agronomic_penalty
+  + commercial_value
+</pre>
+<p class="muted">For the first implementation, weights should be conservative and externally documented. Hard exclusions should be rare; most literature relationships are better represented as penalties/warnings until validated against Indian data.</p>
+</section>
+
+<section class="card">
+<h2>6. The most important technical change: stage alignment</h2>
+<p>Your current system already computes stage-level climate features and already treats flowering as a critical window. The proposed improvement is to replace the generic duration-class assumption with <b>variety-specific phenology wherever the extracted data support it.</b></p>
+<table>
+<tr><th>Current</th><th>Proposed</th></tr>
+<tr><td>Short = 90 d, Medium = 120 d, Long = 150 d</td><td>Use duration class as fallback; use <code>days_to_flowering</code> / <code>days_to_maturity</code> when available.</td></tr>
+<tr><td>Climate vector describes a generic duration class</td><td>Climate stress metrics are evaluated against the variety's predicted flowering / grain-filling window.</td></tr>
+<tr><td>Similarity asks “how similar?”</td><td>Compatibility asks “what happens to this variety under the predicted stress?”</td></tr>
+</table>
+</section>
+
+<section class="card">
+<h2>7. Why not simply append morphology to the vector?</h2>
+<p>Your project data already shows the practical problem: among 2,064 rice varieties, only a small subset has all of the proposed morphology fields populated. Direct concatenation therefore sacrifices most of the climate-complete candidate set.</p>
+<p>The better approach is <b>sparse-aware use of attributes</b>: use a field only where it is available, and otherwise keep the climate recommendation rather than treating missing information as susceptibility.</p>
+</section>
+
+<section class="card">
+<h2>8. MVP recommendation for the rice pilot</h2>
+<ol>
+<li><b>Implement R1–R5 first:</b> temperature × phenology, especially flowering heat and grain filling.</li>
+<li><b>Add R6–R9:</b> drought, flooding, salinity and water-regime compatibility.</li>
+<li><b>Add R10–R11:</b> fertility/NPK feasibility and yield-potential-aware ranking.</li>
+<li>Keep DUS morphology as a research layer until each trait has a defensible environment → response relationship.</li>
+<li>Validate all penalties against historical Indian weather/yield observations before promoting any rule to a hard filter.</li>
+</ol>
+</section>
+
+<section class="card">
+<h2>9. Evidence — verify the proposed relationships</h2>
+
+<div class="ref"><b>Bal et al. (2023)</b> — <i>Critical weather limits for paddy rice under diverse ecosystems of India</i>, Frontiers in Plant Science 14:1226064. Field experiments on rice cv. Swarna across five Indian rice ecologies; reports stage/location-specific effects of Tmax, Tmin, rainfall, RH and sunshine. <a href="https://doi.org/10.3389/fpls.2023.1226064" target="_blank">DOI</a> · <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC10445142/" target="_blank">Full text (PMC)</a></div>
+
+<div class="ref"><b>Jagadish, Craufurd & Wheeler (2007)</b> — <i>High temperature stress and spikelet fertility in rice</i>, Journal of Experimental Botany 58(7):1627–1635. Direct evidence that reproductive-stage heat affects spikelet fertility and that genotype response differs. <a href="https://doi.org/10.1093/jxb/erm003" target="_blank">DOI / PubMed</a></div>
+
+<div class="ref"><b>Ahmed et al. (2015)</b> — <i>Effect of high temperature on grain filling period, yield, amylose content and activity of starch biosynthesis enzymes in endosperm of Basmati rice</i>. High temperature during grain filling shortened the filling period and affected yield and grain quality. <a href="https://doi.org/10.1002/jsfa.6941" target="_blank">DOI / Wiley</a></div>
+
+<div class="ref"><b>Abeysiriwardena, Ohba & Maruyama (2002)</b> — <i>Influence of temperature and relative humidity on grain sterility in rice</i>. Relevant for temperature × RH effects on reproductive performance. <a href="https://doi.org/10.4038/jnsfsr.v30i1-2.2559" target="_blank">DOI</a></div>
+</section>
+
+<section class="card">
+<h2>10. Proposed research question for the project</h2>
+<div class="callout">
+<b>Can documented variety characteristics from PPVFRA be converted into stage-specific compatibility rules that improve climate-based variety recommendations beyond climate similarity alone?</b>
+</div>
+<p>This keeps the existing project intact while giving the next phase a clear research contribution: <b>climate analogue → variety-specific stress compatibility → agronomic feasibility → ranked recommendation.</b></p>
+<p class="muted">Evidence status: R1–R5 have direct published rice evidence. R6–R10 are proposed modelling relationships that need stronger rule-specific calibration. R12 is explicitly a research hypothesis, not a rule.</p>
+</section>
+
+</main>
+</body>
+</html>

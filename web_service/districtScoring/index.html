@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="UTF-8">
@@ -47,6 +47,9 @@ body { font-family: 'Inter', sans-serif; background: var(--bg); color: var(--tex
   width: 280px; flex-shrink: 0; background: var(--surface);
   border: 1px solid var(--border); border-radius: var(--radius); padding: 18px;
   display: flex; flex-direction: column; gap: 14px; position: sticky; top: 24px;
+  /* taller than a laptop viewport once the rules panel is in — scroll inside it
+     rather than letting the Run button fall off-screen */
+  max-height: calc(100vh - 48px); overflow-y: auto;
 }
 .field { display: flex; flex-direction: column; gap: 5px; }
 .field label { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 1px; color: var(--muted); }
@@ -62,7 +65,18 @@ body { font-family: 'Inter', sans-serif; background: var(--bg); color: var(--tex
 
 .radio-group { display: flex; flex-direction: column; gap: 7px; }
 .radio-option { display: flex; align-items: center; gap: 7px; font-size: 12.5px; color: var(--text); cursor: pointer; }
-.radio-option input[type=radio] { accent-color: var(--accent); cursor: pointer; flex-shrink: 0; }
+.radio-option input[type=radio], .radio-option input[type=checkbox] { accent-color: var(--accent); cursor: pointer; flex-shrink: 0; }
+
+/* Variety-trait rules (tools/rules/{common,crops/<crop>}/definitions/*.json, discovered via /api/rules) */
+.rule-item { display: flex; align-items: flex-start; gap: 7px; font-size: 12px; color: var(--text); cursor: pointer; margin-top: 4px; }
+.rule-item input { accent-color: var(--accent); margin-top: 2px; flex-shrink: 0; }
+.rule-item .rule-meta { font-size: 10px; color: var(--muted); margin-top: 1px; }
+.trait-row { display: flex; flex-direction: column; gap: 3px; margin-top: 7px; }
+.trait-row > span { font-size: 10.5px; color: var(--muted); text-transform: capitalize; }
+.rule-badge { display: inline-block; font-size: 10.5px; padding: 1px 7px; border-radius: 99px; margin-right: 4px; white-space: nowrap; cursor: help; }
+.rule-badge.excluded { background: rgba(248,113,113,0.15); color: var(--rose); border: 1px solid rgba(248,113,113,0.4); }
+.rule-badge.flagged, .rule-badge.penalized { background: rgba(251,191,36,0.12); color: var(--amber); border: 1px solid rgba(251,191,36,0.4); }
+tr.result-row.rule-excluded td:not(.rules-cell) { opacity: 0.5; }
 
 #run-btn {
   background: var(--accent); color: #fff; border: none; border-radius: 6px;
@@ -289,6 +303,14 @@ tr.result-row { cursor: pointer; }
       <div class="hint">Display filter only, applied instantly to the last run — districts scoring at or below this are hidden from the table and map (0% districts are hidden by default).</div>
     </div>
 
+    <div class="field" id="rules-field" style="display:none">
+      <label>Variety trait filters</label>
+      <div class="hint">Optional. Each rule combines a variety's traits with a target district's flowering-window climate. Fill in what you know — a rule whose trait is missing is reported as not applicable, never as passed.</div>
+      <div id="rules-list"></div>
+      <div id="trait-inputs"></div>
+      <label class="radio-option" style="margin-top:8px"><input type="checkbox" id="hide-excluded"> Hide excluded districts</label>
+    </div>
+
     <button id="run-btn">Run</button>
     <div id="error-box"></div>
     <div id="status-line"></div>
@@ -387,6 +409,110 @@ const COLUMNS_BY_METHOD = {
 
 const DEFAULT_SORT_KEY = { count: "score_pct", coverage: "coverage_pct", symmetric: "combined_pct" };
 
+// ── Variety-trait rules ───────────────────────────────────────────────────────
+// Rules are JSON files, discovered via /api/rules?crop=<config id>. They differ
+// by crop (tools/rules/crops/<crop>/definitions/, plus common/definitions/ for
+// every crop), so the panel is reloaded when the selected crop changes species.
+// Nothing below names a specific rule or trait: the panel, the trait inputs
+// (one per distinct variety-record path a rule reads) and the badges are all
+// generated from that metadata, so a new rule file shows up with no HTML change.
+let availableRules = [];
+let cropsById = {};          // config id -> /api/crops entry
+let rulesLoadedFor = null;   // crop species ("rice") the rules panel currently shows
+let lastRulesInfo = null; // data.rules of the last /api/run that applied rules
+const RULE_ICON = { excluded: "✕", flagged: "⚑", penalized: "↓" };
+
+function ruleLabel(id) { return id.replace(/_/g, " "); }
+
+// A rule result's reason plus the signals it was decided on (tools/rules/signals/):
+// name = value, which signal and district it was measured on, rows used.
+function ruleTooltip(x) {
+  const lines = (x.signals || []).map(s => {
+    const value = s.status === "ok"
+      ? (typeof s.value === "number" ? +s.value.toFixed(3) : s.value)
+      : `unknown${s.reason ? ` (${s.reason})` : ""}`;
+    const where = s.on === "variety" ? "variety" : `${s.on} district, ${s.used}/${s.total} rows`;
+    return `${s.as} = ${value}  [${s.signal}; ${where}]`;
+  });
+  return [x.reason || "", ...lines].filter(Boolean).join("\n");
+}
+
+const RULES_COL = {
+  key: "rules", label: "Rules",
+  render: r => {
+    const hits = (r.rule_results || []).filter(x => RULE_ICON[x.status]);
+    return `<td class="rules-cell">${hits.map(x =>
+      `<span class="rule-badge ${x.status}" title="${esc(ruleTooltip(x))}">${RULE_ICON[x.status]} ${esc(ruleLabel(x.rule_id))}</span>`
+    ).join("")}</td>`;
+  },
+};
+function columnsForMethod() {
+  return lastRulesInfo ? [...COLUMNS_BY_METHOD[currentMethod], RULES_COL] : COLUMNS_BY_METHOD[currentMethod];
+}
+
+async function loadRules(cropId) {
+  const species = (cropsById[cropId] || {}).crop || cropId;
+  if (species === rulesLoadedFor) return;   // rice short -> rice long: same rules, keep what the user set
+  try {
+    const res = await fetch(`api/rules?crop=${encodeURIComponent(cropId)}`);
+    if (!res.ok) return;
+    availableRules = await res.json();
+  } catch (e) { return; }
+  rulesLoadedFor = species;
+  lastRulesInfo = null;
+  document.getElementById("rules-field").style.display = availableRules.length ? "" : "none";
+  if (!availableRules.length) {
+    document.getElementById("rules-list").innerHTML = "";
+    document.getElementById("trait-inputs").innerHTML = "";
+    return;
+  }
+  document.getElementById("rules-list").innerHTML = availableRules.map(r => `
+    <label class="rule-item" title="${esc((r.caveats || []).join("\n\n"))}">
+      <input type="checkbox" class="rule-toggle" value="${esc(r.id)}" ${r.enabled ? "checked" : ""}>
+      <span>${esc(r.name)}<div class="rule-meta">${esc(r.effect)} · ${esc(r.confidence || "?")} confidence · hover for caveats</div></span>
+    </label>`).join("");
+
+  const traits = new Map(); // variety-record path -> Set(allowed values)
+  for (const r of availableRules)
+    for (const spec of Object.values(r.variety_inputs || {}))
+      for (const src of spec.sources) {
+        if (!traits.has(src)) traits.set(src, new Set());
+        (spec.allowed || []).forEach(a => traits.get(src).add(a));
+      }
+  document.getElementById("trait-inputs").innerHTML = [...traits].map(([path, allowed]) => {
+    const label = path.split(".").pop().replace(/_/g, " ");
+    const control = allowed.size
+      ? `<select class="trait-input" data-path="${esc(path)}"><option value="">(unknown)</option>${[...allowed].map(a => `<option>${esc(a)}</option>`).join("")}</select>`
+      : `<input class="trait-input" data-path="${esc(path)}" type="text">`;
+    return `<div class="trait-row"><span title="${esc(path)}">${esc(label)}</span>${control}</div>`;
+  }).join("");
+}
+
+function selectedRuleIds() { return [...document.querySelectorAll(".rule-toggle:checked")].map(x => x.value); }
+function currentTraits() {
+  const out = [];
+  document.querySelectorAll(".trait-input").forEach(el => { if (el.value.trim()) out.push([el.dataset.path, el.value.trim()]); });
+  return out;
+}
+function hideExcluded() { const el = document.getElementById("hide-excluded"); return !!(el && el.checked && lastRulesInfo); }
+
+function rulesSummaryHtml(data) {
+  const info = data.rules;
+  return info.applied.map(id => {
+    const c = info.status_counts[id] || {};
+    const total = data.count + info.hidden;
+    const parts = [];
+    for (const [k, label] of [["excluded", "excluded"], ["flagged", "flagged"], ["penalized", "penalized"], ["passed", "passed"], ["not_applicable", "not applicable"]])
+      if (c[k]) parts.push(`${c[k]} ${label}`);
+    let extra = "";
+    if ((c.not_applicable || 0) === total && data.results.length) {
+      const rr = data.results[0].rule_results.find(x => x.rule_id === id);
+      extra = ` — <i>${esc(rr ? rr.reason : "")}</i>`;
+    }
+    return `<br><b>${esc(ruleLabel(id))}:</b> ${parts.join(" · ") || "no districts"}${extra}`;
+  }).join("");
+}
+
 const DETAIL_STATS_BY_METHOD = {
   count: d => [
     { label: "Score", value: `${d.score_pct}%`, accent: true },
@@ -426,11 +552,13 @@ async function loadCrops() {
   sel.innerHTML = crops.map(c =>
     `<option value="${esc(c.id)}">${esc(c.crop)} — ${esc(c.duration_class)} (${c.feature_count} features)</option>`
   ).join("");
+  cropsById = Object.fromEntries(crops.map(c => [c.id, c]));
   if (crops.length) await loadSources(crops[0].id);
   return crops;
 }
 
 async function loadSources(cropId) {
+  await loadRules(cropId);   // the rules panel follows the crop
   const res = await fetch(`api/sources?crop=${encodeURIComponent(cropId)}`);
   if (!res.ok) { showError(`Failed to load districts/years for ${cropId}`); return; }
   const data = await res.json();
@@ -458,7 +586,8 @@ function showError(msg) {
 // sorted best-first by the backend, so filtering it preserves that order.
 function getDisplayResults() {
   const key = DEFAULT_SORT_KEY[currentMethod];
-  return currentResults.filter(r => r[key] > minScoreThreshold);
+  const hide = hideExcluded();
+  return currentResults.filter(r => r[key] > minScoreThreshold && !(hide && r.rules_summary && r.rules_summary.excluded));
 }
 
 function updateResultsMeta() {
@@ -466,11 +595,12 @@ function updateResultsMeta() {
   const shown = getDisplayResults().length;
   document.getElementById("results-meta").textContent = shown === currentResults.length
     ? `${lastRunMeta.count} districts scored in ${lastRunMeta.elapsed_ms}ms`
-    : `${shown} of ${lastRunMeta.count} districts scored in ${lastRunMeta.elapsed_ms}ms · above ${minScoreThreshold}% threshold`;
+    : `${shown} of ${lastRunMeta.count} districts scored in ${lastRunMeta.elapsed_ms}ms · ` +
+      `${hideExcluded() ? "rule-excluded districts hidden · " : ""}above ${minScoreThreshold}% threshold`;
 }
 
 function renderTableHead() {
-  const columns = COLUMNS_BY_METHOD[currentMethod];
+  const columns = columnsForMethod();
   const tr = document.getElementById("table-head");
   tr.innerHTML = columns.map(c => {
     const arrow = sortKey === c.key ? `<span class="arrow">${sortDir === 1 ? "▲" : "▼"}</span>` : "";
@@ -479,7 +609,7 @@ function renderTableHead() {
   tr.querySelectorAll("th").forEach(th => {
     th.onclick = () => {
       const key = th.dataset.key;
-      if (key === "rank") return;
+      if (key === "rank" || key === "rules") return;
       if (sortKey === key) sortDir *= -1; else { sortKey = key; sortDir = -1; }
       renderTableBody();
       renderTableHead();
@@ -488,7 +618,7 @@ function renderTableHead() {
 }
 
 function renderTableBody() {
-  const columns = COLUMNS_BY_METHOD[currentMethod];
+  const columns = columnsForMethod();
   const sorted = [...getDisplayResults()].sort((a, b) => {
     const va = a[sortKey], vb = b[sortKey];
     if (typeof va === "number") return (va - vb) * sortDir;
@@ -501,7 +631,8 @@ function renderTableBody() {
   }
   tbody.innerHTML = sorted.map((r, i) => {
     const cells = columns.map(c => c.render(r, i)).join("");
-    return `<tr class="result-row" data-target="${esc(r.target_district)}">${cells}</tr>`;
+    const cls = r.rules_summary && r.rules_summary.excluded ? "result-row rule-excluded" : "result-row";
+    return `<tr class="${cls}" data-target="${esc(r.target_district)}">${cells}</tr>`;
   }).join("");
   tbody.querySelectorAll("tr.result-row").forEach(tr => {
     tr.addEventListener("click", () => openDetail(tr.dataset.target));
@@ -534,6 +665,11 @@ async function run() {
     crop, source_district: sourceDistrict, reference_year: referenceYear,
     source_window: sourceWindow, target_window: targetWindow, threshold, method,
   });
+  const ruleIds = selectedRuleIds();
+  if (ruleIds.length) {
+    params.set("rules", ruleIds.join(","));
+    for (const [path, value] of currentTraits()) params.append("trait", `${path}:${value}`);
+  }
 
   try {
     const res = await fetch(`api/run?${params}`);
@@ -547,6 +683,7 @@ async function run() {
                     source_window: sourceWindow, target_window: targetWindow, threshold, method };
     if (method !== currentMethod) { sortKey = DEFAULT_SORT_KEY[method]; sortDir = -1; }
     currentMethod = method;
+    lastRulesInfo = data.rules || null;
     currentResults = data.results;
     lastRunMeta = { count: data.count, elapsed_ms: data.elapsed_ms };
     const alias = data.resolved.source_district_alias;
@@ -556,7 +693,8 @@ async function run() {
       `<b>Source years:</b> ${data.resolved.source_years.join(", ") || "none"}<br>` +
       `<b>Target years:</b> ${data.resolved.target_years.join(", ")}<br>` +
       `<b>Source vectors:</b> ${data.resolved.source_vectors} / ${sourceWindow * 3}` +
-      (alias ? `<br><b>Note:</b> "${esc(alias.requested)}" is known in the climate dataset as "${esc(alias.used)}" — used that instead.` : "");
+      (alias ? `<br><b>Note:</b> "${esc(alias.requested)}" is known in the climate dataset as "${esc(alias.used)}" — used that instead.` : "") +
+      (lastRulesInfo ? rulesSummaryHtml(data) : "");
 
     renderTableHead();
     renderTableBody();
@@ -575,6 +713,13 @@ document.getElementById("threshold").addEventListener("input", e => {
   document.getElementById("threshold-val").textContent = `${e.target.value}%`;
 });
 document.getElementById("run-btn").addEventListener("click", run);
+document.getElementById("hide-excluded").addEventListener("change", () => {
+  if (!currentResults.length) return;
+  updateResultsMeta();
+  renderTableBody();
+  _mapDataToken = null; // visible district set changed — force a re-fetch/re-render
+  if (currentView === "map") loadScoreMap();
+});
 document.getElementById("min-score").addEventListener("input", e => {
   minScoreThreshold = +e.target.value;
   document.getElementById("min-score-val").textContent = `${minScoreThreshold}%`;
@@ -681,7 +826,8 @@ async function loadScoreMap() {
       }
       const r = scoreByName.get(feature.properties.district);
       const pct = r ? r[scoreKey] : 0;
-      return { fillColor: seqColor(pct), fillOpacity: 0.75, color: "#0b1220", weight: 0.6 };
+      const excluded = !!(r && r.rules_summary && r.rules_summary.excluded);
+      return { fillColor: seqColor(pct), fillOpacity: 0.75, color: excluded ? "#f87171" : "#0b1220", weight: excluded ? 2 : 0.6 };
     },
     onEachFeature: (feature, lyr) => {
       if (feature.properties.district === sourceDistrict) {
@@ -695,13 +841,16 @@ async function loadScoreMap() {
       }
       const r = scoreByName.get(feature.properties.district);
       if (!r) return;
+      const excluded = !!(r.rules_summary && r.rules_summary.excluded);
+      const ruleNotes = (r.rule_results || []).filter(x => RULE_ICON[x.status])
+        .map(x => `<br>${RULE_ICON[x.status]} ${esc(x.reason)}`).join("");
       lyr.bindTooltip(
-        `<div class="map-popup"><b>${esc(feature.properties.district)}</b> · <span class="mp-score">${r[scoreKey]}%</span></div>`,
+        `<div class="map-popup"><b>${esc(feature.properties.district)}</b> · <span class="mp-score">${r[scoreKey]}%</span>${ruleNotes}</div>`,
         { sticky: true }
       );
       lyr.on("click", () => openDetail(feature.properties.district));
       lyr.on("mouseover", () => lyr.setStyle({ weight: 2, color: "#e2e6f0" }));
-      lyr.on("mouseout", () => lyr.setStyle({ weight: 0.6, color: "#0b1220" }));
+      lyr.on("mouseout", () => lyr.setStyle({ weight: excluded ? 2 : 0.6, color: excluded ? "#f87171" : "#0b1220" }));
     },
   });
   layer.addTo(_scoreLayer);
@@ -932,13 +1081,33 @@ async function applyUrlParams(crops) {
     document.getElementById("min-score-val").textContent = `${minScore}%`;
   }
 
+  // Variety traits carried in by the Variety Browser's "Suggest Districts"
+  // link — repeatable trait=<variety-record path>:<value>. A value outside
+  // the rule's allowed list is ignored rather than guessed.
+  for (const item of params.getAll("trait")) {
+    const i = item.indexOf(":");
+    if (i < 1) continue;
+    const el = [...document.querySelectorAll(".trait-input")].find(x => x.dataset.path === item.slice(0, i));
+    if (!el) continue;
+    const val = item.slice(i + 1).trim();
+    if (el.tagName === "SELECT") {
+      const opt = [...el.options].find(o => o.value.toLowerCase() === val.toLowerCase());
+      if (opt) el.value = opt.value;
+    } else el.value = val;
+  }
+  const rulesParam = params.get("rules");
+  if (rulesParam !== null) {
+    const wanted = new Set(rulesParam.split(",").map(x => x.trim()).filter(Boolean));
+    document.querySelectorAll(".rule-toggle").forEach(cb => { cb.checked = wanted.has(cb.value); });
+  }
+
   // Auto-run once we have the same minimum inputs run() itself requires.
   if (cropId && sourceDistrict && referenceYear) run();
 }
 
 async function init() {
-  const crops = await loadCrops();
-  await applyUrlParams(crops);
+  const crops = await loadCrops();   // also loads the first crop's rules (loadSources -> loadRules)
+  await applyUrlParams(crops);       // switches crop first, then fills the trait inputs / rule toggles
 }
 init();
 </script>

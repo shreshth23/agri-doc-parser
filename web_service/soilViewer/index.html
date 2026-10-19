@@ -1,0 +1,353 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Soil Cluster Vectors</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<style>
+:root {
+  --bg: #0d0f14;
+  --surface: #151820;
+  --surface2: #1c2030;
+  --border: #252a38;
+  --border2: #2e3448;
+  --text: #e2e6f0;
+  --muted: #6b7494;
+  --accent: #4f8ef7;
+  --accent2: #7c5fe6;
+  --green: #34d399;
+  --amber: #fbbf24;
+  --rose: #f87171;
+  --radius: 10px;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: 'Inter', sans-serif; background: var(--bg); color: var(--text); font-size: 13px; }
+::-webkit-scrollbar { width: 3px; height: 3px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 99px; }
+* { scrollbar-width: thin; scrollbar-color: var(--border2) transparent; }
+
+#topbar {
+  background: var(--surface); border-bottom: 1px solid var(--border);
+  padding: 14px 24px; display: flex; align-items: center; gap: 12px;
+  box-shadow: 0 2px 16px rgba(0,0,0,0.4);
+}
+.logo-icon { width: 32px; height: 32px; background: linear-gradient(135deg, var(--accent), var(--accent2)); border-radius: 8px; display: flex; align-items: center; justify-content: center; font-size: 16px; flex-shrink: 0; }
+.logo-text { font-size: 15px; font-weight: 700; }
+.logo-sub { font-size: 10px; color: var(--muted); }
+#boundary-toggle { margin-left: auto; display: flex; align-items: center; gap: 10px; font-size: 11.5px; }
+.boundary-badge { padding: 4px 10px; border-radius: 99px; font-weight: 600; font-size: 10.5px; letter-spacing: 0.3px; }
+.boundary-badge.fixed { background: rgba(52,211,153,0.15); color: var(--green); border: 1px solid rgba(52,211,153,0.35); }
+.boundary-badge.old { background: rgba(248,113,113,0.15); color: var(--rose); border: 1px solid rgba(248,113,113,0.35); }
+#boundary-toggle a { color: var(--accent); text-decoration: none; }
+#boundary-toggle a:hover { text-decoration: underline; }
+
+#layout { display: flex; height: calc(100vh - 61px); }
+
+#controls {
+  width: 280px; flex-shrink: 0; background: var(--surface);
+  border-right: 1px solid var(--border); padding: 18px;
+  display: flex; flex-direction: column; gap: 14px; overflow-y: auto;
+}
+.field { display: flex; flex-direction: column; gap: 5px; }
+.field label { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 1px; color: var(--muted); }
+.field select {
+  background: var(--surface2); border: 1px solid var(--border2); border-radius: 6px;
+  padding: 7px 10px; color: var(--text); font-size: 13px; font-family: 'Inter', sans-serif; outline: none;
+}
+.field select:focus { border-color: var(--accent); }
+.hint { font-size: 10.5px; color: var(--muted); line-height: 1.5; }
+
+.stat-row { display: flex; justify-content: space-between; font-size: 11.5px; padding: 5px 0; border-bottom: 1px solid var(--border); }
+.stat-row span:last-child { color: var(--text); font-weight: 600; }
+
+#legend { background: var(--surface2); border: 1px solid var(--border2); border-radius: 8px; padding: 12px; }
+#legend-title { font-size: 11px; font-weight: 700; margin-bottom: 8px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.5px; }
+#legend-ramp { height: 10px; border-radius: 4px; margin-bottom: 6px; }
+#legend-labels { display: flex; justify-content: space-between; font-size: 10.5px; color: var(--muted); }
+
+#map-wrap { flex: 1; position: relative; }
+#map { width: 100%; height: 100%; }
+.leaflet-interactive { cursor: pointer !important; }
+.leaflet-popup-content-wrapper, .leaflet-popup-tip { background: var(--surface); color: var(--text); }
+.leaflet-popup-content-wrapper { border: 1px solid var(--border2); }
+.leaflet-container { background: var(--surface); }
+.map-popup { font-family: 'Inter', sans-serif; font-size: 12.5px; }
+.map-popup b { color: var(--amber); }
+
+#status { position: absolute; top: 12px; left: 50%; transform: translateX(-50%); background: var(--surface); border: 1px solid var(--border2); border-radius: 6px; padding: 6px 14px; font-size: 12px; color: var(--muted); z-index: 500; }
+#status.hidden { display: none; }
+
+#detail-panel {
+  position: absolute; top: 0; right: 0; height: 100%; width: 360px;
+  background: var(--surface); border-left: 1px solid var(--border);
+  box-shadow: -8px 0 24px rgba(0,0,0,0.4); transform: translateX(100%);
+  transition: transform 0.2s ease; z-index: 600; overflow-y: auto; padding: 18px;
+}
+#detail-panel.open { transform: translateX(0); }
+#detail-close { position: absolute; top: 14px; right: 14px; background: none; border: none; color: var(--muted); font-size: 18px; cursor: pointer; }
+#detail-close:hover { color: var(--text); }
+#detail-title { font-size: 16px; font-weight: 700; margin-bottom: 2px; padding-right: 24px; }
+#detail-sub { font-size: 11.5px; color: var(--muted); margin-bottom: 14px; }
+.cluster-card { background: var(--surface2); border: 1px solid var(--border2); border-radius: 8px; padding: 12px; margin-bottom: 12px; }
+.cluster-head { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 8px; }
+.cluster-head b { font-size: 13px; color: var(--accent); }
+.cluster-head span { font-size: 11px; color: var(--muted); }
+.cluster-bar { height: 6px; background: var(--border); border-radius: 3px; margin-bottom: 10px; overflow: hidden; }
+.cluster-bar-fill { height: 100%; background: linear-gradient(90deg, var(--accent), var(--accent2)); }
+.centroid-table { width: 100%; border-collapse: collapse; font-size: 11px; }
+.centroid-table td { padding: 2px 0; }
+.centroid-table td:first-child { color: var(--muted); }
+.centroid-table td:last-child { text-align: right; font-family: monospace; }
+</style>
+</head>
+<body>
+
+<div id="topbar">
+  <div class="logo-icon">🌱</div>
+  <div>
+    <div class="logo-text">Soil Cluster Vectors</div>
+    <div class="logo-sub">GEE-native per-crop district clustering — click a district for its full breakdown</div>
+  </div>
+  <div id="boundary-toggle"></div>
+</div>
+
+<div id="layout">
+  <div id="controls">
+    <div class="field">
+      <label>Crop</label>
+      <select id="crop-select"></select>
+    </div>
+    <div class="field">
+      <label>Color map by</label>
+      <select id="property-select"></select>
+    </div>
+    <div class="hint">Each district is colored by its <b>dominant</b> soil cluster's value for the selected property (largest area_fraction, not a district-wide average). Click any district for the full cluster breakdown.</div>
+
+    <div id="legend">
+      <div id="legend-title">—</div>
+      <div id="legend-ramp"></div>
+      <div id="legend-labels"><span id="legend-min">—</span><span id="legend-max">—</span></div>
+    </div>
+
+    <div>
+      <div class="stat-row"><span>Districts shown</span><span id="stat-shown">—</span></div>
+      <div class="stat-row"><span>Unmatched boundary</span><span id="stat-unmatched">—</span></div>
+      <div class="stat-row"><span>Avg. dominant-cluster coverage</span><span id="stat-coverage">—</span></div>
+    </div>
+  </div>
+
+  <div id="map-wrap">
+    <div id="map"></div>
+    <div id="status" class="hidden"></div>
+    <div id="detail-panel">
+      <button id="detail-close" onclick="closeDetail()">✕</button>
+      <div id="detail-title">—</div>
+      <div id="detail-sub">—</div>
+      <div id="detail-clusters"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+function esc(s) {
+  return String(s ?? "").replace(/[&<>"']/g, c => ({
+    "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;",
+  }[c]));
+}
+
+const SEQ_LOW  = [0x0d, 0x36, 0x6b];
+const SEQ_HIGH = [0xcd, 0xe2, 0xfb];
+function seqColor(v, lo, hi) {
+  const t = hi > lo ? Math.max(0, Math.min(1, (v - lo) / (hi - lo))) : 0.5;
+  const lerp = (a, b) => Math.round(a + (b - a) * t);
+  return `rgb(${lerp(SEQ_LOW[0], SEQ_HIGH[0])},${lerp(SEQ_LOW[1], SEQ_HIGH[1])},${lerp(SEQ_LOW[2], SEQ_HIGH[2])})`;
+}
+
+let map = null;
+let geoLayer = null;
+let centroidLayer = null;
+let currentCrop = null;
+let currentProperty = null;
+let geoData = null;
+
+// Distinct per-cluster marker colors (rank order — cluster 1 of a district
+// is always this color regardless of its raw cluster_id, so markers read
+// consistently district to district). Cycles if a district ever has more
+// than 6 dominant clusters (representation.max_clusters defaults to 5).
+const CLUSTER_MARKER_COLORS = ["#fbbf24", "#4f8ef7", "#34d399", "#f87171", "#7c5fe6", "#22d3ee"];
+
+function ensureMap() {
+  if (map) return;
+  const INDIA_BOUNDS = [[5.5, 67.5], [37.5, 98.5]];
+  map = L.map("map", { zoomControl: true, maxBounds: INDIA_BOUNDS, maxBoundsViscosity: 1.0, minZoom: 4 })
+    .setView([22.5, 82.5], 5);
+  L.tileLayer("https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png", {
+    attribution: '© <a href="https://www.openstreetmap.org/copyright">OSM</a> © <a href="https://carto.com/">CARTO</a>',
+    subdomains: "abcd", maxZoom: 19,
+  }).addTo(map);
+  geoLayer = L.layerGroup().addTo(map);
+  centroidLayer = L.layerGroup().addTo(map);
+}
+
+function setStatus(msg) {
+  const el = document.getElementById("status");
+  if (!msg) { el.classList.add("hidden"); return; }
+  el.textContent = msg;
+  el.classList.remove("hidden");
+}
+
+async function loadCrops() {
+  const res = await fetch("api/crops");
+  const crops = await res.json();
+  const sel = document.getElementById("crop-select");
+  sel.innerHTML = crops.map(c => `<option value="${esc(c.id)}">${esc(c.id)} (${c.district_count} districts)</option>`).join("");
+  if (!crops.length) { setStatus("No soil vector data found — run tools.soilgrids.cluster_soil first."); return; }
+  currentCrop = crops[0].id;
+  populateProperties(crops[0].feature_cols);
+  await loadGeo();
+}
+
+function populateProperties(featureCols) {
+  const sel = document.getElementById("property-select");
+  sel.innerHTML = featureCols.map(f => `<option value="${esc(f)}">${esc(f)}</option>`).join("");
+  currentProperty = featureCols.includes("clay_0_5") ? "clay_0_5" : featureCols[0];
+  sel.value = currentProperty;
+}
+
+const IS_OLD_VIEW = location.pathname.replace(/\/$/, "") === "/old";
+const GEO_ENDPOINT = IS_OLD_VIEW ? "api/geo-old" : "api/geo";
+
+async function loadGeo() {
+  ensureMap();
+  setStatus("Loading district boundaries…");
+  geoLayer.clearLayers();
+  try {
+    const res = await fetch(`${GEO_ENDPOINT}?crop=${encodeURIComponent(currentCrop)}`);
+    geoData = await res.json();
+  } catch (e) {
+    setStatus("⚠ Failed to load district boundaries.");
+    return;
+  }
+  setStatus(null);
+  document.getElementById("stat-shown").textContent = geoData.features.length;
+  document.getElementById("stat-unmatched").textContent = geoData.unmatched.length;
+  const avgCov = geoData.features.reduce((s, f) => s + f.properties.coverage_actual, 0) / (geoData.features.length || 1);
+  document.getElementById("stat-coverage").textContent = (avgCov * 100).toFixed(1) + "%";
+  renderChoropleth();
+}
+
+function renderChoropleth() {
+  if (!geoData) return;
+  geoLayer.clearLayers();
+
+  const vals = geoData.features.map(f => f.properties[currentProperty]).filter(v => v !== undefined && v !== null);
+  const lo = Math.min(...vals), hi = Math.max(...vals);
+  document.getElementById("legend-title").textContent = currentProperty;
+  document.getElementById("legend-ramp").style.background = `linear-gradient(90deg, rgb(${SEQ_LOW}), rgb(${SEQ_HIGH}))`;
+  document.getElementById("legend-min").textContent = lo.toFixed(2);
+  document.getElementById("legend-max").textContent = hi.toFixed(2);
+
+  const layer = L.geoJSON(geoData, {
+    style: feature => {
+      const v = feature.properties[currentProperty];
+      return { fillColor: v === undefined ? "#333" : seqColor(v, lo, hi), fillOpacity: 0.78, color: "#0b1220", weight: 0.6 };
+    },
+    onEachFeature: (feature, lyr) => {
+      const p = feature.properties;
+      const v = p[currentProperty];
+      lyr.bindTooltip(
+        `<div class="map-popup"><b>${esc(p.district)}</b> · ${esc(p.state)}<br>${esc(currentProperty)}: ${v !== undefined ? v.toFixed(2) : "—"} · ${p.n_clusters} cluster(s)</div>`,
+        { sticky: true }
+      );
+      lyr.on("click", () => openDetail(p.district, p.state));
+      lyr.on("mouseover", () => lyr.setStyle({ weight: 2, color: "#e2e6f0" }));
+      lyr.on("mouseout", () => lyr.setStyle({ weight: 0.6, color: "#0b1220" }));
+    },
+  });
+  layer.addTo(geoLayer);
+}
+
+async function openDetail(district, state) {
+  const panel = document.getElementById("detail-panel");
+  panel.classList.add("open");
+  document.getElementById("detail-title").textContent = district;
+  document.getElementById("detail-sub").textContent = `Loading…`;
+  document.getElementById("detail-clusters").innerHTML = "";
+  centroidLayer.clearLayers();
+
+  let profile;
+  try {
+    const res = await fetch(`api/district?crop=${encodeURIComponent(currentCrop)}&district=${encodeURIComponent(district)}&state=${encodeURIComponent(state)}`);
+    if (!res.ok) throw new Error();
+    profile = await res.json();
+  } catch (e) {
+    document.getElementById("detail-sub").textContent = "Failed to load profile.";
+    return;
+  }
+
+  document.getElementById("detail-sub").textContent =
+    `${esc(state)} · ${profile.total_pixel_count.toLocaleString()} px · coverage ${(profile.coverage_actual * 100).toFixed(1)}% (target ${(profile.coverage_target * 100).toFixed(0)}%)`;
+
+  const sorted = [...profile.clusters].sort((a, b) => b.area_fraction - a.area_fraction);
+  document.getElementById("detail-clusters").innerHTML = sorted.map((c, i) => `
+    <div class="cluster-card">
+      <div class="cluster-head"><b style="color:${CLUSTER_MARKER_COLORS[i % CLUSTER_MARKER_COLORS.length]}">● Cluster ${c.cluster_id}</b><span>${(c.area_fraction * 100).toFixed(1)}% · ${c.pixel_count.toLocaleString()} px</span></div>
+      <div class="cluster-bar"><div class="cluster-bar-fill" style="width:${(c.area_fraction * 100).toFixed(1)}%"></div></div>
+      <table class="centroid-table">
+        ${Object.entries(c.centroid_raw).map(([k, v]) => `<tr><td>${esc(k)}</td><td>${v.toFixed(2)}</td></tr>`).join("")}
+      </table>
+    </div>
+  `).join("");
+
+  // Geographic centroid markers — where each dominant cluster's pixels are
+  // actually concentrated within the district (not the district's own
+  // centroid). Only for the currently-open district, cleared on close/switch.
+  const bounds = [];
+  sorted.forEach((c, i) => {
+    if (!c.centroid_point) return;
+    const { lat, lon } = c.centroid_point;
+    const color = CLUSTER_MARKER_COLORS[i % CLUSTER_MARKER_COLORS.length];
+    const marker = L.circleMarker([lat, lon], {
+      radius: 6 + 10 * c.area_fraction,
+      color: "#0b1220", weight: 1.5, fillColor: color, fillOpacity: 0.9,
+    }).bindTooltip(
+      `<div class="map-popup"><b style="color:${color}">Cluster ${c.cluster_id}</b><br>${(c.area_fraction * 100).toFixed(1)}% of ${esc(district)}</div>`,
+      { sticky: true }
+    );
+    marker.addTo(centroidLayer);
+    bounds.push([lat, lon]);
+  });
+  if (bounds.length) map.flyToBounds(bounds, { maxZoom: 9, padding: [80, 80], duration: 0.5 });
+}
+
+function closeDetail() {
+  document.getElementById("detail-panel").classList.remove("open");
+  centroidLayer.clearLayers();
+}
+
+document.getElementById("crop-select").addEventListener("change", async e => {
+  currentCrop = e.target.value;
+  const crops = await (await fetch("api/crops")).json();
+  const c = crops.find(x => x.id === currentCrop);
+  if (c) populateProperties(c.feature_cols);
+  closeDetail();
+  await loadGeo();
+});
+
+document.getElementById("property-select").addEventListener("change", e => {
+  currentProperty = e.target.value;
+  renderChoropleth();
+});
+
+document.getElementById("boundary-toggle").innerHTML = IS_OLD_VIEW
+  ? `<span class="boundary-badge old">GADM (old, fuzzy-matched)</span><a href="/">→ view GAUL-native (fixed)</a>`
+  : `<span class="boundary-badge fixed">GAUL-native (fixed)</span><a href="/old">→ compare with old boundaries</a>`;
+
+loadCrops();
+</script>
+</body>
+</html>

@@ -1,0 +1,16 @@
+{
+  "id": "derived",
+  "loader": "expr",
+  "grain": "vector",
+  "kind": "climate",
+  "name": "Derived climate variables",
+  "description": "Columns computed from other columns, once per row, so several signals can share them.",
+  "provides": {
+    "pre_flowering_rainfall_mm": {
+      "unit": "mm",
+      "stage": "s3+s4",
+      "description": "Rainfall over panicle initiation + booting (s3 + s4), the window that brackets the 20-10 days before flowering",
+      "expr": {"add": [{"var": "s3_rainfall_mm"}, {"var": "s4_rainfall_mm"}]}
+    }
+  }
+}

@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>National Soil Clustering — Map Service</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --ink: #111; --ink2: #444; --muted: #888; --line: #e3e3e3; --panel: #fafafa;
+    --web: #b45309; --web-bg: #fdf4e7; --gee: #15803d; --gee-bg: #eef8f1; --ui: #7c3aed; --ui-bg: #f5f0fe;
+  }
+  body { width: 1600px; background: #fff; color: var(--ink); font-family: 'Segoe UI', system-ui, sans-serif; padding: 40px 48px 36px; }
+  h1 { font-size: 30px; font-weight: 700; letter-spacing: -0.3px; }
+  .sub { font-size: 15px; color: var(--muted); margin: 6px 0 22px; }
+  .math { font-family: 'Cambria Math', Cambria, 'Times New Roman', serif; font-size: 16px; color: #111; }
+  .fbox { background: #fff; border: 1px solid var(--line); border-radius: 6px; padding: 8px 10px; margin-top: 8px; line-height: 1.75; }
+  .fbox .c { font-family: 'Segoe UI'; font-size: 11.5px; color: #777; }
+  code { font-family: 'Cascadia Code', Consolas, monospace; font-size: 11.5px; background: #f0f0f0; padding: 1px 5px; border-radius: 3px; }
+
+  .lanes { display: grid; grid-template-columns: 1fr 26px 3fr 26px 1fr; margin-bottom: 8px; }
+  .lane-tag { font-size: 11px; font-weight: 700; letter-spacing: 1px; text-transform: uppercase; padding: 5px 12px; border-radius: 4px; display: flex; justify-content: space-between; }
+  .lane-tag.web { background: var(--web-bg); color: var(--web); border: 1px solid #f3dcb8; }
+  .lane-tag.gee { background: var(--gee-bg); color: var(--gee); border: 1px solid #cbe9d4; grid-column: 3; }
+  .lane-tag.ui  { background: var(--ui-bg); color: var(--ui); border: 1px solid #e1d5fb; grid-column: 5; }
+  .lane-tag span { font-weight: 500; letter-spacing: 0; text-transform: none; opacity: .8; }
+
+  .pipe { display: grid; grid-template-columns: 1fr 26px 1fr 26px 1fr 26px 1fr 26px 1fr; align-items: stretch; }
+  .arrow { display: flex; align-items: center; justify-content: center; }
+  .card { background: var(--panel); border: 1px solid #ddd; border-radius: 8px; padding: 14px 14px 12px; border-top: 4px solid var(--c); position: relative; }
+  .card.web { --c: var(--web); } .card.gee { --c: var(--gee); } .card.ui { --c: var(--ui); background: var(--ui-bg); border-color: #e1d5fb; }
+  .num { position: absolute; top: -14px; left: 12px; width: 24px; height: 24px; border-radius: 50%; background: var(--c); color: #fff; font-size: 12px; font-weight: 700; display: flex; align-items: center; justify-content: center; }
+  .card h3 { font-size: 15px; margin: 4px 0 2px; }
+  .card .what { font-size: 12px; color: var(--muted); margin-bottom: 6px; }
+  .card p { font-size: 12.5px; color: var(--ink2); line-height: 1.55; margin-top: 6px; }
+  .why { font-size: 11.5px; color: #6b5a1e; background: #fff8e6; border-left: 3px solid #e0a11a; padding: 5px 8px; margin-top: 8px; border-radius: 0 4px 4px 0; line-height: 1.45; }
+
+  .bottom { display: grid; grid-template-columns: 1.25fr 1.1fr 0.85fr; gap: 18px; margin-top: 26px; }
+  .panel { border: 1px solid var(--line); border-radius: 10px; padding: 16px 18px; }
+  .panel h2 { font-size: 16px; margin-bottom: 2px; }
+  .panel .ps { font-size: 12.5px; color: var(--muted); margin-bottom: 10px; }
+  .panel p { font-size: 12.5px; color: var(--ink2); line-height: 1.55; }
+  table { border-collapse: collapse; width: 100%; font-size: 12px; margin-top: 6px; }
+  th { text-align: left; font-size: 10.5px; text-transform: uppercase; letter-spacing: .6px; color: #777; background: #f5f5f5; padding: 5px 8px; border-bottom: 1px solid #ddd; }
+  td { padding: 6px 8px; border-bottom: 1px solid #eee; color: #333; vertical-align: top; line-height: 1.45; }
+  .bar { display: flex; height: 22px; border-radius: 4px; overflow: hidden; border: 1px solid #ddd; }
+  .bar div { height: 100%; font-size: 10.5px; color: #fff; font-weight: 700; display: flex; align-items: center; justify-content: center; text-shadow: 0 0 2px rgba(0,0,0,.6); white-space: nowrap; overflow: hidden; }
+  .drow { display: grid; grid-template-columns: 78px 1fr 58px; gap: 10px; align-items: center; margin: 7px 0; font-size: 12.5px; }
+  .drow .n { font-weight: 600; }
+  .drow .dom { font-size: 11.5px; color: #666; text-align: right; }
+  .foot { margin-top: 18px; font-size: 11.5px; color: #999; display: flex; justify-content: space-between; }
+</style>
+</head>
+<body>
+
+<h1>② Serving the clusters — every 250 m pixel coloured live, every district summarised</h1>
+<p class="sub">The 25 centroids from Figure 1 are applied back to the SoilGrids raster inside Earth Engine; nothing per-pixel is stored, the map is computed on demand · <code>web_service/soilClusterMap</code></p>
+
+<div class="lanes">
+  <div class="lane-tag web">FastAPI <span>main.py</span></div>
+  <div class="lane-tag gee">Google Earth Engine — image algebra <span>steps 2–4 · built once, cached in memory</span></div>
+  <div class="lane-tag ui">Browser <span>index.html</span></div>
+</div>
+
+<div class="pipe">
+  <!-- 1 -->
+  <div class="card web">
+    <div class="num">1</div>
+    <h3>Load the fitted model</h3>
+    <div class="what">on first request, kept in <code>_state</code></div>
+    <div class="fbox math">
+      <i>C</i> ∈ ℝ<sup>25×20</sup> &nbsp;<span class="c">centroids.json</span><br>
+      med<sub><i>j</i></sub>, IQR<sub><i>j</i></sub> &nbsp;<span class="c">norm_stats.json</span>
+    </div>
+    <p>Checks that the crop config's 20 feature columns match the centroid file's, in order — otherwise the distances would compare the wrong bands.</p>
+  </div>
+  <div class="arrow"><svg width="26" height="20"><path d="M2 10h18M14 4l7 6-7 6" stroke="#aaa" stroke-width="2" fill="none"/></svg></div>
+
+  <!-- 2 -->
+  <div class="card gee">
+    <div class="num">2</div>
+    <h3>Normalize the raster</h3>
+    <div class="what">20-band SoilGrids image, whole of India</div>
+    <div class="fbox math">
+      <i>z</i>(<i>p</i>) = ( <i>x</i>(<i>p</i>) − <b>med</b> ) ⊘ <b>IQR</b>
+      <div class="c" style="line-height:1.4">per-band <code>subtract</code> / <code>divide</code> by constant images — identical to step 3 of Fig. 1</div>
+    </div>
+    <p>Same medians/IQRs as the fit, so every pixel lands in the <b>same feature space</b> the centroids live in.</p>
+  </div>
+  <div class="arrow"><svg width="26" height="20"><path d="M2 10h18M14 4l7 6-7 6" stroke="#aaa" stroke-width="2" fill="none"/></svg></div>
+
+  <!-- 3 -->
+  <div class="card gee">
+    <div class="num">3</div>
+    <h3>Nearest centroid per pixel</h3>
+    <div class="what"><code>_build_distance_argmin_image</code></div>
+    <div class="fbox math" style="font-size:15px">
+      <i>d<sub>k</sub></i>(<i>p</i>) = Σ<sub><i>j</i>=1..20</sub> ( <i>z<sub>j</sub></i>(<i>p</i>) − <i>c<sub>kj</sub></i> )²<br>
+      <i>k</i>*(<i>p</i>) = argmin<sub><i>k</i></sub> <i>d<sub>k</sub></i>(<i>p</i>)
+    </div>
+    <div class="fbox math" style="font-size:13.5px;line-height:1.6">
+      <span class="c">running min over k = 0…24:</span><br>
+      idx ← <i>k</i> where <i>d<sub>k</sub></i> &lt; best<br>
+      best ← min(best, <i>d<sub>k</sub></i>)
+    </div>
+    <div class="why">Pure raster math, no training → scales to all India; only 2 bands in memory whatever K is.</div>
+  </div>
+  <div class="arrow"><svg width="26" height="20"><path d="M2 10h18M14 4l7 6-7 6" stroke="#aaa" stroke-width="2" fill="none"/></svg></div>
+
+  <!-- 4 -->
+  <div class="card gee">
+    <div class="num">4</div>
+    <h3>Colour by soil similarity</h3>
+    <div class="what">order clusters along PC1 of the centroids</div>
+    <div class="fbox math" style="font-size:14.5px">
+      <i>Z</i> = <i>C</i> − <i>C̄</i>, &nbsp; <i>Z</i> = <i>U</i>Σ<i>V</i><sup>T</sup><br>
+      <i>r<sub>k</sub></i> = rank of <i>Z<sub>k</sub></i> · <i>v</i><sub>1</sub><br>
+      hue<sub><i>k</i></sub> = 300° · <i>r<sub>k</sub></i> / (<i>K</i>−1)
+    </div>
+    <p>Similar soils get neighbouring hues. S/V alternate (0.90/0.95 ↔ 0.60/0.75) so neighbours stay distinguishable; 300° stops before wrapping back to red.</p>
+  </div>
+  <div class="arrow"><svg width="26" height="20"><path d="M2 10h18M14 4l7 6-7 6" stroke="#aaa" stroke-width="2" fill="none"/></svg></div>
+
+  <!-- 5 -->
+  <div class="card ui">
+    <div class="num">5</div>
+    <h3>Tiles → Leaflet map</h3>
+    <div class="what"><code>visualize(palette).getMapId()</code></div>
+    <p style="margin-top:2px">GEE returns an XYZ tile URL; the page draws it under district outlines (GAUL GeoJSON). URL cached 6 h (EE tokens expire).</p>
+    <p><code>?only=k</code> masks everything except cluster <i>k</i> → see where one soil type occurs across India.</p>
+    <p>Hover a district → its histogram <i>h<sub>d</sub></i> and each cluster's real-unit clay, sand, pH, SOC, CEC.</p>
+  </div>
+</div>
+
+<div class="bottom">
+  <!-- A: palette strip -->
+  <div class="panel">
+    <h2>The 25-colour legend is itself a soil gradient</h2>
+    <div class="ps">clusters sorted by PC1 rank (left → right); lines show each centroid's top-soil value in real units</div>
+    <svg id="strip" width="100%" viewBox="0 0 580 250"></svg>
+    <p style="margin-top:6px">PC1 turns out to be a single interpretable axis: <b>alkaline, low-carbon, dense soils</b> (arid west, Deccan) on the red end → <b>acidic, organic-rich, light soils</b> (hills, north-east) on the violet end. So colour on the map is not arbitrary — nearby hues really are similar soils.</p>
+  </div>
+
+  <!-- B: district fingerprints -->
+  <div class="panel">
+    <h2>District soil fingerprint <span class="math" style="font-size:16px"><i>h<sub>d</sub></i></span></h2>
+    <div class="ps">real values from <code>district_labels_full.json</code> (pixels per cluster / total)</div>
+    <div class="fbox math" style="margin:0 0 10px;text-align:center">
+      <i>h</i><sub><i>d</i></sub>&thinsp;[<i>k</i>] = <i>n<sub>d,k</sub></i> / <i>N<sub>d</sub></i>, &nbsp;&nbsp; Σ<sub><i>k</i></sub> <i>h</i><sub><i>d</i></sub>&thinsp;[<i>k</i>] = 1, &nbsp;&nbsp; dominant = argmax<sub><i>k</i></sub> <i>h</i><sub><i>d</i></sub>&thinsp;[<i>k</i>]
+    </div>
+    <div id="bars"></div>
+    <p style="margin-top:10px">Two failure modes of a single “dominant cluster” label show up clearly: <b>Bikaner</b> is an even split of two sandy types (50.5 / 49.1 %), and <b>Darjiling</b> spreads over five acidic hill types. That is why the full vector <i>h<sub>d</sub></i> is kept, not just the argmax — and why it is comparable between any two districts.</p>
+  </div>
+
+  <!-- C: API -->
+  <div class="panel">
+    <h2>Service endpoints</h2>
+    <div class="ps"><code>uvicorn main:app --port 8006</code></div>
+    <table>
+      <thead><tr><th>GET</th><th>returns</th></tr></thead>
+      <tbody>
+        <tr><td><code>/</code></td><td>the Leaflet page</td></tr>
+        <tr><td><code>/api/clusters</code></td><td>K, per-cluster colour, hue, real-unit properties</td></tr>
+        <tr><td><code>/api/tiles</code><br><code>?only=k</code></td><td>EE tile URL template (one cluster isolated if <i>k</i> given)</td></tr>
+        <tr><td><code>/api/labels</code></td><td><code>adm2_code →</code> {counts, dominant, total}</td></tr>
+        <tr><td><code>/api/geo</code></td><td>district boundaries (GAUL)</td></tr>
+      </tbody>
+    </table>
+    <div class="why" style="margin-top:12px">Why render in GEE instead of from the 45.86 M exported rows: the CSVs carry <b>no coordinates</b> (only <code>adm2_code</code>), so they can build histograms but not a map. GEE recomputes the labels on the raster itself.</div>
+  </div>
+</div>
+
+<div class="foot">
+  <span>Code: <code>web_service/soilClusterMap/main.py</code> · <code>tools/soilgrids/national_cluster.py</code> (<code>_build_distance_argmin_image</code>)</span>
+  <span>Figure 2 of 2</span>
+</div>
+
+<script>
+// cluster id, colour, pH, SOC, bulk density — PC1 order, values from centroids.json × IQR + median
+const CL = [
+  [2,'#f21818',7.9,6,1.47],[9,'#bf644d',7.3,13,1.57],[3,'#f27318',7.7,9,1.46],[14,'#bf944d',7.2,14,1.54],[16,'#f2ce18',7.2,11,1.53],
+  [7,'#babf4d',7.2,14,1.61],[0,'#bcf218',7.2,13,1.57],[24,'#8bbf4d',7.3,12,1.48],[5,'#61f218',7.6,15,1.40],[19,'#5bbf4d',6.9,20,1.43],
+  [4,'#18f22a',7.0,23,1.45],[11,'#4dbf6e',7.1,18,1.36],[17,'#18f285',6.6,22,1.39],[13,'#4dbf9e',6.3,23,1.35],[18,'#18f2e0',6.4,27,1.43],
+  [15,'#4db1bf',6.6,31,1.36],[20,'#18aaf2',6.6,26,1.20],[23,'#4d81bf',5.8,31,1.26],[1,'#184ff2',5.5,28,1.23],[22,'#4d51bf',6.1,50,1.18],
+  [12,'#3d18f2',5.5,44,1.17],[8,'#784dbf',6.2,82,1.06],[10,'#9718f2',5.3,45,1.10],[6,'#a74dbf',5.2,56,1.05],[21,'#f218f2',5.2,63,0.99]];
+const COL = Object.fromEntries(CL.map(c => [c[0], c[1]]));
+
+(function strip() {
+  const s = document.getElementById('strip'), x0 = 40, w = 20.4, ns = 'http://www.w3.org/2000/svg';
+  let h = '';
+  CL.forEach((c, i) => {
+    const x = x0 + i * w;
+    h += `<rect x="${x}" y="0" width="${w - 1.5}" height="30" rx="3" fill="${c[1]}"/>`;
+    h += `<text x="${x + w / 2 - 0.75}" y="44" font-size="9.5" fill="#555" text-anchor="middle">${c[0]}</text>`;
+  });
+  h += `<text x="${x0 - 6}" y="20" font-size="10" fill="#777" text-anchor="end">id</text>`;
+  // line charts: pH (5..8) and SOC (0..90), bulk density (0.9..1.7)
+  const rows = [
+    {lab: 'pH', i: 2, lo: 5, hi: 8, y: 60, col: '#b45309', fmt: v => v.toFixed(1)},
+    {lab: 'SOC g/kg', i: 3, lo: 0, hi: 90, y: 122, col: '#15803d', fmt: v => v},
+    {lab: 'bulk den.', i: 4, lo: 0.9, hi: 1.7, y: 184, col: '#1d4ed8', fmt: v => v.toFixed(2)},
+  ];
+  rows.forEach(r => {
+    const H = 44, pts = CL.map((c, i) => [x0 + i * w + w / 2 - 0.75, r.y + H - (c[r.i] - r.lo) / (r.hi - r.lo) * H]);
+    h += `<line x1="${x0}" y1="${r.y + H}" x2="${x0 + 25 * w}" y2="${r.y + H}" stroke="#e5e5e5"/>`;
+    h += `<text x="${x0 - 6}" y="${r.y + H / 2 + 4}" font-size="10" fill="${r.col}" font-weight="700" text-anchor="end" transform="rotate(0)">${r.lab.split(' ')[0]}</text>`;
+    h += `<polyline points="${pts.map(p => p.join(',')).join(' ')}" fill="none" stroke="${r.col}" stroke-width="1.8"/>`;
+    pts.forEach(p => h += `<circle cx="${p[0]}" cy="${p[1]}" r="2.3" fill="${r.col}"/>`);
+    const a = CL[0][r.i], b = CL[24][r.i];
+    h += `<text x="${pts[0][0]}" y="${pts[0][1] - 6}" font-size="10" fill="${r.col}" text-anchor="start">${r.fmt(a)}</text>`;
+    h += `<text x="${pts[24][0] + 6}" y="${pts[24][1] + 4}" font-size="10" fill="${r.col}">${r.fmt(b)}</text>`;
+  });
+  h += `<text x="${x0}" y="246" font-size="10.5" fill="#999">◀ alkaline · low carbon · dense</text>`;
+  h += `<text x="${x0 + 25 * w}" y="246" font-size="10.5" fill="#999" text-anchor="end">acidic · organic-rich · light ▶</text>`;
+  s.innerHTML = h;
+})();
+
+(function bars() {
+  const D = [
+    ['Ludhiana', 52474, [[5,87.2],[3,6.6],[11,3.6],[17,1.2],[16,0.8]]],
+    ['Nagpur', 151228, [[7,72.6],[9,26.7],[18,0.7]]],
+    ['Puri', 34597, [[17,72.1],[11,21.4],[13,3.8],[1,1.1],[20,0.9]]],
+    ['Bikaner', 429958, [[2,50.5],[3,49.1],[5,0.3]]],
+    ['Darjiling', 49897, [[1,35.4],[10,27.7],[6,19.9],[12,5.9],[22,5.9]]],
+  ];
+  let h = '';
+  D.forEach(([n, N, parts]) => {
+    const rest = Math.max(0, 100 - parts.reduce((a, p) => a + p[1], 0));
+    let seg = parts.map(([k, v]) => `<div style="width:${v}%;background:${COL[k]}">${v >= 8 ? k + ' · ' + v.toFixed(0) + '%' : ''}</div>`).join('');
+    if (rest > 0.05) seg += `<div style="width:${rest}%;background:#ddd"></div>`;
+    h += `<div class="drow"><span class="n">${n}<br><span style="font-weight:400;font-size:10.5px;color:#999">${(N/1000).toFixed(0)}k px</span></span><div class="bar">${seg}</div><span class="dom">${parts[0][1].toFixed(1)}%</span></div>`;
+  });
+  h += `<div style="display:grid;grid-template-columns:78px 1fr 58px;gap:10px;font-size:10.5px;color:#999"><span></span><span>segment label = cluster id · share (colours as on the map)</span><span style="text-align:right">dominant</span></div>`;
+  document.getElementById('bars').innerHTML = h;
+})();
+</script>
+</body>
+</html>

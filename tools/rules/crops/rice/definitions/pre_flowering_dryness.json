@@ -1,0 +1,50 @@
+{
+  "id": "pre_flowering_dryness",
+  "version": 2,
+  "enabled": true,
+  "name": "Warn: tall, drought-sensitive variety in a dry pre-flowering window",
+  "description": "Tall landraces with poor drought tolerance are most exposed to water deficit in the weeks before flowering. Warn (do not exclude) when a target district is often in the driest fifth of pre-flowering rainfall.",
+  "confidence": "moderate",
+  "applies_to": {"crop": ["rice"]},
+  "variety": ["stem_class", "drought_class"],
+  "requires": ["stem_class", "drought_class"],
+  "params": {
+    "min_rain_mm_by_duration": {"short": 210.0, "medium": 225.0, "long": 210.0},
+    "max_share_of_vectors": 0.4
+  },
+  "uses": [
+    {"signal": "stem_is_tall", "as": "is_tall"},
+    {"signal": "drought_not_tolerant", "as": "drought_at_risk"},
+    {
+      "signal": "pre_flowering_dry_share",
+      "as": "dry_share",
+      "with": {"min_rain_mm_by_duration": {"var": "params.min_rain_mm_by_duration"}}
+    },
+    {"signal": "pre_flowering_rain_mean", "as": "mean_pre_rain"}
+  ],
+  "decision": {
+    "when": {
+      "all": [
+        {"var": "is_tall"},
+        {"var": "drought_at_risk"},
+        {"ge": [{"var": "dry_share"}, {"var": "params.max_share_of_vectors"}]}
+      ]
+    },
+    "effect": {
+      "type": "flag",
+      "reason": "{stem_class} stem + {drought_class} drought tolerance; pre-flowering rainfall is in the driest fifth of India in {dry_share:.0%} of recent year/onset cases (mean {mean_pre_rain:.0f} mm)"
+    }
+  },
+  "evidence": [
+    "Subiramaniyan et al. 2024 preprint, p.2 (vulnerable window 20-10 days before flowering) and p.5 (height/root data)",
+    "Amudha et al. 2023, IJTK 22(1):17-29, p.19 & p.26 (tall x deepwater)",
+    "Deepika & Devaraju 2023, Mysore J Agric Sci 57(2), Table 2 p.76 (stem-length size categories); PPV&FRA rice DUS guideline Characteristic 29 (Very short <91, Short 91-110, Medium 111-130, Long 131+ cm)"
+  ],
+  "caveats": [
+    "The paper's stronger drought signal is ROOT length, which we do not extract; stem height is a weaker secondary proxy.",
+    "The paper says the direction flips for flood-prone targets (tall is favourable under standing water). We store no land-type/flood flag, so this rule only runs in the conservative dry direction and is a flag, not an exclusion.",
+    "Window approximation: the paper's sensitive window is 20-10 days before flowering; we sum s3 (panicle initiation) + s4 (booting) rainfall, which brackets it but is longer for medium/long duration.",
+    "CALIBRATION: min_rain_mm_by_duration is the 20th percentile of s3+s4 rainfall over all districts x years (2013-2025) for each duration class (short 212, medium 227, long 211 mm, rounded) - a data-derived 'driest fifth', not an agronomic requirement. max_share_of_vectors (0.4) is a judgement call.",
+    "stem class comes from the DUS characteristic dus_grouping.stem_length_excluding_panicles (~94% of rice records; floating-rice variant as fallback) as Very short/Short/Medium/Long/Very long; tolerance_drought exists for only ~1.7% of rice records, so the rule is usually not_applicable."
+  ]
+}

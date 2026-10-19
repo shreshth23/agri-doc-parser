@@ -1,0 +1,9 @@
+{
+  "id": "stem_is_tall",
+  "name": "Tall stem",
+  "description": "The variety's DUS stem length class is Long or Very long (131 cm or more).",
+  "side": "variety",
+  "kind": "morphology",
+  "attributes": ["stem_class"],
+  "expr": {"in": [{"var": "stem_class"}, ["long", "very long"]]}
+}

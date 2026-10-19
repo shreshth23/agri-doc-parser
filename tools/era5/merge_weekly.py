@@ -3,7 +3,7 @@ Step 3 — Merge the 4 quarterly weekly assets into one annual asset.
 
 Run after all 4 quarterly tasks from export_weekly.py are COMPLETED.
 
-Output asset: projects/agri-503112/assets/era5_weekly_{year}
+Output asset: projects/agri-503112/assets/era5_soi_weekly_{year}
 
 Usage:
     python -m tools.era5.merge_weekly --year 2025
@@ -15,7 +15,7 @@ from __future__ import annotations
 import argparse
 import sys
 
-from .config import GEE_PROJECT, quarterly_weekly_asset_id, weekly_asset_id
+from .config import GEE_PROJECT, TASK_PREFIX, quarterly_weekly_asset_id, weekly_asset_id
 
 
 def _init_ee():
@@ -52,7 +52,7 @@ def merge(year: int):
     ).flatten()
 
     asset_id  = weekly_asset_id(year)
-    task_desc = f"era5_weekly_{year}_merge"
+    task_desc = f"{TASK_PREFIX}_weekly_{year}_merge"
 
     task = ee.batch.Export.table.toAsset(
         collection=merged, description=task_desc, assetId=asset_id,
@@ -66,7 +66,7 @@ def merge(year: int):
 
 def check_status(ee, year: int):
     tasks = [t for t in ee.batch.Task.list()
-             if f"era5_weekly_{year}_merge" in t.config.get("description", "")]
+             if f"{TASK_PREFIX}_weekly_{year}_merge" in t.config.get("description", "")]
     if not tasks:
         print("No merge task found.")
         return

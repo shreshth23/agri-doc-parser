@@ -1,0 +1,12 @@
+{
+  "id": "stem_class",
+  "name": "Stem length class (DUS)",
+  "kind": "morphology",
+  "type": "category",
+  "sources": [
+    "dus_grouping.stem_length_excluding_panicles",
+    "dus_grouping.stem_length_excluding_panicle_excluding_floating_rice"
+  ],
+  "allowed": ["very short", "short", "medium", "long", "very long"],
+  "notes": "PPV&FRA rice DUS guideline Characteristic 29: Very short <91, Short 91-110, Medium 111-130, Long 131+ cm."
+}

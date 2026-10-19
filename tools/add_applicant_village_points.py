@@ -12,7 +12,7 @@ candidate whose centroid is closest to the known district/state centroid.
 No Shapely required — pure Python only.
 
 Usage:
-    python tools/add_applicant_village_points.py
+    python -m tools.add_applicant_village_points
 """
 
 from __future__ import annotations
@@ -28,7 +28,7 @@ from typing import Any, Iterator
 
 from pymongo import MongoClient, ReplaceOne
 
-from pan_lookup import (
+from .pan_lookup import (
     _iter_positions,
     load_district_lookup,
     load_state_lookup,

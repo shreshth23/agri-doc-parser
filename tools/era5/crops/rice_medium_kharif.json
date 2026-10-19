@@ -39,6 +39,39 @@
     "season_rainfall_mm": 1.0, "season_solar_MJ": 1.0, "season_heat_stress_days": 1.0, "season_water_balance_mm": 1.0, "season_GDD_total": 1.0
   },
 
+  "soil_vector_config": {
+    "properties": {
+      "clay":     { "depths": ["0-5cm", "5-15cm", "15-30cm"], "weight": 1.0 },
+      "silt":     { "depths": ["0-5cm", "5-15cm", "15-30cm"], "weight": 1.0 },
+      "sand":     { "depths": ["0-5cm", "5-15cm", "15-30cm"], "weight": 1.0 },
+      "phh2o":    { "depths": ["0-5cm", "5-15cm", "15-30cm"], "weight": 1.0 },
+      "soc":      { "depths": ["0-5cm", "5-15cm"],            "weight": 0.8 },
+      "nitrogen": { "depths": ["0-5cm", "5-15cm"],            "weight": 0.7 },
+      "cec":      { "depths": ["0-5cm", "5-15cm"],            "weight": 0.6 },
+      "bdod":     { "depths": ["0-5cm", "5-15cm"],            "weight": 0.5 }
+    },
+    "clustering": {
+      "algorithm": "wekaCascadeKMeans",
+      "k_min": 2,
+      "k_max": 8,
+      "seed": 42
+    },
+    "representation": {
+      "dominant_coverage": 0.75,
+      "min_clusters": 1,
+      "max_clusters": 5
+    }
+  },
+
+  "national_cluster_config": {
+    "points_per_district": 175,
+    "k_min": 10,
+    "k_max": 40,
+    "k_step": 2,
+    "criterion": "calinski_harabasz",
+    "seed": 42
+  },
+
   "season_features": {
     "season_rainfall_mm":      "rainfall_mm",
     "season_solar_MJ":         "solar_MJ",
@@ -71,7 +104,7 @@
     {
       "number": 5, "slug": "s5", "name": "Flowering",
       "phase": "Critical", "day_start": 80, "day_end": 95, "is_critical": true,
-      "features": ["heat_stress_days", "rainfall_mm", "relative_humidity", "soil_moisture", "temp_mean_C", "water_balance_mm"]
+      "features": ["heat_stress_days", "rainfall_mm", "relative_humidity", "soil_moisture", "temp_mean_C", "temp_max_C", "water_balance_mm"]
     },
     {
       "number": 6, "slug": "s6", "name": "Grain Filling",

@@ -304,6 +304,29 @@ def load_district_lookup() -> dict[str, list[dict[str, Any]]]:
     return lookup
 
 
+def load_gaul_district_lookup() -> dict[int, dict[str, Any]]:
+    """District boundaries sourced from FAO/GAUL/2015/level2 itself (see
+    tools/export_gaul_boundaries.py) rather than the separate GADM-derived
+    District_pan_india.geojson. Keyed by ADM2_CODE — an exact integer match,
+    no fuzzy/alias matching needed, since anything already keyed by GAUL
+    identity (era5 climate data, soilgrids district profiles) shares this
+    exact code. Use this instead of load_district_lookup()/match_district()
+    wherever the caller already has a GAUL adm2_code — it can't suffer the
+    old-vs-new-boundary-vintage drift or the same-name-different-state
+    collisions (e.g. Raigarh in both Chhattisgarh and Maharashtra) that
+    name-based matching against the GADM file could hit."""
+    data = json.loads((ROOT / "geodata" / "GAUL_district_india.geojson").read_text(encoding="utf-8"))
+    lookup: dict[int, dict[str, Any]] = {}
+    for feat in data["features"]:
+        props = feat["properties"]
+        lookup[int(props["ADM2_CODE"])] = {
+            "district": props["ADM2_NAME"],
+            "state": props["ADM1_NAME"],
+            "geometry": feat["geometry"],
+        }
+    return lookup
+
+
 def load_tehsil_lookup() -> dict[tuple[str, str], list[dict[str, Any]]]:
     data = json.loads((ROOT / "geodata" / "SOI_tehsil.geojson").read_text(encoding="utf-8"))
     lookup: dict[tuple[str, str], list[dict[str, Any]]] = {}

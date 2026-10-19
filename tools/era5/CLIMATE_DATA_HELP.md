@@ -26,7 +26,7 @@ python -c "import ee; ee.Initialize(project='agri-503112'); print('auth ok')"
 Submits one GEE task per month. Each task reads ERA5-Land daily bands for all Indian
 districts and writes a FeatureCollection asset — no local download.
 
-**Output assets:** `projects/agri-503112/assets/era5_daily_{year}_{MM}`  
+**Output assets:** `projects/agri-503112/assets/era5_soi_daily_{year}_{MM}`  
 **Schema:** one feature per (district × day)  
 **Properties:** date, year, month, week, state, district, district_code + 11 climate bands
 
@@ -52,7 +52,7 @@ Wait for all tasks to show **COMPLETED** before running Step 2.
 Reads the monthly daily assets and aggregates to ISO-week summaries, split into
 4 quarterly assets to keep each GEE task within memory limits.
 
-**Output assets:** `projects/agri-503112/assets/era5_weekly_{year}_q{1-4}`  
+**Output assets:** `projects/agri-503112/assets/era5_soi_weekly_{year}_q{1-4}`  
 **Schema:** one feature per (district × week)  
 **Raw (10):** weekly_precip_mm, weekly_pet_mm, weekly_temp_mean/max/min_C,
 weekly_rh_pct, weekly_soil_moisture_m3m3, weekly_solar_MJ_m2, weekly_wind_speed_mps, weekly_pressure_hPa  
@@ -84,9 +84,9 @@ will have partial or empty data — that is fine if you only need Kharif vectors
 
 ## Step 3 — Merge quarterly assets into one annual asset
 
-Flattens the 4 quarterly assets into a single `era5_weekly_{year}` asset.
+Flattens the 4 quarterly assets into a single `era5_soi_weekly_{year}` asset.
 
-**Output asset:** `projects/agri-503112/assets/era5_weekly_{year}`
+**Output asset:** `projects/agri-503112/assets/era5_soi_weekly_{year}`
 
 ```powershell
 # Merge (checks all 4 quarters exist first)
@@ -102,7 +102,7 @@ python -m tools.era5.merge_weekly --year 2025 --check
 
 ## Step 4a — Download the merged weekly asset to a local CSV
 
-Downloads the single merged annual asset (`era5_weekly_{year}`) in batches.
+Downloads the single merged annual asset (`era5_soi_weekly_{year}`) in batches.
 No MongoDB needed — this is pure GEE → local climate data.
 
 **Prerequisite:** Step 3 (`merge_weekly`) must be COMPLETED.  
@@ -252,7 +252,7 @@ season_warm_night_index · season_water_balance_mm · season_GDD_total
 | pressure_hPa | surface_pressure | Pa ÷ 100 |
 
 Collection: `ECMWF/ERA5_LAND/DAILY_AGGR`  
-Districts: `FAO/GAUL/2015/level2` filtered to India  
+Districts: `projects/ext-datasets/assets/datasets/SOI_districts` (731 with an LGD code; see `districts_fc()` in `config.py`)  
 Scale: 9 km (mean reducer over district polygon)
 
 ---

@@ -1,0 +1,3804 @@
+{
+  "districts_fc": "projects/ext-datasets/assets/datasets/SOI_districts",
+  "drive_folder": "soil_pixels_all_soi",
+  "columns": [
+    "clay_0_5",
+    "clay_5_15",
+    "clay_15_30",
+    "clay_30_60",
+    "clay_60_100",
+    "clay_100_200",
+    "sand_0_5",
+    "sand_5_15",
+    "sand_15_30",
+    "sand_30_60",
+    "sand_60_100",
+    "sand_100_200",
+    "silt_0_5",
+    "silt_5_15",
+    "silt_15_30",
+    "silt_30_60",
+    "silt_60_100",
+    "silt_100_200",
+    "soc_0_5",
+    "soc_5_15",
+    "soc_15_30",
+    "soc_30_60",
+    "soc_60_100",
+    "soc_100_200",
+    "phh2o_0_5",
+    "phh2o_5_15",
+    "phh2o_15_30",
+    "phh2o_30_60",
+    "phh2o_60_100",
+    "phh2o_100_200",
+    "nitrogen_0_5",
+    "nitrogen_5_15",
+    "nitrogen_15_30",
+    "nitrogen_30_60",
+    "nitrogen_60_100",
+    "nitrogen_100_200",
+    "cec_0_5",
+    "cec_5_15",
+    "cec_15_30",
+    "cec_30_60",
+    "cec_60_100",
+    "cec_100_200",
+    "bdod_0_5",
+    "bdod_5_15",
+    "bdod_15_30",
+    "bdod_30_60",
+    "bdod_60_100",
+    "bdod_100_200",
+    "cfvo_0_5",
+    "cfvo_5_15",
+    "cfvo_15_30",
+    "cfvo_30_60",
+    "cfvo_60_100",
+    "cfvo_100_200",
+    "ocd_0_5",
+    "ocd_5_15",
+    "ocd_15_30",
+    "ocd_30_60",
+    "ocd_60_100",
+    "ocd_100_200",
+    "ocs_0_30",
+    "lon",
+    "lat",
+    "adm2_code"
+  ],
+  "divisors": {
+    "clay_0_5": 10,
+    "clay_5_15": 10,
+    "clay_15_30": 10,
+    "clay_30_60": 10,
+    "clay_60_100": 10,
+    "clay_100_200": 10,
+    "sand_0_5": 10,
+    "sand_5_15": 10,
+    "sand_15_30": 10,
+    "sand_30_60": 10,
+    "sand_60_100": 10,
+    "sand_100_200": 10,
+    "silt_0_5": 10,
+    "silt_5_15": 10,
+    "silt_15_30": 10,
+    "silt_30_60": 10,
+    "silt_60_100": 10,
+    "silt_100_200": 10,
+    "soc_0_5": 10,
+    "soc_5_15": 10,
+    "soc_15_30": 10,
+    "soc_30_60": 10,
+    "soc_60_100": 10,
+    "soc_100_200": 10,
+    "phh2o_0_5": 10,
+    "phh2o_5_15": 10,
+    "phh2o_15_30": 10,
+    "phh2o_30_60": 10,
+    "phh2o_60_100": 10,
+    "phh2o_100_200": 10,
+    "nitrogen_0_5": 100,
+    "nitrogen_5_15": 100,
+    "nitrogen_15_30": 100,
+    "nitrogen_30_60": 100,
+    "nitrogen_60_100": 100,
+    "nitrogen_100_200": 100,
+    "cec_0_5": 10,
+    "cec_5_15": 10,
+    "cec_15_30": 10,
+    "cec_30_60": 10,
+    "cec_60_100": 10,
+    "cec_100_200": 10,
+    "bdod_0_5": 100,
+    "bdod_5_15": 100,
+    "bdod_15_30": 100,
+    "bdod_30_60": 100,
+    "bdod_60_100": 100,
+    "bdod_100_200": 100,
+    "cfvo_0_5": 10,
+    "cfvo_5_15": 10,
+    "cfvo_15_30": 10,
+    "cfvo_30_60": 10,
+    "cfvo_60_100": 10,
+    "cfvo_100_200": 10,
+    "ocd_0_5": 10,
+    "ocd_5_15": 10,
+    "ocd_15_30": 10,
+    "ocd_30_60": 10,
+    "ocd_60_100": 10,
+    "ocd_100_200": 10,
+    "ocs_0_30": 10
+  },
+  "nodata": -32768,
+  "values": "raw SoilGrids integers; real = raw / divisors[col]; nodata = column missing for that pixel",
+  "districts": [
+    {
+      "adm2_code": 10,
+      "district": "Punch",
+      "state": "Jammu and Kashmir"
+    },
+    {
+      "adm2_code": 1,
+      "district": "Anantnag",
+      "state": "Jammu and Kashmir"
+    },
+    {
+      "adm2_code": 3,
+      "district": "Baramula",
+      "state": "Jammu and Kashmir"
+    },
+    {
+      "adm2_code": 7,
+      "district": "Kathua",
+      "state": "Jammu and Kashmir"
+    },
+    {
+      "adm2_code": 14,
+      "district": "Udhampur",
+      "state": "Jammu and Kashmir"
+    },
+    {
+      "adm2_code": 2,
+      "district": "Badgam",
+      "state": "Jammu and Kashmir"
+    },
+    {
+      "adm2_code": 623,
+      "district": "Bandipura",
+      "state": "Jammu and Kashmir"
+    },
+    {
+      "adm2_code": 626,
+      "district": "Ganderbal",
+      "state": "Jammu and Kashmir"
+    },
+    {
+      "adm2_code": 622,
+      "district": "Kulgam",
+      "state": "Jammu and Kashmir"
+    },
+    {
+      "adm2_code": 8,
+      "district": "Kupwara",
+      "state": "Jammu and Kashmir"
+    },
+    {
+      "adm2_code": 11,
+      "district": "Pulwama",
+      "state": "Jammu and Kashmir"
+    },
+    {
+      "adm2_code": 12,
+      "district": "Rajauri",
+      "state": "Jammu and Kashmir"
+    },
+    {
+      "adm2_code": 621,
+      "district": "Ramban",
+      "state": "Jammu and Kashmir"
+    },
+    {
+      "adm2_code": 627,
+      "district": "Riasi",
+      "state": "Jammu and Kashmir"
+    },
+    {
+      "adm2_code": 625,
+      "district": "Shupiyan",
+      "state": "Jammu and Kashmir"
+    },
+    {
+      "adm2_code": 13,
+      "district": "Srinagar",
+      "state": "Jammu and Kashmir"
+    },
+    {
+      "adm2_code": 620,
+      "district": "Kishtwar",
+      "state": "Jammu and Kashmir"
+    },
+    {
+      "adm2_code": 4,
+      "district": "Doda",
+      "state": "Jammu and Kashmir"
+    },
+    {
+      "adm2_code": 624,
+      "district": "Samba",
+      "state": "Jammu and Kashmir"
+    },
+    {
+      "adm2_code": 5,
+      "district": "Jammu",
+      "state": "Jammu and Kashmir"
+    },
+    {
+      "adm2_code": 15,
+      "district": "Bilaspur",
+      "state": "Himachal Pradesh"
+    },
+    {
+      "adm2_code": 16,
+      "district": "Chamba",
+      "state": "Himachal Pradesh"
+    },
+    {
+      "adm2_code": 17,
+      "district": "Hamirpur",
+      "state": "Himachal Pradesh"
+    },
+    {
+      "adm2_code": 18,
+      "district": "Kangra",
+      "state": "Himachal Pradesh"
+    },
+    {
+      "adm2_code": 20,
+      "district": "Kullu",
+      "state": "Himachal Pradesh"
+    },
+    {
+      "adm2_code": 22,
+      "district": "Mandi",
+      "state": "Himachal Pradesh"
+    },
+    {
+      "adm2_code": 23,
+      "district": "Shimla",
+      "state": "Himachal Pradesh"
+    },
+    {
+      "adm2_code": 24,
+      "district": "Sirmaur",
+      "state": "Himachal Pradesh"
+    },
+    {
+      "adm2_code": 25,
+      "district": "Solan",
+      "state": "Himachal Pradesh"
+    },
+    {
+      "adm2_code": 26,
+      "district": "Una",
+      "state": "Himachal Pradesh"
+    },
+    {
+      "adm2_code": 19,
+      "district": "Kinnaur",
+      "state": "Himachal Pradesh"
+    },
+    {
+      "adm2_code": 21,
+      "district": "Lahul & Spiti",
+      "state": "Himachal Pradesh"
+    },
+    {
+      "adm2_code": 27,
+      "district": "Amritsar",
+      "state": "Punjab"
+    },
+    {
+      "adm2_code": 605,
+      "district": "Barnala",
+      "state": "Punjab"
+    },
+    {
+      "adm2_code": 28,
+      "district": "Bathinda",
+      "state": "Punjab"
+    },
+    {
+      "adm2_code": 29,
+      "district": "Faridkot",
+      "state": "Punjab"
+    },
+    {
+      "adm2_code": 30,
+      "district": "Fatehgarh Sahib",
+      "state": "Punjab"
+    },
+    {
+      "adm2_code": 651,
+      "district": "Fazilka",
+      "state": "Punjab"
+    },
+    {
+      "adm2_code": 31,
+      "district": "Firozpur",
+      "state": "Punjab"
+    },
+    {
+      "adm2_code": 32,
+      "district": "Gurdaspur",
+      "state": "Punjab"
+    },
+    {
+      "adm2_code": 33,
+      "district": "Hoshiarpur",
+      "state": "Punjab"
+    },
+    {
+      "adm2_code": 34,
+      "district": "Jalandhar",
+      "state": "Punjab"
+    },
+    {
+      "adm2_code": 35,
+      "district": "Kapurthala",
+      "state": "Punjab"
+    },
+    {
+      "adm2_code": 36,
+      "district": "Ludhiana",
+      "state": "Punjab"
+    },
+    {
+      "adm2_code": 37,
+      "district": "Mansa",
+      "state": "Punjab"
+    },
+    {
+      "adm2_code": 38,
+      "district": "Moga",
+      "state": "Punjab"
+    },
+    {
+      "adm2_code": 39,
+      "district": "Sri Muktsar Sahib",
+      "state": "Punjab"
+    },
+    {
+      "adm2_code": 40,
+      "district": "Shahid Bhagat Singh Nagar",
+      "state": "Punjab"
+    },
+    {
+      "adm2_code": 662,
+      "district": "Pathankot",
+      "state": "Punjab"
+    },
+    {
+      "adm2_code": 41,
+      "district": "Patiala",
+      "state": "Punjab"
+    },
+    {
+      "adm2_code": 42,
+      "district": "Rupnagar",
+      "state": "Punjab"
+    },
+    {
+      "adm2_code": 43,
+      "district": "Sangrur",
+      "state": "Punjab"
+    },
+    {
+      "adm2_code": 608,
+      "district": "Sas Nagar (Sahibzada Ajit Singh Nagar)",
+      "state": "Punjab"
+    },
+    {
+      "adm2_code": 609,
+      "district": "Tarn Taran",
+      "state": "Punjab"
+    },
+    {
+      "adm2_code": 44,
+      "district": "Chandigarh",
+      "state": "Chandigarh"
+    },
+    {
+      "adm2_code": 45,
+      "district": "Almora",
+      "state": "Uttarakhand"
+    },
+    {
+      "adm2_code": 46,
+      "district": "Bageshwar",
+      "state": "Uttarakhand"
+    },
+    {
+      "adm2_code": 48,
+      "district": "Champawat",
+      "state": "Uttarakhand"
+    },
+    {
+      "adm2_code": 49,
+      "district": "Dehradun",
+      "state": "Uttarakhand"
+    },
+    {
+      "adm2_code": 50,
+      "district": "Haridwar",
+      "state": "Uttarakhand"
+    },
+    {
+      "adm2_code": 51,
+      "district": "Nainital",
+      "state": "Uttarakhand"
+    },
+    {
+      "adm2_code": 52,
+      "district": "Pauri Garhwal",
+      "state": "Uttarakhand"
+    },
+    {
+      "adm2_code": 54,
+      "district": "Rudraprayag",
+      "state": "Uttarakhand"
+    },
+    {
+      "adm2_code": 55,
+      "district": "Tehri Garhwal",
+      "state": "Uttarakhand"
+    },
+    {
+      "adm2_code": 56,
+      "district": "Udham Singh Nagar",
+      "state": "Uttarakhand"
+    },
+    {
+      "adm2_code": 47,
+      "district": "Chamoli",
+      "state": "Uttarakhand"
+    },
+    {
+      "adm2_code": 53,
+      "district": "Pithoragarh",
+      "state": "Uttarakhand"
+    },
+    {
+      "adm2_code": 57,
+      "district": "Uttarkashi",
+      "state": "Uttarakhand"
+    },
+    {
+      "adm2_code": 58,
+      "district": "Ambala",
+      "state": "Haryana"
+    },
+    {
+      "adm2_code": 59,
+      "district": "Bhiwani",
+      "state": "Haryana"
+    },
+    {
+      "adm2_code": 60,
+      "district": "Faridabad",
+      "state": "Haryana"
+    },
+    {
+      "adm2_code": 61,
+      "district": "Fatehabad",
+      "state": "Haryana"
+    },
+    {
+      "adm2_code": 62,
+      "district": "Gurugram",
+      "state": "Haryana"
+    },
+    {
+      "adm2_code": 63,
+      "district": "Hisar",
+      "state": "Haryana"
+    },
+    {
+      "adm2_code": 64,
+      "district": "Jhajjar",
+      "state": "Haryana"
+    },
+    {
+      "adm2_code": 65,
+      "district": "Jind",
+      "state": "Haryana"
+    },
+    {
+      "adm2_code": 66,
+      "district": "Kaithal",
+      "state": "Haryana"
+    },
+    {
+      "adm2_code": 67,
+      "district": "Karnal",
+      "state": "Haryana"
+    },
+    {
+      "adm2_code": 68,
+      "district": "Kurukshetra",
+      "state": "Haryana"
+    },
+    {
+      "adm2_code": 69,
+      "district": "Mahendragarh",
+      "state": "Haryana"
+    },
+    {
+      "adm2_code": 604,
+      "district": "Mewat",
+      "state": "Haryana"
+    },
+    {
+      "adm2_code": 619,
+      "district": "Palwal",
+      "state": "Haryana"
+    },
+    {
+      "adm2_code": 70,
+      "district": "Panchkula",
+      "state": "Haryana"
+    },
+    {
+      "adm2_code": 71,
+      "district": "Panipat",
+      "state": "Haryana"
+    },
+    {
+      "adm2_code": 72,
+      "district": "Rewari",
+      "state": "Haryana"
+    },
+    {
+      "adm2_code": 73,
+      "district": "Rohtak",
+      "state": "Haryana"
+    },
+    {
+      "adm2_code": 74,
+      "district": "Sirsa",
+      "state": "Haryana"
+    },
+    {
+      "adm2_code": 75,
+      "district": "Sonipat",
+      "state": "Haryana"
+    },
+    {
+      "adm2_code": 76,
+      "district": "Yamunanagar",
+      "state": "Haryana"
+    },
+    {
+      "adm2_code": 701,
+      "district": "Charkhi Dadri",
+      "state": "Haryana"
+    },
+    {
+      "adm2_code": 77,
+      "district": "Central",
+      "state": "Delhi"
+    },
+    {
+      "adm2_code": 78,
+      "district": "East",
+      "state": "Delhi"
+    },
+    {
+      "adm2_code": 79,
+      "district": "New Delhi",
+      "state": "Delhi"
+    },
+    {
+      "adm2_code": 80,
+      "district": "North",
+      "state": "Delhi"
+    },
+    {
+      "adm2_code": 81,
+      "district": "North East",
+      "state": "Delhi"
+    },
+    {
+      "adm2_code": 82,
+      "district": "North West",
+      "state": "Delhi"
+    },
+    {
+      "adm2_code": 671,
+      "district": "Shahadra",
+      "state": "Delhi"
+    },
+    {
+      "adm2_code": 83,
+      "district": "South",
+      "state": "Delhi"
+    },
+    {
+      "adm2_code": 84,
+      "district": "South West",
+      "state": "Delhi"
+    },
+    {
+      "adm2_code": 85,
+      "district": "West",
+      "state": "Delhi"
+    },
+    {
+      "adm2_code": 670,
+      "district": "South East",
+      "state": "Delhi"
+    },
+    {
+      "adm2_code": 86,
+      "district": "Ajmer",
+      "state": "Rajasthan"
+    },
+    {
+      "adm2_code": 87,
+      "district": "Alwar",
+      "state": "Rajasthan"
+    },
+    {
+      "adm2_code": 88,
+      "district": "Banswara",
+      "state": "Rajasthan"
+    },
+    {
+      "adm2_code": 89,
+      "district": "Baran",
+      "state": "Rajasthan"
+    },
+    {
+      "adm2_code": 90,
+      "district": "Barmer",
+      "state": "Rajasthan"
+    },
+    {
+      "adm2_code": 91,
+      "district": "Bharatpur",
+      "state": "Rajasthan"
+    },
+    {
+      "adm2_code": 92,
+      "district": "Bhilwara",
+      "state": "Rajasthan"
+    },
+    {
+      "adm2_code": 93,
+      "district": "Bikaner",
+      "state": "Rajasthan"
+    },
+    {
+      "adm2_code": 94,
+      "district": "Bundi",
+      "state": "Rajasthan"
+    },
+    {
+      "adm2_code": 95,
+      "district": "Chittaurgarh",
+      "state": "Rajasthan"
+    },
+    {
+      "adm2_code": 96,
+      "district": "Churu",
+      "state": "Rajasthan"
+    },
+    {
+      "adm2_code": 97,
+      "district": "Dausa",
+      "state": "Rajasthan"
+    },
+    {
+      "adm2_code": 98,
+      "district": "Dhaulpur",
+      "state": "Rajasthan"
+    },
+    {
+      "adm2_code": 99,
+      "district": "Dungarpur",
+      "state": "Rajasthan"
+    },
+    {
+      "adm2_code": 101,
+      "district": "Hanumangarh",
+      "state": "Rajasthan"
+    },
+    {
+      "adm2_code": 102,
+      "district": "Jaipur",
+      "state": "Rajasthan"
+    },
+    {
+      "adm2_code": 103,
+      "district": "Jaisalmer",
+      "state": "Rajasthan"
+    },
+    {
+      "adm2_code": 104,
+      "district": "Jalor",
+      "state": "Rajasthan"
+    },
+    {
+      "adm2_code": 105,
+      "district": "Jhalawar",
+      "state": "Rajasthan"
+    },
+    {
+      "adm2_code": 106,
+      "district": "Jhunjhunun",
+      "state": "Rajasthan"
+    },
+    {
+      "adm2_code": 107,
+      "district": "Jodhpur",
+      "state": "Rajasthan"
+    },
+    {
+      "adm2_code": 108,
+      "district": "Karauli",
+      "state": "Rajasthan"
+    },
+    {
+      "adm2_code": 100,
+      "district": "Ganganagar",
+      "state": "Rajasthan"
+    },
+    {
+      "adm2_code": 109,
+      "district": "Kota",
+      "state": "Rajasthan"
+    },
+    {
+      "adm2_code": 110,
+      "district": "Nagaur",
+      "state": "Rajasthan"
+    },
+    {
+      "adm2_code": 111,
+      "district": "Pali",
+      "state": "Rajasthan"
+    },
+    {
+      "adm2_code": 629,
+      "district": "Pratapgarh",
+      "state": "Rajasthan"
+    },
+    {
+      "adm2_code": 112,
+      "district": "Raj Samand",
+      "state": "Rajasthan"
+    },
+    {
+      "adm2_code": 113,
+      "district": "Sawai Madhopur",
+      "state": "Rajasthan"
+    },
+    {
+      "adm2_code": 114,
+      "district": "Sikar",
+      "state": "Rajasthan"
+    },
+    {
+      "adm2_code": 115,
+      "district": "Sirohi",
+      "state": "Rajasthan"
+    },
+    {
+      "adm2_code": 116,
+      "district": "Tonk",
+      "state": "Rajasthan"
+    },
+    {
+      "adm2_code": 117,
+      "district": "Udaipur",
+      "state": "Rajasthan"
+    },
+    {
+      "adm2_code": 118,
+      "district": "Agra",
+      "state": "Uttar Pradesh"
+    },
+    {
+      "adm2_code": 119,
+      "district": "Aligarh",
+      "state": "Uttar Pradesh"
+    },
+    {
+      "adm2_code": 121,
+      "district": "Ambedkarnagar",
+      "state": "Uttar Pradesh"
+    },
+    {
+      "adm2_code": 640,
+      "district": "Amethi",
+      "state": "Uttar Pradesh"
+    },
+    {
+      "adm2_code": 154,
+      "district": "Amroha",
+      "state": "Uttar Pradesh"
+    },
+    {
+      "adm2_code": 122,
+      "district": "Auraiya",
+      "state": "Uttar Pradesh"
+    },
+    {
+      "adm2_code": 123,
+      "district": "Azamgarh",
+      "state": "Uttar Pradesh"
+    },
+    {
+      "adm2_code": 133,
+      "district": "Budaun",
+      "state": "Uttar Pradesh"
+    },
+    {
+      "adm2_code": 124,
+      "district": "Baghpat",
+      "state": "Uttar Pradesh"
+    },
+    {
+      "adm2_code": 125,
+      "district": "Bahraich",
+      "state": "Uttar Pradesh"
+    },
+    {
+      "adm2_code": 126,
+      "district": "Ballia",
+      "state": "Uttar Pradesh"
+    },
+    {
+      "adm2_code": 127,
+      "district": "Balrampur",
+      "state": "Uttar Pradesh"
+    },
+    {
+      "adm2_code": 128,
+      "district": "Banda",
+      "state": "Uttar Pradesh"
+    },
+    {
+      "adm2_code": 129,
+      "district": "Barabanki",
+      "state": "Uttar Pradesh"
+    },
+    {
+      "adm2_code": 130,
+      "district": "Bareilly",
+      "state": "Uttar Pradesh"
+    },
+    {
+      "adm2_code": 131,
+      "district": "Basti",
+      "state": "Uttar Pradesh"
+    },
+    {
+      "adm2_code": 179,
+      "district": "Bhadohi",
+      "state": "Uttar Pradesh"
+    },
+    {
+      "adm2_code": 132,
+      "district": "Bijnor",
+      "state": "Uttar Pradesh"
+    },
+    {
+      "adm2_code": 134,
+      "district": "Bulandshahr",
+      "state": "Uttar Pradesh"
+    },
+    {
+      "adm2_code": 135,
+      "district": "Chandauli",
+      "state": "Uttar Pradesh"
+    },
+    {
+      "adm2_code": 136,
+      "district": "Chitrakoot",
+      "state": "Uttar Pradesh"
+    },
+    {
+      "adm2_code": 137,
+      "district": "Deoria",
+      "state": "Uttar Pradesh"
+    },
+    {
+      "adm2_code": 140,
+      "district": "Ayodhya",
+      "state": "Uttar Pradesh"
+    },
+    {
+      "adm2_code": 138,
+      "district": "Etah",
+      "state": "Uttar Pradesh"
+    },
+    {
+      "adm2_code": 139,
+      "district": "Etawah",
+      "state": "Uttar Pradesh"
+    },
+    {
+      "adm2_code": 141,
+      "district": "Farrukhabad",
+      "state": "Uttar Pradesh"
+    },
+    {
+      "adm2_code": 142,
+      "district": "Fatehpur",
+      "state": "Uttar Pradesh"
+    },
+    {
+      "adm2_code": 143,
+      "district": "Firozabad",
+      "state": "Uttar Pradesh"
+    },
+    {
+      "adm2_code": 144,
+      "district": "Gautambudhnagar",
+      "state": "Uttar Pradesh"
+    },
+    {
+      "adm2_code": 146,
+      "district": "Gazipur",
+      "state": "Uttar Pradesh"
+    },
+    {
+      "adm2_code": 145,
+      "district": "Ghaziabad",
+      "state": "Uttar Pradesh"
+    },
+    {
+      "adm2_code": 147,
+      "district": "Gonda",
+      "state": "Uttar Pradesh"
+    },
+    {
+      "adm2_code": 148,
+      "district": "Gorakhpur",
+      "state": "Uttar Pradesh"
+    },
+    {
+      "adm2_code": 149,
+      "district": "Hamirpur",
+      "state": "Uttar Pradesh"
+    },
+    {
+      "adm2_code": 661,
+      "district": "Hapur",
+      "state": "Uttar Pradesh"
+    },
+    {
+      "adm2_code": 150,
+      "district": "Hardoi",
+      "state": "Uttar Pradesh"
+    },
+    {
+      "adm2_code": 163,
+      "district": "Hathras",
+      "state": "Uttar Pradesh"
+    },
+    {
+      "adm2_code": 151,
+      "district": "Jalaun",
+      "state": "Uttar Pradesh"
+    },
+    {
+      "adm2_code": 152,
+      "district": "Jaunpur",
+      "state": "Uttar Pradesh"
+    },
+    {
+      "adm2_code": 153,
+      "district": "Jhansi",
+      "state": "Uttar Pradesh"
+    },
+    {
+      "adm2_code": 155,
+      "district": "Kannauj",
+      "state": "Uttar Pradesh"
+    },
+    {
+      "adm2_code": 157,
+      "district": "Kanpur",
+      "state": "Uttar Pradesh"
+    },
+    {
+      "adm2_code": 156,
+      "district": "Kanpur Dehat",
+      "state": "Uttar Pradesh"
+    },
+    {
+      "adm2_code": 633,
+      "district": "Kasganj",
+      "state": "Uttar Pradesh"
+    },
+    {
+      "adm2_code": 158,
+      "district": "Kaushambi",
+      "state": "Uttar Pradesh"
+    },
+    {
+      "adm2_code": 159,
+      "district": "Kheri",
+      "state": "Uttar Pradesh"
+    },
+    {
+      "adm2_code": 160,
+      "district": "Kushinagar",
+      "state": "Uttar Pradesh"
+    },
+    {
+      "adm2_code": 161,
+      "district": "Lalitpur",
+      "state": "Uttar Pradesh"
+    },
+    {
+      "adm2_code": 162,
+      "district": "Lucknow",
+      "state": "Uttar Pradesh"
+    },
+    {
+      "adm2_code": 165,
+      "district": "Mahoba",
+      "state": "Uttar Pradesh"
+    },
+    {
+      "adm2_code": 166,
+      "district": "Mainpuri",
+      "state": "Uttar Pradesh"
+    },
+    {
+      "adm2_code": 167,
+      "district": "Mathura",
+      "state": "Uttar Pradesh"
+    },
+    {
+      "adm2_code": 168,
+      "district": "Mau",
+      "state": "Uttar Pradesh"
+    },
+    {
+      "adm2_code": 169,
+      "district": "Meerut",
+      "state": "Uttar Pradesh"
+    },
+    {
+      "adm2_code": 170,
+      "district": "Mirzapur",
+      "state": "Uttar Pradesh"
+    },
+    {
+      "adm2_code": 171,
+      "district": "Moradabad",
+      "state": "Uttar Pradesh"
+    },
+    {
+      "adm2_code": 172,
+      "district": "Muzaffarnagar",
+      "state": "Uttar Pradesh"
+    },
+    {
+      "adm2_code": 173,
+      "district": "Pilibhit",
+      "state": "Uttar Pradesh"
+    },
+    {
+      "adm2_code": 174,
+      "district": "Pratapgarh",
+      "state": "Uttar Pradesh"
+    },
+    {
+      "adm2_code": 175,
+      "district": "Raibeareli",
+      "state": "Uttar Pradesh"
+    },
+    {
+      "adm2_code": 176,
+      "district": "Rampur",
+      "state": "Uttar Pradesh"
+    },
+    {
+      "adm2_code": 177,
+      "district": "Saharanpur",
+      "state": "Uttar Pradesh"
+    },
+    {
+      "adm2_code": 659,
+      "district": "Sambhal",
+      "state": "Uttar Pradesh"
+    },
+    {
+      "adm2_code": 178,
+      "district": "Santkabirnagar",
+      "state": "Uttar Pradesh"
+    },
+    {
+      "adm2_code": 180,
+      "district": "Shahjahanpur",
+      "state": "Uttar Pradesh"
+    },
+    {
+      "adm2_code": 660,
+      "district": "Shamli",
+      "state": "Uttar Pradesh"
+    },
+    {
+      "adm2_code": 181,
+      "district": "Shrawasti",
+      "state": "Uttar Pradesh"
+    },
+    {
+      "adm2_code": 182,
+      "district": "Siddharthnagar",
+      "state": "Uttar Pradesh"
+    },
+    {
+      "adm2_code": 183,
+      "district": "Sitapur",
+      "state": "Uttar Pradesh"
+    },
+    {
+      "adm2_code": 184,
+      "district": "Sonbhadra",
+      "state": "Uttar Pradesh"
+    },
+    {
+      "adm2_code": 185,
+      "district": "Sultanpur",
+      "state": "Uttar Pradesh"
+    },
+    {
+      "adm2_code": 186,
+      "district": "Unnao",
+      "state": "Uttar Pradesh"
+    },
+    {
+      "adm2_code": 187,
+      "district": "Varanasi",
+      "state": "Uttar Pradesh"
+    },
+    {
+      "adm2_code": 120,
+      "district": "Prayagraj",
+      "state": "Uttar Pradesh"
+    },
+    {
+      "adm2_code": 164,
+      "district": "Maharajganj",
+      "state": "Uttar Pradesh"
+    },
+    {
+      "adm2_code": 188,
+      "district": "Araria",
+      "state": "Bihar"
+    },
+    {
+      "adm2_code": 611,
+      "district": "Arwal",
+      "state": "Bihar"
+    },
+    {
+      "adm2_code": 189,
+      "district": "Aurangabad",
+      "state": "Bihar"
+    },
+    {
+      "adm2_code": 190,
+      "district": "Banka",
+      "state": "Bihar"
+    },
+    {
+      "adm2_code": 191,
+      "district": "Begusarai",
+      "state": "Bihar"
+    },
+    {
+      "adm2_code": 200,
+      "district": "Kaimur",
+      "state": "Bihar"
+    },
+    {
+      "adm2_code": 192,
+      "district": "Bhagalpur",
+      "state": "Bihar"
+    },
+    {
+      "adm2_code": 193,
+      "district": "Bhojpur",
+      "state": "Bihar"
+    },
+    {
+      "adm2_code": 194,
+      "district": "Buxar",
+      "state": "Bihar"
+    },
+    {
+      "adm2_code": 195,
+      "district": "Darbhanga",
+      "state": "Bihar"
+    },
+    {
+      "adm2_code": 196,
+      "district": "Gaya",
+      "state": "Bihar"
+    },
+    {
+      "adm2_code": 197,
+      "district": "Gopalganj",
+      "state": "Bihar"
+    },
+    {
+      "adm2_code": 199,
+      "district": "Jahanabad",
+      "state": "Bihar"
+    },
+    {
+      "adm2_code": 198,
+      "district": "Jamui",
+      "state": "Bihar"
+    },
+    {
+      "adm2_code": 201,
+      "district": "Katihar",
+      "state": "Bihar"
+    },
+    {
+      "adm2_code": 202,
+      "district": "Khagaria",
+      "state": "Bihar"
+    },
+    {
+      "adm2_code": 203,
+      "district": "Kishanganj",
+      "state": "Bihar"
+    },
+    {
+      "adm2_code": 204,
+      "district": "Lakhisarai",
+      "state": "Bihar"
+    },
+    {
+      "adm2_code": 205,
+      "district": "Madhepura",
+      "state": "Bihar"
+    },
+    {
+      "adm2_code": 206,
+      "district": "Madhubani",
+      "state": "Bihar"
+    },
+    {
+      "adm2_code": 207,
+      "district": "Munger",
+      "state": "Bihar"
+    },
+    {
+      "adm2_code": 208,
+      "district": "Muzaffarpur",
+      "state": "Bihar"
+    },
+    {
+      "adm2_code": 209,
+      "district": "Nalanda",
+      "state": "Bihar"
+    },
+    {
+      "adm2_code": 210,
+      "district": "Nawada",
+      "state": "Bihar"
+    },
+    {
+      "adm2_code": 211,
+      "district": "Pashchimi Champaran",
+      "state": "Bihar"
+    },
+    {
+      "adm2_code": 212,
+      "district": "Patna",
+      "state": "Bihar"
+    },
+    {
+      "adm2_code": 213,
+      "district": "Purbi Champaran",
+      "state": "Bihar"
+    },
+    {
+      "adm2_code": 214,
+      "district": "Purnia",
+      "state": "Bihar"
+    },
+    {
+      "adm2_code": 215,
+      "district": "Rohtas",
+      "state": "Bihar"
+    },
+    {
+      "adm2_code": 216,
+      "district": "Saharsa",
+      "state": "Bihar"
+    },
+    {
+      "adm2_code": 217,
+      "district": "Samastipur",
+      "state": "Bihar"
+    },
+    {
+      "adm2_code": 218,
+      "district": "Saran",
+      "state": "Bihar"
+    },
+    {
+      "adm2_code": 219,
+      "district": "Sheikhpura",
+      "state": "Bihar"
+    },
+    {
+      "adm2_code": 220,
+      "district": "Sheohar",
+      "state": "Bihar"
+    },
+    {
+      "adm2_code": 221,
+      "district": "Sitamarhi",
+      "state": "Bihar"
+    },
+    {
+      "adm2_code": 222,
+      "district": "Siwan",
+      "state": "Bihar"
+    },
+    {
+      "adm2_code": 223,
+      "district": "Supaul",
+      "state": "Bihar"
+    },
+    {
+      "adm2_code": 224,
+      "district": "Vaishali",
+      "state": "Bihar"
+    },
+    {
+      "adm2_code": 225,
+      "district": "East",
+      "state": "Sikkim"
+    },
+    {
+      "adm2_code": 226,
+      "district": "North",
+      "state": "Sikkim"
+    },
+    {
+      "adm2_code": 227,
+      "district": "South",
+      "state": "Sikkim"
+    },
+    {
+      "adm2_code": 228,
+      "district": "West",
+      "state": "Sikkim"
+    },
+    {
+      "adm2_code": 628,
+      "district": "Anjaw",
+      "state": "Arunachal Pradesh"
+    },
+    {
+      "adm2_code": 229,
+      "district": "Changlang",
+      "state": "Arunachal Pradesh"
+    },
+    {
+      "adm2_code": 230,
+      "district": "Dibang Valley",
+      "state": "Arunachal Pradesh"
+    },
+    {
+      "adm2_code": 231,
+      "district": "East Kameng",
+      "state": "Arunachal Pradesh"
+    },
+    {
+      "adm2_code": 233,
+      "district": "Kurung Kumey",
+      "state": "Arunachal Pradesh"
+    },
+    {
+      "adm2_code": 234,
+      "district": "Lohit",
+      "state": "Arunachal Pradesh"
+    },
+    {
+      "adm2_code": 235,
+      "district": "Lower Dibang Valley",
+      "state": "Arunachal Pradesh"
+    },
+    {
+      "adm2_code": 237,
+      "district": "Papumpare",
+      "state": "Arunachal Pradesh"
+    },
+    {
+      "adm2_code": 238,
+      "district": "Tawang",
+      "state": "Arunachal Pradesh"
+    },
+    {
+      "adm2_code": 239,
+      "district": "Tirap",
+      "state": "Arunachal Pradesh"
+    },
+    {
+      "adm2_code": 240,
+      "district": "Upper Siang",
+      "state": "Arunachal Pradesh"
+    },
+    {
+      "adm2_code": 241,
+      "district": "Upper Subansiri",
+      "state": "Arunachal Pradesh"
+    },
+    {
+      "adm2_code": 242,
+      "district": "West Kameng",
+      "state": "Arunachal Pradesh"
+    },
+    {
+      "adm2_code": 236,
+      "district": "Lower Subansiri",
+      "state": "Arunachal Pradesh"
+    },
+    {
+      "adm2_code": 243,
+      "district": "West Siang",
+      "state": "Arunachal Pradesh"
+    },
+    {
+      "adm2_code": 232,
+      "district": "East Siang",
+      "state": "Arunachal Pradesh"
+    },
+    {
+      "adm2_code": 719,
+      "district": "Lower Siang",
+      "state": "Arunachal Pradesh"
+    },
+    {
+      "adm2_code": 679,
+      "district": "Siang",
+      "state": "Arunachal Pradesh"
+    },
+    {
+      "adm2_code": 725,
+      "district": "Shi Yomi",
+      "state": "Arunachal Pradesh"
+    },
+    {
+      "adm2_code": 724,
+      "district": "Lepa Rada",
+      "state": "Arunachal Pradesh"
+    },
+    {
+      "adm2_code": 723,
+      "district": "Pakke Kessang",
+      "state": "Arunachal Pradesh"
+    },
+    {
+      "adm2_code": 677,
+      "district": "Kra Daadi",
+      "state": "Arunachal Pradesh"
+    },
+    {
+      "adm2_code": 678,
+      "district": "Namsai",
+      "state": "Arunachal Pradesh"
+    },
+    {
+      "adm2_code": 718,
+      "district": "Kamle",
+      "state": "Arunachal Pradesh"
+    },
+    {
+      "adm2_code": 666,
+      "district": "Longding",
+      "state": "Arunachal Pradesh"
+    },
+    {
+      "adm2_code": 613,
+      "district": "Paren",
+      "state": "Nagaland"
+    },
+    {
+      "adm2_code": 248,
+      "district": "Phek",
+      "state": "Nagaland"
+    },
+    {
+      "adm2_code": 250,
+      "district": "Wokha",
+      "state": "Nagaland"
+    },
+    {
+      "adm2_code": 244,
+      "district": "Dimapur",
+      "state": "Nagaland"
+    },
+    {
+      "adm2_code": 245,
+      "district": "Kohima",
+      "state": "Nagaland"
+    },
+    {
+      "adm2_code": 614,
+      "district": "Kiphire",
+      "state": "Nagaland"
+    },
+    {
+      "adm2_code": 251,
+      "district": "Zunheboto",
+      "state": "Nagaland"
+    },
+    {
+      "adm2_code": 246,
+      "district": "Mokokchung",
+      "state": "Nagaland"
+    },
+    {
+      "adm2_code": 247,
+      "district": "Mon",
+      "state": "Nagaland"
+    },
+    {
+      "adm2_code": 249,
+      "district": "Tuensang",
+      "state": "Nagaland"
+    },
+    {
+      "adm2_code": 615,
+      "district": "Longleng",
+      "state": "Nagaland"
+    },
+    {
+      "adm2_code": 252,
+      "district": "Bishnupur",
+      "state": "Manipur"
+    },
+    {
+      "adm2_code": 253,
+      "district": "Chandel",
+      "state": "Manipur"
+    },
+    {
+      "adm2_code": 254,
+      "district": "Churachandpur",
+      "state": "Manipur"
+    },
+    {
+      "adm2_code": 256,
+      "district": "Imphal West",
+      "state": "Manipur"
+    },
+    {
+      "adm2_code": 257,
+      "district": "Senapati",
+      "state": "Manipur"
+    },
+    {
+      "adm2_code": 258,
+      "district": "Tamenglong",
+      "state": "Manipur"
+    },
+    {
+      "adm2_code": 259,
+      "district": "Thoubal",
+      "state": "Manipur"
+    },
+    {
+      "adm2_code": 717,
+      "district": "Kamjong",
+      "state": "Manipur"
+    },
+    {
+      "adm2_code": 255,
+      "district": "Imphal East",
+      "state": "Manipur"
+    },
+    {
+      "adm2_code": 713,
+      "district": "Jiribam",
+      "state": "Manipur"
+    },
+    {
+      "adm2_code": 260,
+      "district": "Ukhrul",
+      "state": "Manipur"
+    },
+    {
+      "adm2_code": 714,
+      "district": "Nonei",
+      "state": "Manipur"
+    },
+    {
+      "adm2_code": 715,
+      "district": "Pherzawl",
+      "state": "Manipur"
+    },
+    {
+      "adm2_code": 716,
+      "district": "Tengnoupal",
+      "state": "Manipur"
+    },
+    {
+      "adm2_code": 712,
+      "district": "Kangpokpi",
+      "state": "Manipur"
+    },
+    {
+      "adm2_code": 711,
+      "district": "Kakching",
+      "state": "Manipur"
+    },
+    {
+      "adm2_code": 262,
+      "district": "Champhai",
+      "state": "Mizoram"
+    },
+    {
+      "adm2_code": 267,
+      "district": "Saiha",
+      "state": "Mizoram"
+    },
+    {
+      "adm2_code": 264,
+      "district": "Lawngtlai",
+      "state": "Mizoram"
+    },
+    {
+      "adm2_code": 268,
+      "district": "Serchhip",
+      "state": "Mizoram"
+    },
+    {
+      "adm2_code": 263,
+      "district": "Kolasib",
+      "state": "Mizoram"
+    },
+    {
+      "adm2_code": 266,
+      "district": "Mamit",
+      "state": "Mizoram"
+    },
+    {
+      "adm2_code": 265,
+      "district": "Lunglei",
+      "state": "Mizoram"
+    },
+    {
+      "adm2_code": 261,
+      "district": "Aizawl",
+      "state": "Mizoram"
+    },
+    {
+      "adm2_code": 269,
+      "district": "Dhalai",
+      "state": "Tripura"
+    },
+    {
+      "adm2_code": 654,
+      "district": "Gomati",
+      "state": "Tripura"
+    },
+    {
+      "adm2_code": 652,
+      "district": "Khowai",
+      "state": "Tripura"
+    },
+    {
+      "adm2_code": 270,
+      "district": "North Tripura",
+      "state": "Tripura"
+    },
+    {
+      "adm2_code": 653,
+      "district": "Sepahijala",
+      "state": "Tripura"
+    },
+    {
+      "adm2_code": 271,
+      "district": "South Tripura",
+      "state": "Tripura"
+    },
+    {
+      "adm2_code": 655,
+      "district": "Unokoti",
+      "state": "Tripura"
+    },
+    {
+      "adm2_code": 272,
+      "district": "West Tripura",
+      "state": "Tripura"
+    },
+    {
+      "adm2_code": 273,
+      "district": "East Garo Hills",
+      "state": "Meghalaya"
+    },
+    {
+      "adm2_code": 274,
+      "district": "East Khasi Hills",
+      "state": "Meghalaya"
+    },
+    {
+      "adm2_code": 657,
+      "district": "East Jaintia Hills",
+      "state": "Meghalaya"
+    },
+    {
+      "adm2_code": 277,
+      "district": "South Garo Hills",
+      "state": "Meghalaya"
+    },
+    {
+      "adm2_code": 278,
+      "district": "West Garo Hills",
+      "state": "Meghalaya"
+    },
+    {
+      "adm2_code": 279,
+      "district": "West Khasi Hills",
+      "state": "Meghalaya"
+    },
+    {
+      "adm2_code": 276,
+      "district": "Ri-Bhoi",
+      "state": "Meghalaya"
+    },
+    {
+      "adm2_code": 658,
+      "district": "South West Khasi Hills",
+      "state": "Meghalaya"
+    },
+    {
+      "adm2_code": 663,
+      "district": "South West Garo Hills",
+      "state": "Meghalaya"
+    },
+    {
+      "adm2_code": 656,
+      "district": "North Garo Hills",
+      "state": "Meghalaya"
+    },
+    {
+      "adm2_code": 275,
+      "district": "West Jaintia Hills",
+      "state": "Meghalaya"
+    },
+    {
+      "adm2_code": 616,
+      "district": "Baksa",
+      "state": "Assam"
+    },
+    {
+      "adm2_code": 280,
+      "district": "Barpeta",
+      "state": "Assam"
+    },
+    {
+      "adm2_code": 281,
+      "district": "Bongaigaon",
+      "state": "Assam"
+    },
+    {
+      "adm2_code": 282,
+      "district": "Cachar",
+      "state": "Assam"
+    },
+    {
+      "adm2_code": 612,
+      "district": "Chirang",
+      "state": "Assam"
+    },
+    {
+      "adm2_code": 283,
+      "district": "Darrang",
+      "state": "Assam"
+    },
+    {
+      "adm2_code": 284,
+      "district": "Dhemaji",
+      "state": "Assam"
+    },
+    {
+      "adm2_code": 286,
+      "district": "Dibrugarh",
+      "state": "Assam"
+    },
+    {
+      "adm2_code": 299,
+      "district": "Dima Hasao",
+      "state": "Assam"
+    },
+    {
+      "adm2_code": 287,
+      "district": "Goalpara",
+      "state": "Assam"
+    },
+    {
+      "adm2_code": 289,
+      "district": "Hailakandi",
+      "state": "Assam"
+    },
+    {
+      "adm2_code": 618,
+      "district": "Kamrup Metro",
+      "state": "Assam"
+    },
+    {
+      "adm2_code": 291,
+      "district": "Kamrup Rural",
+      "state": "Assam"
+    },
+    {
+      "adm2_code": 293,
+      "district": "Karimganj",
+      "state": "Assam"
+    },
+    {
+      "adm2_code": 294,
+      "district": "Kokrajhar",
+      "state": "Assam"
+    },
+    {
+      "adm2_code": 295,
+      "district": "Lakhimpur",
+      "state": "Assam"
+    },
+    {
+      "adm2_code": 296,
+      "district": "Marigaon",
+      "state": "Assam"
+    },
+    {
+      "adm2_code": 298,
+      "district": "Nalbari",
+      "state": "Assam"
+    },
+    {
+      "adm2_code": 302,
+      "district": "Tinsukia",
+      "state": "Assam"
+    },
+    {
+      "adm2_code": 617,
+      "district": "Udalguri",
+      "state": "Assam"
+    },
+    {
+      "adm2_code": 285,
+      "district": "Dhubri",
+      "state": "Assam"
+    },
+    {
+      "adm2_code": 288,
+      "district": "Golaghat",
+      "state": "Assam"
+    },
+    {
+      "adm2_code": 290,
+      "district": "Jorhat",
+      "state": "Assam"
+    },
+    {
+      "adm2_code": 297,
+      "district": "Nagaon",
+      "state": "Assam"
+    },
+    {
+      "adm2_code": 300,
+      "district": "Sibsagar",
+      "state": "Assam"
+    },
+    {
+      "adm2_code": 301,
+      "district": "Sonitpur",
+      "state": "Assam"
+    },
+    {
+      "adm2_code": 705,
+      "district": "Biswanath",
+      "state": "Assam"
+    },
+    {
+      "adm2_code": 708,
+      "district": "Charaideo",
+      "state": "Assam"
+    },
+    {
+      "adm2_code": 709,
+      "district": "Hojai",
+      "state": "Assam"
+    },
+    {
+      "adm2_code": 292,
+      "district": "Karbi Anglong",
+      "state": "Assam"
+    },
+    {
+      "adm2_code": 706,
+      "district": "Majuli",
+      "state": "Assam"
+    },
+    {
+      "adm2_code": 707,
+      "district": "South Salmara Mancachar",
+      "state": "Assam"
+    },
+    {
+      "adm2_code": 710,
+      "district": "West Karbi Anglong",
+      "state": "Assam"
+    },
+    {
+      "adm2_code": 664,
+      "district": "Alipur Duar",
+      "state": "West Bengal"
+    },
+    {
+      "adm2_code": 305,
+      "district": "Bankura",
+      "state": "West Bengal"
+    },
+    {
+      "adm2_code": 307,
+      "district": "Birbhum",
+      "state": "West Bengal"
+    },
+    {
+      "adm2_code": 310,
+      "district": "Dakshin Dinajpur",
+      "state": "West Bengal"
+    },
+    {
+      "adm2_code": 309,
+      "district": "Darjiling",
+      "state": "West Bengal"
+    },
+    {
+      "adm2_code": 317,
+      "district": "Purba Medinipur",
+      "state": "West Bengal"
+    },
+    {
+      "adm2_code": 313,
+      "district": "Haora",
+      "state": "West Bengal"
+    },
+    {
+      "adm2_code": 312,
+      "district": "Hugli",
+      "state": "West Bengal"
+    },
+    {
+      "adm2_code": 314,
+      "district": "Jalpaiguri",
+      "state": "West Bengal"
+    },
+    {
+      "adm2_code": 308,
+      "district": "Koch Bihar",
+      "state": "West Bengal"
+    },
+    {
+      "adm2_code": 315,
+      "district": "Kolkata",
+      "state": "West Bengal"
+    },
+    {
+      "adm2_code": 316,
+      "district": "Maldah",
+      "state": "West Bengal"
+    },
+    {
+      "adm2_code": 319,
+      "district": "Murshidabad",
+      "state": "West Bengal"
+    },
+    {
+      "adm2_code": 320,
+      "district": "Nadia",
+      "state": "West Bengal"
+    },
+    {
+      "adm2_code": 303,
+      "district": "North Twenty-Four Parganas",
+      "state": "West Bengal"
+    },
+    {
+      "adm2_code": 318,
+      "district": "Paschim Medinipur",
+      "state": "West Bengal"
+    },
+    {
+      "adm2_code": 321,
+      "district": "Puruliya",
+      "state": "West Bengal"
+    },
+    {
+      "adm2_code": 304,
+      "district": "South Twenty-Four Parganas",
+      "state": "West Bengal"
+    },
+    {
+      "adm2_code": 311,
+      "district": "Uttar Dinajpur",
+      "state": "West Bengal"
+    },
+    {
+      "adm2_code": 306,
+      "district": "Purba Barddhaman",
+      "state": "West Bengal"
+    },
+    {
+      "adm2_code": 703,
+      "district": "Jhargram",
+      "state": "West Bengal"
+    },
+    {
+      "adm2_code": 704,
+      "district": "Paschim Barddhaman",
+      "state": "West Bengal"
+    },
+    {
+      "adm2_code": 702,
+      "district": "Kalimpong",
+      "state": "West Bengal"
+    },
+    {
+      "adm2_code": 322,
+      "district": "Bokaro",
+      "state": "Jharkhand"
+    },
+    {
+      "adm2_code": 323,
+      "district": "Chatra",
+      "state": "Jharkhand"
+    },
+    {
+      "adm2_code": 325,
+      "district": "Dhanbad",
+      "state": "Jharkhand"
+    },
+    {
+      "adm2_code": 324,
+      "district": "Deoghar",
+      "state": "Jharkhand"
+    },
+    {
+      "adm2_code": 326,
+      "district": "Dumka",
+      "state": "Jharkhand"
+    },
+    {
+      "adm2_code": 328,
+      "district": "Garhwa",
+      "state": "Jharkhand"
+    },
+    {
+      "adm2_code": 329,
+      "district": "Giridih",
+      "state": "Jharkhand"
+    },
+    {
+      "adm2_code": 330,
+      "district": "Godda",
+      "state": "Jharkhand"
+    },
+    {
+      "adm2_code": 331,
+      "district": "Gumla",
+      "state": "Jharkhand"
+    },
+    {
+      "adm2_code": 332,
+      "district": "Hazaribagh",
+      "state": "Jharkhand"
+    },
+    {
+      "adm2_code": 333,
+      "district": "Jamtara",
+      "state": "Jharkhand"
+    },
+    {
+      "adm2_code": 606,
+      "district": "Khunti",
+      "state": "Jharkhand"
+    },
+    {
+      "adm2_code": 334,
+      "district": "Kodarma",
+      "state": "Jharkhand"
+    },
+    {
+      "adm2_code": 335,
+      "district": "Latehar",
+      "state": "Jharkhand"
+    },
+    {
+      "adm2_code": 336,
+      "district": "Lohardaga",
+      "state": "Jharkhand"
+    },
+    {
+      "adm2_code": 337,
+      "district": "Pakur",
+      "state": "Jharkhand"
+    },
+    {
+      "adm2_code": 338,
+      "district": "Palamu",
+      "state": "Jharkhand"
+    },
+    {
+      "adm2_code": 343,
+      "district": "West Singhbhum",
+      "state": "Jharkhand"
+    },
+    {
+      "adm2_code": 327,
+      "district": "East Singhbhum",
+      "state": "Jharkhand"
+    },
+    {
+      "adm2_code": 607,
+      "district": "Ramgarh",
+      "state": "Jharkhand"
+    },
+    {
+      "adm2_code": 339,
+      "district": "Ranchi",
+      "state": "Jharkhand"
+    },
+    {
+      "adm2_code": 340,
+      "district": "Sahibganj",
+      "state": "Jharkhand"
+    },
+    {
+      "adm2_code": 341,
+      "district": "Saraikela-Kharsawan",
+      "state": "Jharkhand"
+    },
+    {
+      "adm2_code": 342,
+      "district": "Simdega",
+      "state": "Jharkhand"
+    },
+    {
+      "adm2_code": 344,
+      "district": "Anugul",
+      "state": "Odisha"
+    },
+    {
+      "adm2_code": 345,
+      "district": "Bolangir (Balangir)",
+      "state": "Odisha"
+    },
+    {
+      "adm2_code": 346,
+      "district": "Balasore (Baleshwar)",
+      "state": "Odisha"
+    },
+    {
+      "adm2_code": 347,
+      "district": "Baragarh",
+      "state": "Odisha"
+    },
+    {
+      "adm2_code": 348,
+      "district": "Bhadrak",
+      "state": "Odisha"
+    },
+    {
+      "adm2_code": 350,
+      "district": "Cuttack",
+      "state": "Odisha"
+    },
+    {
+      "adm2_code": 351,
+      "district": "Deogarh",
+      "state": "Odisha"
+    },
+    {
+      "adm2_code": 352,
+      "district": "Dhenkanal",
+      "state": "Odisha"
+    },
+    {
+      "adm2_code": 353,
+      "district": "Gajapati",
+      "state": "Odisha"
+    },
+    {
+      "adm2_code": 354,
+      "district": "Ganjam",
+      "state": "Odisha"
+    },
+    {
+      "adm2_code": 355,
+      "district": "Jagatsinghpur",
+      "state": "Odisha"
+    },
+    {
+      "adm2_code": 356,
+      "district": "Jajapur",
+      "state": "Odisha"
+    },
+    {
+      "adm2_code": 357,
+      "district": "Jharsuguda",
+      "state": "Odisha"
+    },
+    {
+      "adm2_code": 358,
+      "district": "Kalahandi",
+      "state": "Odisha"
+    },
+    {
+      "adm2_code": 359,
+      "district": "Kandhamal",
+      "state": "Odisha"
+    },
+    {
+      "adm2_code": 360,
+      "district": "Kendraparha",
+      "state": "Odisha"
+    },
+    {
+      "adm2_code": 361,
+      "district": "Keonjhar (Kendujhar)",
+      "state": "Odisha"
+    },
+    {
+      "adm2_code": 362,
+      "district": "Khordha",
+      "state": "Odisha"
+    },
+    {
+      "adm2_code": 363,
+      "district": "Koraput",
+      "state": "Odisha"
+    },
+    {
+      "adm2_code": 364,
+      "district": "Malkangiri",
+      "state": "Odisha"
+    },
+    {
+      "adm2_code": 365,
+      "district": "Mayurbhanj",
+      "state": "Odisha"
+    },
+    {
+      "adm2_code": 366,
+      "district": "Nabarangapur",
+      "state": "Odisha"
+    },
+    {
+      "adm2_code": 367,
+      "district": "Nayagarh",
+      "state": "Odisha"
+    },
+    {
+      "adm2_code": 368,
+      "district": "Nuaparha",
+      "state": "Odisha"
+    },
+    {
+      "adm2_code": 369,
+      "district": "Puri",
+      "state": "Odisha"
+    },
+    {
+      "adm2_code": 370,
+      "district": "Rayagarha",
+      "state": "Odisha"
+    },
+    {
+      "adm2_code": 371,
+      "district": "Sambalpur",
+      "state": "Odisha"
+    },
+    {
+      "adm2_code": 372,
+      "district": "Subarnapur",
+      "state": "Odisha"
+    },
+    {
+      "adm2_code": 373,
+      "district": "Sundargarh",
+      "state": "Odisha"
+    },
+    {
+      "adm2_code": 349,
+      "district": "Baudh (Bauda)",
+      "state": "Odisha"
+    },
+    {
+      "adm2_code": 646,
+      "district": "Balod",
+      "state": "Chhattisgarh"
+    },
+    {
+      "adm2_code": 644,
+      "district": "Baloda Bazar",
+      "state": "Chhattisgarh"
+    },
+    {
+      "adm2_code": 649,
+      "district": "Balrampur",
+      "state": "Chhattisgarh"
+    },
+    {
+      "adm2_code": 374,
+      "district": "Bastar",
+      "state": "Chhattisgarh"
+    },
+    {
+      "adm2_code": 650,
+      "district": "Bemetara",
+      "state": "Chhattisgarh"
+    },
+    {
+      "adm2_code": 636,
+      "district": "Bijapur",
+      "state": "Chhattisgarh"
+    },
+    {
+      "adm2_code": 375,
+      "district": "Bilaspur",
+      "state": "Chhattisgarh"
+    },
+    {
+      "adm2_code": 734,
+      "district": "Gaurela-Pendra-Marwahi",
+      "state": "Chhattisgarh"
+    },
+    {
+      "adm2_code": 376,
+      "district": "Dakshin Bastar Dantewada",
+      "state": "Chhattisgarh"
+    },
+    {
+      "adm2_code": 377,
+      "district": "Dhamtari",
+      "state": "Chhattisgarh"
+    },
+    {
+      "adm2_code": 378,
+      "district": "Durg",
+      "state": "Chhattisgarh"
+    },
+    {
+      "adm2_code": 645,
+      "district": "Gariyaband",
+      "state": "Chhattisgarh"
+    },
+    {
+      "adm2_code": 379,
+      "district": "Janjgir - Champa",
+      "state": "Chhattisgarh"
+    },
+    {
+      "adm2_code": 380,
+      "district": "Jashpur",
+      "state": "Chhattisgarh"
+    },
+    {
+      "adm2_code": 382,
+      "district": "Kabirdham",
+      "state": "Chhattisgarh"
+    },
+    {
+      "adm2_code": 381,
+      "district": "Uttar Bastar Kanker",
+      "state": "Chhattisgarh"
+    },
+    {
+      "adm2_code": 643,
+      "district": "Kondagaon",
+      "state": "Chhattisgarh"
+    },
+    {
+      "adm2_code": 383,
+      "district": "Korba",
+      "state": "Chhattisgarh"
+    },
+    {
+      "adm2_code": 384,
+      "district": "Korea",
+      "state": "Chhattisgarh"
+    },
+    {
+      "adm2_code": 385,
+      "district": "Mahasamund",
+      "state": "Chhattisgarh"
+    },
+    {
+      "adm2_code": 647,
+      "district": "Mungeli",
+      "state": "Chhattisgarh"
+    },
+    {
+      "adm2_code": 637,
+      "district": "Narainpur",
+      "state": "Chhattisgarh"
+    },
+    {
+      "adm2_code": 386,
+      "district": "Raigarh",
+      "state": "Chhattisgarh"
+    },
+    {
+      "adm2_code": 387,
+      "district": "Raipur",
+      "state": "Chhattisgarh"
+    },
+    {
+      "adm2_code": 388,
+      "district": "Raj Nandgaon",
+      "state": "Chhattisgarh"
+    },
+    {
+      "adm2_code": 642,
+      "district": "Sukma",
+      "state": "Chhattisgarh"
+    },
+    {
+      "adm2_code": 648,
+      "district": "Surajpur",
+      "state": "Chhattisgarh"
+    },
+    {
+      "adm2_code": 389,
+      "district": "Surguja",
+      "state": "Chhattisgarh"
+    },
+    {
+      "adm2_code": 667,
+      "district": "Agar Malwa",
+      "state": "Madhya Pradesh"
+    },
+    {
+      "adm2_code": 639,
+      "district": "Alirajpur",
+      "state": "Madhya Pradesh"
+    },
+    {
+      "adm2_code": 390,
+      "district": "Anuppur",
+      "state": "Madhya Pradesh"
+    },
+    {
+      "adm2_code": 391,
+      "district": "Ashoknagar",
+      "state": "Madhya Pradesh"
+    },
+    {
+      "adm2_code": 392,
+      "district": "Balaghat",
+      "state": "Madhya Pradesh"
+    },
+    {
+      "adm2_code": 393,
+      "district": "Barwani",
+      "state": "Madhya Pradesh"
+    },
+    {
+      "adm2_code": 394,
+      "district": "Betul",
+      "state": "Madhya Pradesh"
+    },
+    {
+      "adm2_code": 395,
+      "district": "Bhind",
+      "state": "Madhya Pradesh"
+    },
+    {
+      "adm2_code": 396,
+      "district": "Bhopal",
+      "state": "Madhya Pradesh"
+    },
+    {
+      "adm2_code": 397,
+      "district": "Burhanpur",
+      "state": "Madhya Pradesh"
+    },
+    {
+      "adm2_code": 398,
+      "district": "Chhatarpur",
+      "state": "Madhya Pradesh"
+    },
+    {
+      "adm2_code": 399,
+      "district": "Chhindwara",
+      "state": "Madhya Pradesh"
+    },
+    {
+      "adm2_code": 400,
+      "district": "Damoh",
+      "state": "Madhya Pradesh"
+    },
+    {
+      "adm2_code": 401,
+      "district": "Datia",
+      "state": "Madhya Pradesh"
+    },
+    {
+      "adm2_code": 402,
+      "district": "Dewas",
+      "state": "Madhya Pradesh"
+    },
+    {
+      "adm2_code": 403,
+      "district": "Dhar",
+      "state": "Madhya Pradesh"
+    },
+    {
+      "adm2_code": 404,
+      "district": "Dindori",
+      "state": "Madhya Pradesh"
+    },
+    {
+      "adm2_code": 405,
+      "district": "East Nimar",
+      "state": "Madhya Pradesh"
+    },
+    {
+      "adm2_code": 406,
+      "district": "Guna",
+      "state": "Madhya Pradesh"
+    },
+    {
+      "adm2_code": 407,
+      "district": "Gwalior",
+      "state": "Madhya Pradesh"
+    },
+    {
+      "adm2_code": 408,
+      "district": "Harda",
+      "state": "Madhya Pradesh"
+    },
+    {
+      "adm2_code": 409,
+      "district": "Hoshangabad",
+      "state": "Madhya Pradesh"
+    },
+    {
+      "adm2_code": 410,
+      "district": "Indore",
+      "state": "Madhya Pradesh"
+    },
+    {
+      "adm2_code": 411,
+      "district": "Jabalpur",
+      "state": "Madhya Pradesh"
+    },
+    {
+      "adm2_code": 412,
+      "district": "Jhabua",
+      "state": "Madhya Pradesh"
+    },
+    {
+      "adm2_code": 413,
+      "district": "Katni",
+      "state": "Madhya Pradesh"
+    },
+    {
+      "adm2_code": 415,
+      "district": "Mandla",
+      "state": "Madhya Pradesh"
+    },
+    {
+      "adm2_code": 416,
+      "district": "Mandsaur",
+      "state": "Madhya Pradesh"
+    },
+    {
+      "adm2_code": 417,
+      "district": "Morena",
+      "state": "Madhya Pradesh"
+    },
+    {
+      "adm2_code": 418,
+      "district": "Narshimapura",
+      "state": "Madhya Pradesh"
+    },
+    {
+      "adm2_code": 419,
+      "district": "Nimach",
+      "state": "Madhya Pradesh"
+    },
+    {
+      "adm2_code": 420,
+      "district": "Panna",
+      "state": "Madhya Pradesh"
+    },
+    {
+      "adm2_code": 421,
+      "district": "Raisen",
+      "state": "Madhya Pradesh"
+    },
+    {
+      "adm2_code": 422,
+      "district": "Rajgarh",
+      "state": "Madhya Pradesh"
+    },
+    {
+      "adm2_code": 423,
+      "district": "Ratlam",
+      "state": "Madhya Pradesh"
+    },
+    {
+      "adm2_code": 424,
+      "district": "Rewa",
+      "state": "Madhya Pradesh"
+    },
+    {
+      "adm2_code": 425,
+      "district": "Sagar",
+      "state": "Madhya Pradesh"
+    },
+    {
+      "adm2_code": 426,
+      "district": "Satna",
+      "state": "Madhya Pradesh"
+    },
+    {
+      "adm2_code": 427,
+      "district": "Sehore",
+      "state": "Madhya Pradesh"
+    },
+    {
+      "adm2_code": 428,
+      "district": "Seoni",
+      "state": "Madhya Pradesh"
+    },
+    {
+      "adm2_code": 429,
+      "district": "Shahdol",
+      "state": "Madhya Pradesh"
+    },
+    {
+      "adm2_code": 430,
+      "district": "Shajapur",
+      "state": "Madhya Pradesh"
+    },
+    {
+      "adm2_code": 431,
+      "district": "Sheopur",
+      "state": "Madhya Pradesh"
+    },
+    {
+      "adm2_code": 432,
+      "district": "Shivpuri",
+      "state": "Madhya Pradesh"
+    },
+    {
+      "adm2_code": 433,
+      "district": "Sidhi",
+      "state": "Madhya Pradesh"
+    },
+    {
+      "adm2_code": 638,
+      "district": "Singrauli",
+      "state": "Madhya Pradesh"
+    },
+    {
+      "adm2_code": 434,
+      "district": "Tikamgarh",
+      "state": "Madhya Pradesh"
+    },
+    {
+      "adm2_code": 435,
+      "district": "Ujjain",
+      "state": "Madhya Pradesh"
+    },
+    {
+      "adm2_code": 436,
+      "district": "Umaria",
+      "state": "Madhya Pradesh"
+    },
+    {
+      "adm2_code": 437,
+      "district": "Vidisha",
+      "state": "Madhya Pradesh"
+    },
+    {
+      "adm2_code": 414,
+      "district": "West Nimar",
+      "state": "Madhya Pradesh"
+    },
+    {
+      "adm2_code": 722,
+      "district": "Nivari",
+      "state": "Madhya Pradesh"
+    },
+    {
+      "adm2_code": 673,
+      "district": "Morbi",
+      "state": "Gujarat"
+    },
+    {
+      "adm2_code": 438,
+      "district": "Ahmadabad",
+      "state": "Gujarat"
+    },
+    {
+      "adm2_code": 440,
+      "district": "Anand",
+      "state": "Gujarat"
+    },
+    {
+      "adm2_code": 674,
+      "district": "Devbhumi Dwarka",
+      "state": "Gujarat"
+    },
+    {
+      "adm2_code": 447,
+      "district": "Jamnagar",
+      "state": "Gujarat"
+    },
+    {
+      "adm2_code": 449,
+      "district": "Kachchh",
+      "state": "Gujarat"
+    },
+    {
+      "adm2_code": 443,
+      "district": "Bhavnagar",
+      "state": "Gujarat"
+    },
+    {
+      "adm2_code": 442,
+      "district": "Bharuch",
+      "state": "Gujarat"
+    },
+    {
+      "adm2_code": 459,
+      "district": "Surat",
+      "state": "Gujarat"
+    },
+    {
+      "adm2_code": 453,
+      "district": "Navsari",
+      "state": "Gujarat"
+    },
+    {
+      "adm2_code": 462,
+      "district": "Valsad",
+      "state": "Gujarat"
+    },
+    {
+      "adm2_code": 672,
+      "district": "Aravalli",
+      "state": "Gujarat"
+    },
+    {
+      "adm2_code": 441,
+      "district": "Banas Kantha",
+      "state": "Gujarat"
+    },
+    {
+      "adm2_code": 668,
+      "district": "Chhota Udepur",
+      "state": "Gujarat"
+    },
+    {
+      "adm2_code": 445,
+      "district": "Dahod",
+      "state": "Gujarat"
+    },
+    {
+      "adm2_code": 444,
+      "district": "Dangs",
+      "state": "Gujarat"
+    },
+    {
+      "adm2_code": 675,
+      "district": "Gir Somnath",
+      "state": "Gujarat"
+    },
+    {
+      "adm2_code": 448,
+      "district": "Junagadh",
+      "state": "Gujarat"
+    },
+    {
+      "adm2_code": 669,
+      "district": "Mahisagar",
+      "state": "Gujarat"
+    },
+    {
+      "adm2_code": 452,
+      "district": "Narmada",
+      "state": "Gujarat"
+    },
+    {
+      "adm2_code": 454,
+      "district": "Panch Mahals",
+      "state": "Gujarat"
+    },
+    {
+      "adm2_code": 458,
+      "district": "Sabar Kantha",
+      "state": "Gujarat"
+    },
+    {
+      "adm2_code": 641,
+      "district": "Tapi",
+      "state": "Gujarat"
+    },
+    {
+      "adm2_code": 461,
+      "district": "Vadodara",
+      "state": "Gujarat"
+    },
+    {
+      "adm2_code": 439,
+      "district": "Amreli",
+      "state": "Gujarat"
+    },
+    {
+      "adm2_code": 456,
+      "district": "Porbandar",
+      "state": "Gujarat"
+    },
+    {
+      "adm2_code": 457,
+      "district": "Rajkot",
+      "state": "Gujarat"
+    },
+    {
+      "adm2_code": 460,
+      "district": "Surendranagar",
+      "state": "Gujarat"
+    },
+    {
+      "adm2_code": 676,
+      "district": "Botad",
+      "state": "Gujarat"
+    },
+    {
+      "adm2_code": 450,
+      "district": "Kheda",
+      "state": "Gujarat"
+    },
+    {
+      "adm2_code": 451,
+      "district": "Mahesana",
+      "state": "Gujarat"
+    },
+    {
+      "adm2_code": 446,
+      "district": "Gandhinagar",
+      "state": "Gujarat"
+    },
+    {
+      "adm2_code": 455,
+      "district": "Patan",
+      "state": "Gujarat"
+    },
+    {
+      "adm2_code": 466,
+      "district": "Ahamadnagar",
+      "state": "Maharashtra"
+    },
+    {
+      "adm2_code": 467,
+      "district": "Akola",
+      "state": "Maharashtra"
+    },
+    {
+      "adm2_code": 468,
+      "district": "Amaravati",
+      "state": "Maharashtra"
+    },
+    {
+      "adm2_code": 469,
+      "district": "Aurangabad",
+      "state": "Maharashtra"
+    },
+    {
+      "adm2_code": 471,
+      "district": "Bhandara",
+      "state": "Maharashtra"
+    },
+    {
+      "adm2_code": 470,
+      "district": "Bid",
+      "state": "Maharashtra"
+    },
+    {
+      "adm2_code": 472,
+      "district": "Buldhana",
+      "state": "Maharashtra"
+    },
+    {
+      "adm2_code": 473,
+      "district": "Chandrapur",
+      "state": "Maharashtra"
+    },
+    {
+      "adm2_code": 474,
+      "district": "Dhule",
+      "state": "Maharashtra"
+    },
+    {
+      "adm2_code": 475,
+      "district": "Gadchiroli",
+      "state": "Maharashtra"
+    },
+    {
+      "adm2_code": 476,
+      "district": "Gondia",
+      "state": "Maharashtra"
+    },
+    {
+      "adm2_code": 477,
+      "district": "Hingoli",
+      "state": "Maharashtra"
+    },
+    {
+      "adm2_code": 478,
+      "district": "Jalgaon",
+      "state": "Maharashtra"
+    },
+    {
+      "adm2_code": 479,
+      "district": "Jalna",
+      "state": "Maharashtra"
+    },
+    {
+      "adm2_code": 480,
+      "district": "Kolhapur",
+      "state": "Maharashtra"
+    },
+    {
+      "adm2_code": 481,
+      "district": "Latur",
+      "state": "Maharashtra"
+    },
+    {
+      "adm2_code": 482,
+      "district": "Mumbai City",
+      "state": "Maharashtra"
+    },
+    {
+      "adm2_code": 484,
+      "district": "Nagpur",
+      "state": "Maharashtra"
+    },
+    {
+      "adm2_code": 485,
+      "district": "Nanded",
+      "state": "Maharashtra"
+    },
+    {
+      "adm2_code": 486,
+      "district": "Nandurbar",
+      "state": "Maharashtra"
+    },
+    {
+      "adm2_code": 487,
+      "district": "Nashik",
+      "state": "Maharashtra"
+    },
+    {
+      "adm2_code": 488,
+      "district": "Usmanabad",
+      "state": "Maharashtra"
+    },
+    {
+      "adm2_code": 665,
+      "district": "Palghar",
+      "state": "Maharashtra"
+    },
+    {
+      "adm2_code": 489,
+      "district": "Parbhani",
+      "state": "Maharashtra"
+    },
+    {
+      "adm2_code": 490,
+      "district": "Pune",
+      "state": "Maharashtra"
+    },
+    {
+      "adm2_code": 491,
+      "district": "Raygad",
+      "state": "Maharashtra"
+    },
+    {
+      "adm2_code": 492,
+      "district": "Ratnagiri",
+      "state": "Maharashtra"
+    },
+    {
+      "adm2_code": 493,
+      "district": "Sangli",
+      "state": "Maharashtra"
+    },
+    {
+      "adm2_code": 494,
+      "district": "Satara",
+      "state": "Maharashtra"
+    },
+    {
+      "adm2_code": 495,
+      "district": "Sindhudurg",
+      "state": "Maharashtra"
+    },
+    {
+      "adm2_code": 496,
+      "district": "Solapur",
+      "state": "Maharashtra"
+    },
+    {
+      "adm2_code": 483,
+      "district": "Sub Urban Mumbai",
+      "state": "Maharashtra"
+    },
+    {
+      "adm2_code": 497,
+      "district": "Thane",
+      "state": "Maharashtra"
+    },
+    {
+      "adm2_code": 498,
+      "district": "Wardha",
+      "state": "Maharashtra"
+    },
+    {
+      "adm2_code": 499,
+      "district": "Washim",
+      "state": "Maharashtra"
+    },
+    {
+      "adm2_code": 500,
+      "district": "Yavatmal",
+      "state": "Maharashtra"
+    },
+    {
+      "adm2_code": 502,
+      "district": "Anantapur",
+      "state": "Andhra Pradesh"
+    },
+    {
+      "adm2_code": 503,
+      "district": "Chittoor",
+      "state": "Andhra Pradesh"
+    },
+    {
+      "adm2_code": 504,
+      "district": "Y S R Kadapa",
+      "state": "Andhra Pradesh"
+    },
+    {
+      "adm2_code": 505,
+      "district": "East Godavari",
+      "state": "Andhra Pradesh"
+    },
+    {
+      "adm2_code": 506,
+      "district": "Guntur",
+      "state": "Andhra Pradesh"
+    },
+    {
+      "adm2_code": 510,
+      "district": "Krishna",
+      "state": "Andhra Pradesh"
+    },
+    {
+      "adm2_code": 511,
+      "district": "Kurnool",
+      "state": "Andhra Pradesh"
+    },
+    {
+      "adm2_code": 515,
+      "district": "Potti Sriramulu Nellore",
+      "state": "Andhra Pradesh"
+    },
+    {
+      "adm2_code": 517,
+      "district": "Prakasam",
+      "state": "Andhra Pradesh"
+    },
+    {
+      "adm2_code": 519,
+      "district": "Srikakulam",
+      "state": "Andhra Pradesh"
+    },
+    {
+      "adm2_code": 520,
+      "district": "Visakhapatnam",
+      "state": "Andhra Pradesh"
+    },
+    {
+      "adm2_code": 521,
+      "district": "Vizianagaram",
+      "state": "Andhra Pradesh"
+    },
+    {
+      "adm2_code": 523,
+      "district": "West Godavari",
+      "state": "Andhra Pradesh"
+    },
+    {
+      "adm2_code": 524,
+      "district": "Bagalkot",
+      "state": "Karnataka"
+    },
+    {
+      "adm2_code": 528,
+      "district": "Ballari",
+      "state": "Karnataka"
+    },
+    {
+      "adm2_code": 527,
+      "district": "Belagavi",
+      "state": "Karnataka"
+    },
+    {
+      "adm2_code": 526,
+      "district": "Bengaluru Rural",
+      "state": "Karnataka"
+    },
+    {
+      "adm2_code": 525,
+      "district": "Bengaluru Urban",
+      "state": "Karnataka"
+    },
+    {
+      "adm2_code": 529,
+      "district": "Bidar",
+      "state": "Karnataka"
+    },
+    {
+      "adm2_code": 531,
+      "district": "Chamarajanagar",
+      "state": "Karnataka"
+    },
+    {
+      "adm2_code": 630,
+      "district": "Chik Ballapur",
+      "state": "Karnataka"
+    },
+    {
+      "adm2_code": 532,
+      "district": "Chikkamagaluru",
+      "state": "Karnataka"
+    },
+    {
+      "adm2_code": 533,
+      "district": "Chitradurga",
+      "state": "Karnataka"
+    },
+    {
+      "adm2_code": 534,
+      "district": "Dakshina Kannada",
+      "state": "Karnataka"
+    },
+    {
+      "adm2_code": 535,
+      "district": "Davangere",
+      "state": "Karnataka"
+    },
+    {
+      "adm2_code": 536,
+      "district": "Dharwad",
+      "state": "Karnataka"
+    },
+    {
+      "adm2_code": 537,
+      "district": "Gadag",
+      "state": "Karnataka"
+    },
+    {
+      "adm2_code": 539,
+      "district": "Hassan",
+      "state": "Karnataka"
+    },
+    {
+      "adm2_code": 540,
+      "district": "Haveri",
+      "state": "Karnataka"
+    },
+    {
+      "adm2_code": 538,
+      "district": "Kalaburagi",
+      "state": "Karnataka"
+    },
+    {
+      "adm2_code": 541,
+      "district": "Kodagu",
+      "state": "Karnataka"
+    },
+    {
+      "adm2_code": 542,
+      "district": "Kolar",
+      "state": "Karnataka"
+    },
+    {
+      "adm2_code": 543,
+      "district": "Koppal",
+      "state": "Karnataka"
+    },
+    {
+      "adm2_code": 544,
+      "district": "Mandya",
+      "state": "Karnataka"
+    },
+    {
+      "adm2_code": 545,
+      "district": "Mysuru",
+      "state": "Karnataka"
+    },
+    {
+      "adm2_code": 546,
+      "district": "Raichur",
+      "state": "Karnataka"
+    },
+    {
+      "adm2_code": 631,
+      "district": "Ramanagaram",
+      "state": "Karnataka"
+    },
+    {
+      "adm2_code": 547,
+      "district": "Shivamogga",
+      "state": "Karnataka"
+    },
+    {
+      "adm2_code": 548,
+      "district": "Tumakuru",
+      "state": "Karnataka"
+    },
+    {
+      "adm2_code": 549,
+      "district": "Udupi",
+      "state": "Karnataka"
+    },
+    {
+      "adm2_code": 550,
+      "district": "Uttara Kannada",
+      "state": "Karnataka"
+    },
+    {
+      "adm2_code": 530,
+      "district": "Vijayapura",
+      "state": "Karnataka"
+    },
+    {
+      "adm2_code": 635,
+      "district": "Yadgir",
+      "state": "Karnataka"
+    },
+    {
+      "adm2_code": 551,
+      "district": "North Goa",
+      "state": "Goa"
+    },
+    {
+      "adm2_code": 552,
+      "district": "South Goa",
+      "state": "Goa"
+    },
+    {
+      "adm2_code": 553,
+      "district": "Lakshadweep",
+      "state": "Lakshadweep"
+    },
+    {
+      "adm2_code": 554,
+      "district": "Alappuzha",
+      "state": "Kerala"
+    },
+    {
+      "adm2_code": 555,
+      "district": "Ernakulam",
+      "state": "Kerala"
+    },
+    {
+      "adm2_code": 556,
+      "district": "Idukki",
+      "state": "Kerala"
+    },
+    {
+      "adm2_code": 557,
+      "district": "Kannur",
+      "state": "Kerala"
+    },
+    {
+      "adm2_code": 558,
+      "district": "Kasaragod",
+      "state": "Kerala"
+    },
+    {
+      "adm2_code": 559,
+      "district": "Kollam",
+      "state": "Kerala"
+    },
+    {
+      "adm2_code": 560,
+      "district": "Kottayam",
+      "state": "Kerala"
+    },
+    {
+      "adm2_code": 561,
+      "district": "Kozhikode",
+      "state": "Kerala"
+    },
+    {
+      "adm2_code": 562,
+      "district": "Malappuram",
+      "state": "Kerala"
+    },
+    {
+      "adm2_code": 563,
+      "district": "Palakkad",
+      "state": "Kerala"
+    },
+    {
+      "adm2_code": 564,
+      "district": "Pattanamthitta",
+      "state": "Kerala"
+    },
+    {
+      "adm2_code": 565,
+      "district": "Thiruvananthapuram",
+      "state": "Kerala"
+    },
+    {
+      "adm2_code": 566,
+      "district": "Trissur",
+      "state": "Kerala"
+    },
+    {
+      "adm2_code": 567,
+      "district": "Wayanad",
+      "state": "Kerala"
+    },
+    {
+      "adm2_code": 610,
+      "district": "Ariyalur",
+      "state": "Tamil Nadu"
+    },
+    {
+      "adm2_code": 730,
+      "district": "Chengalpattu",
+      "state": "Tamil Nadu"
+    },
+    {
+      "adm2_code": 568,
+      "district": "Chennai",
+      "state": "Tamil Nadu"
+    },
+    {
+      "adm2_code": 569,
+      "district": "Coimbatore",
+      "state": "Tamil Nadu"
+    },
+    {
+      "adm2_code": 570,
+      "district": "Cuddalore",
+      "state": "Tamil Nadu"
+    },
+    {
+      "adm2_code": 571,
+      "district": "Dharmapuri",
+      "state": "Tamil Nadu"
+    },
+    {
+      "adm2_code": 572,
+      "district": "Dindigul",
+      "state": "Tamil Nadu"
+    },
+    {
+      "adm2_code": 573,
+      "district": "Erode",
+      "state": "Tamil Nadu"
+    },
+    {
+      "adm2_code": 574,
+      "district": "Kanchipuram",
+      "state": "Tamil Nadu"
+    },
+    {
+      "adm2_code": 729,
+      "district": "Kallakkurichi",
+      "state": "Tamil Nadu"
+    },
+    {
+      "adm2_code": 575,
+      "district": "Kanyakumari",
+      "state": "Tamil Nadu"
+    },
+    {
+      "adm2_code": 576,
+      "district": "Karur",
+      "state": "Tamil Nadu"
+    },
+    {
+      "adm2_code": 578,
+      "district": "Madurai",
+      "state": "Tamil Nadu"
+    },
+    {
+      "adm2_code": 587,
+      "district": "Nilgiris",
+      "state": "Tamil Nadu"
+    },
+    {
+      "adm2_code": 579,
+      "district": "Nagapattinam",
+      "state": "Tamil Nadu"
+    },
+    {
+      "adm2_code": 580,
+      "district": "Namakkal",
+      "state": "Tamil Nadu"
+    },
+    {
+      "adm2_code": 581,
+      "district": "Perambalur",
+      "state": "Tamil Nadu"
+    },
+    {
+      "adm2_code": 582,
+      "district": "Pudukkottai",
+      "state": "Tamil Nadu"
+    },
+    {
+      "adm2_code": 583,
+      "district": "Ramanathapuram",
+      "state": "Tamil Nadu"
+    },
+    {
+      "adm2_code": 731,
+      "district": "Ranippettai",
+      "state": "Tamil Nadu"
+    },
+    {
+      "adm2_code": 584,
+      "district": "Salem",
+      "state": "Tamil Nadu"
+    },
+    {
+      "adm2_code": 585,
+      "district": "Sivaganga",
+      "state": "Tamil Nadu"
+    },
+    {
+      "adm2_code": 588,
+      "district": "Teni",
+      "state": "Tamil Nadu"
+    },
+    {
+      "adm2_code": 733,
+      "district": "Tenkasi",
+      "state": "Tamil Nadu"
+    },
+    {
+      "adm2_code": 586,
+      "district": "Thanjavur",
+      "state": "Tamil Nadu"
+    },
+    {
+      "adm2_code": 590,
+      "district": "Thiruvarur",
+      "state": "Tamil Nadu"
+    },
+    {
+      "adm2_code": 591,
+      "district": "Tiruchirapalli",
+      "state": "Tamil Nadu"
+    },
+    {
+      "adm2_code": 592,
+      "district": "Tirunelveli",
+      "state": "Tamil Nadu"
+    },
+    {
+      "adm2_code": 634,
+      "district": "Tiruppur",
+      "state": "Tamil Nadu"
+    },
+    {
+      "adm2_code": 732,
+      "district": "Tiruppattur",
+      "state": "Tamil Nadu"
+    },
+    {
+      "adm2_code": 589,
+      "district": "Tiruvallur",
+      "state": "Tamil Nadu"
+    },
+    {
+      "adm2_code": 593,
+      "district": "Tiruvannamalai",
+      "state": "Tamil Nadu"
+    },
+    {
+      "adm2_code": 594,
+      "district": "Tuticorin",
+      "state": "Tamil Nadu"
+    },
+    {
+      "adm2_code": 595,
+      "district": "Vellore",
+      "state": "Tamil Nadu"
+    },
+    {
+      "adm2_code": 596,
+      "district": "Villupuram",
+      "state": "Tamil Nadu"
+    },
+    {
+      "adm2_code": 597,
+      "district": "Virudhunagar",
+      "state": "Tamil Nadu"
+    },
+    {
+      "adm2_code": 577,
+      "district": "Krishnagiri",
+      "state": "Tamil Nadu"
+    },
+    {
+      "adm2_code": 598,
+      "district": "Karaikal",
+      "state": "Puducherry"
+    },
+    {
+      "adm2_code": 599,
+      "district": "Mahe",
+      "state": "Puducherry"
+    },
+    {
+      "adm2_code": 600,
+      "district": "Puducherry",
+      "state": "Puducherry"
+    },
+    {
+      "adm2_code": 601,
+      "district": "Yanam",
+      "state": "Puducherry"
+    },
+    {
+      "adm2_code": 603,
+      "district": "Nicobar",
+      "state": "Andaman & Nicobar"
+    },
+    {
+      "adm2_code": 632,
+      "district": "North & Middle Andaman",
+      "state": "Andaman & Nicobar"
+    },
+    {
+      "adm2_code": 602,
+      "district": "South Andaman",
+      "state": "Andaman & Nicobar"
+    },
+    {
+      "adm2_code": 501,
+      "district": "Adilabad",
+      "state": "Telangana"
+    },
+    {
+      "adm2_code": 507,
+      "district": "Hyderabad",
+      "state": "Telangana"
+    },
+    {
+      "adm2_code": 508,
+      "district": "Karimnagar",
+      "state": "Telangana"
+    },
+    {
+      "adm2_code": 690,
+      "district": "Bhadradri Kothagudem",
+      "state": "Telangana"
+    },
+    {
+      "adm2_code": 512,
+      "district": "Mahabubnagar",
+      "state": "Telangana"
+    },
+    {
+      "adm2_code": 692,
+      "district": "Siddipet",
+      "state": "Telangana"
+    },
+    {
+      "adm2_code": 514,
+      "district": "Nalgonda",
+      "state": "Telangana"
+    },
+    {
+      "adm2_code": 516,
+      "district": "Nizamabad",
+      "state": "Telangana"
+    },
+    {
+      "adm2_code": 518,
+      "district": "Rangareddy",
+      "state": "Telangana"
+    },
+    {
+      "adm2_code": 720,
+      "district": "Mulugu",
+      "state": "Telangana"
+    },
+    {
+      "adm2_code": 695,
+      "district": "Jogulamba Gadwal",
+      "state": "Telangana"
+    },
+    {
+      "adm2_code": 699,
+      "district": "Kumuram Bheem",
+      "state": "Telangana"
+    },
+    {
+      "adm2_code": 684,
+      "district": "Mancherial",
+      "state": "Telangana"
+    },
+    {
+      "adm2_code": 680,
+      "district": "Nirmal",
+      "state": "Telangana"
+    },
+    {
+      "adm2_code": 685,
+      "district": "Kamareddy",
+      "state": "Telangana"
+    },
+    {
+      "adm2_code": 691,
+      "district": "Sangareddy",
+      "state": "Telangana"
+    },
+    {
+      "adm2_code": 694,
+      "district": "Nagarkurnool",
+      "state": "Telangana"
+    },
+    {
+      "adm2_code": 693,
+      "district": "Wanaparthy",
+      "state": "Telangana"
+    },
+    {
+      "adm2_code": 721,
+      "district": "Narayanpet",
+      "state": "Telangana"
+    },
+    {
+      "adm2_code": 698,
+      "district": "Vikarabad",
+      "state": "Telangana"
+    },
+    {
+      "adm2_code": 700,
+      "district": "Medchal-Malkajgiri",
+      "state": "Telangana"
+    },
+    {
+      "adm2_code": 697,
+      "district": "Yadadri Bhuvanagiri",
+      "state": "Telangana"
+    },
+    {
+      "adm2_code": 696,
+      "district": "Suryapet",
+      "state": "Telangana"
+    },
+    {
+      "adm2_code": 509,
+      "district": "Khammam",
+      "state": "Telangana"
+    },
+    {
+      "adm2_code": 688,
+      "district": "Mahabubabad",
+      "state": "Telangana"
+    },
+    {
+      "adm2_code": 689,
+      "district": "Jangaon",
+      "state": "Telangana"
+    },
+    {
+      "adm2_code": 686,
+      "district": "Hanumakonda",
+      "state": "Telangana"
+    },
+    {
+      "adm2_code": 522,
+      "district": "Warangal",
+      "state": "Telangana"
+    },
+    {
+      "adm2_code": 687,
+      "district": "Jayashankar Bhupalapally",
+      "state": "Telangana"
+    },
+    {
+      "adm2_code": 682,
+      "district": "Peddapalli",
+      "state": "Telangana"
+    },
+    {
+      "adm2_code": 681,
+      "district": "Jagtial",
+      "state": "Telangana"
+    },
+    {
+      "adm2_code": 683,
+      "district": "Ranjanna Sircilla",
+      "state": "Telangana"
+    },
+    {
+      "adm2_code": 513,
+      "district": "Medak",
+      "state": "Telangana"
+    },
+    {
+      "adm2_code": 9,
+      "district": "Leh",
+      "state": "Ladakh"
+    },
+    {
+      "adm2_code": 6,
+      "district": "Kargil",
+      "state": "Ladakh"
+    },
+    {
+      "adm2_code": 463,
+      "district": "Daman",
+      "state": "Dadra & Nagar Haveli & Daman & Diu"
+    },
+    {
+      "adm2_code": 464,
+      "district": "Diu",
+      "state": "Dadra & Nagar Haveli & Daman & Diu"
+    },
+    {
+      "adm2_code": 465,
+      "district": "Dadra & Nagar Haveli",
+      "state": "Dadra & Nagar Haveli & Daman & Diu"
+    }
+  ],
+  "chunks": [
+    {
+      "description": "soilgrids_all_soi_TEST_01",
+      "n_districts": 3,
+      "max_rows": 208086,
+      "adm2_codes": [
+        44,
+        369,
+        484
+      ]
+    }
+  ]
+}

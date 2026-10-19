@@ -1,0 +1,14 @@
+{
+  "id": "flowering_sunrise_ist_h",
+  "name": "Sunrise during flowering",
+  "description": "Mean sunrise (clock hours, IST) over the flowering window (s5), averaged across the district's year x onset-offset cases.",
+  "stage": "s5",
+  "kind": "daylight",
+  "unit": "h IST",
+  "needs": ["s5_sunrise_ist_h"],
+  "aggregate": {"op": "mean", "of": "s5_sunrise_ist_h"},
+  "min_vectors": 3,
+  "caveats": [
+    "India keeps one time zone, so the same clock time is a much later solar time in the north-east than in Gujarat. A rule that compares a flower-opening clock time across districts should compare it against this."
+  ]
+}

@@ -1,0 +1,9 @@
+{
+  "id": "heat_class",
+  "name": "Heat tolerance class",
+  "kind": "tolerance",
+  "type": "category",
+  "sources": ["agronomic_attributes.tolerance_heat", "agronomic_attributes.tolerance_temperature"],
+  "allowed": ["tolerant", "moderate", "sensitive"],
+  "notes": "Falls back to the generic tolerance_temperature field when tolerance_heat is absent; that field can refer to cold, so the fallback is a proxy. A result's inputs.heat_class.from says which field was used."
+}

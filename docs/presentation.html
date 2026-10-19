@@ -111,6 +111,32 @@
   .mini-hm th.row-uncovered { color: #999; }
   .hm-legend { display: flex; align-items: center; gap: 8px; font-size: 10.5px; color: #888; margin-top: 4px; }
   .hm-legend .bar { width: 140px; height: 9px; border-radius: 3px; background: linear-gradient(90deg, #cde2fb, #0d366b); }
+
+  /* K-sweep charts (inline SVG from tools/soilgrids/plot_k_sweep.py) */
+  .ksweep { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; width: 80%; margin: 8px auto 4px; }
+  .ksweep figure { margin: 0; background: #fafafa; border: 1px solid #e0e0e0; border-radius: 6px; padding: 10px 10px 2px; }
+  .ksweep figcaption b { display: block; font-size: 12.5px; color: #111; }
+  .ksweep figcaption span { font-size: 11px; color: #888; }
+  .ksweep svg { width: 100%; height: auto; display: block; }
+  .ksweep .grid { stroke: #e8e8e8; stroke-width: 1; }
+  .ksweep .axis { stroke: #bbb; stroke-width: 1; }
+  .ksweep .tick, .ksweep .axlabel { fill: #777; font-size: 11px; }
+  .ksweep .series { fill: none; stroke: #2a6fdb; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+  .ksweep .dot { fill: #2a6fdb; stroke: #fafafa; stroke-width: 2; }
+  .ksweep .hit { fill: transparent; }
+  .ksweep .pt:hover .dot { r: 6; }
+  .ksweep .ref { stroke-width: 1.5; stroke-dasharray: 5 4; }
+  .ksweep .ref.cur { stroke: #111; stroke-dasharray: none; stroke-width: 2; }
+  .ksweep .ref.pick { stroke: #c2410c; }
+  .ksweep .ref.thr { stroke: #999; }
+  .ksweep .reflabel { fill: #555; font-size: 11px; paint-order: stroke; stroke: #fafafa; stroke-width: 4px; stroke-linejoin: round; }
+  .ksweep .reflabel.cur { fill: #111; font-weight: 700; }
+  .ksweep .reflabel.pick { fill: #c2410c; font-weight: 600; }
+  .kpi { display: flex; gap: 10px; flex-wrap: wrap; margin: 6px 0 4px; }
+  .kpi div { background: #fafafa; border: 1px solid #e0e0e0; border-radius: 6px; padding: 8px 14px; min-width: 130px; }
+  .kpi span { display: block; font-size: 10.5px; color: #888; text-transform: uppercase; letter-spacing: .6px; }
+  .kpi b { font-size: 20px; color: #111; }
+  .kpi div.hl { background: #f4f8ff; border-color: #bcd6f7; }
 </style>
 </head>
 <body>
@@ -1601,159 +1627,612 @@ fetch(<span class="str">'api/meta'</span>)</pre>
 </div>
 ` },
 
-// ── Vector upgrade — proposed idea, morphology-aware vectors ──────────────────
+// ── Soil Feature Vector — Per-Pixel, Per-Crop ───────────────────────────────
 { content: `
-<h1>Vector Upgrade (Idea) — Morphology-Aware Similarity Vectors</h1>
-<p class="sub">Pitch, not implemented · extends tools/era5_gee/build_similarity_vectors.py's KNN recommender</p>
+<h1>Soil Feature Vector — Per-Pixel, Per-Crop</h1>
+<p class="sub">SoilGrids ISRIC v2.0, 250m, via Earth Engine — the input every clustering attempt below shares</p>
 
-<div class="note" style="font-size:12px;margin-bottom:14px">
-  <strong>The gap:</strong> today's similarity vector is keyed by <code>(district, duration_class)</code> only (see "Rice Variety Classification &amp; Similarity Vectors") — every variety sharing a duration class in the same district gets an <em>identical</em> 30-dim climate vector. Two agronomically different varieties of the same duration are indistinguishable to the recommender; the vector carries no signal about the variety itself, only about where and when it's grown. The fix: make the vector unique per <strong>variety</strong>, not just per district.
-</div>
-
-<h2>Current vs Proposed Vector Composition</h2>
-<div style="display:flex;flex-direction:column;gap:16px;margin:10px 0 20px">
-  <div>
-    <div style="font-size:11px;font-weight:700;color:#888;text-transform:uppercase;letter-spacing:0.7px;margin-bottom:6px">Current — 30 dims, climate only</div>
-    <div style="display:flex;height:34px;border-radius:6px;overflow:hidden;border:1px solid #d6e4f7">
-      <div style="width:100%;background:#dbeafe;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:600;color:#1e40af">s1_rainfall_mm … s7_temp_mean_C &nbsp;(30 columns)</div>
-    </div>
-    <div style="font-size:11px;color:#c62828;margin-top:6px">↳ identical for every variety sharing the same (district × duration_class) — zero variety-specific signal</div>
-  </div>
-  <div>
-    <div style="font-size:11px;font-weight:700;color:#888;text-transform:uppercase;letter-spacing:0.7px;margin-bottom:6px">Proposed — 36 dims, climate + morphology</div>
-    <div style="display:flex;height:34px;border-radius:6px;overflow:hidden;border:1px solid #d6e4f7">
-      <div style="width:83%;background:#dbeafe;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:600;color:#1e40af">climate(district, duration_class) &nbsp;— 30</div>
-      <div style="width:17%;background:#fde3cf;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;color:#9a4a12">morph(variety) — 6</div>
-    </div>
-    <div style="font-size:11px;color:#1b5e20;margin-top:6px">↳ climate block still shared per district; morphology block now varies per variety, even within the same district</div>
-  </div>
+<div class="pipeline" style="margin-bottom:20px">
+  <div class="pipe-step"><div class="ps-icon">🛰️</div><div class="ps-label">SoilGrids ISRIC</div><div class="ps-sub">per-crop properties/depths</div></div>
+  <div class="pipe-arrow">-&gt;</div>
+  <div class="pipe-step"><div class="ps-icon">🔢</div><div class="ps-label">Raw → real units</div><div class="ps-sub">÷ ISRIC divisor</div></div>
+  <div class="pipe-arrow">-&gt;</div>
+  <div class="pipe-step" style="background:#f4f8ff;border-color:#bcd6f7"><div class="ps-icon">📏</div><div class="ps-label">Robust normalize</div><div class="ps-sub">median/IQR, India-wide, per crop</div></div>
 </div>
 
 <div class="grid col2">
 <div>
-
-<h2>1. Morphology sub-vector</h2>
-<p style="font-size:12px;color:#666;margin-bottom:6px">All 6 fields already sit in <code>agronomic_attributes</code> in MongoDB today — no new data collection, just wiring them into the vector build:</p>
-<div style="background:#f9f9f9;border:1px solid #e0e0e0;border-radius:4px;padding:10px 14px;margin:6px 0;font-family:monospace;font-size:12px;line-height:1.9">
-morph(v) = [ dtf, dtm, yield_min, yield_max,<br>
-&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;seed_weight_g, resist_score ]<br><br>
-resist_score(v) = |resistant| + 0.5&middot;|mod_resistant|<br>
-&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&minus; |susceptible| &minus; 0.5&middot;|mod_susceptible|
-</div>
-<p style="font-size:12px;color:#666"><code>resist_score</code> collapses the categorical <code>pest_disease_resistance</code> arrays into one signed number — illustrative encoding, open for discussion.</p>
-
-<h2>2. Concatenated vector</h2>
-<div style="background:#f9f9f9;border:1px solid #e0e0e0;border-radius:4px;padding:10px 14px;margin:6px 0;font-family:monospace;font-size:12px;line-height:1.9">
-v(variety, district) = climate(district, duration_class)<br>
-&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&#10230; morph(variety)<br>
-&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&isin; &#8477;<sup>30+6</sup> = &#8477;<sup>36</sup>
-</div>
-<p style="font-size:12px;color:#666">Same normalize &rarr; euclidean pipeline already shipped (see "Rice Variety Classification &amp; Similarity Vectors") — just a longer row. <code>climate(district,...)</code> is looked up the same as today; <code>morph(variety)</code> is appended once per (variety × district) row.</p>
-
-</div>
-<div>
-
-<h2>Reality check — data availability today</h2>
-<p style="font-size:12px;color:#666;margin-bottom:6px">Queried live against the current DB (all Rice varieties, 2064 records):</p>
+<h2>Feature set — rice (short, kharif)</h2>
 <table style="font-size:12px">
-  <thead><tr><th>Filter</th><th>Count</th><th>% of total</th></tr></thead>
+  <thead><tr><th>Property</th><th>Depths</th><th>Divisor</th></tr></thead>
   <tbody>
-    <tr><td>All Rice varieties</td><td>2,064</td><td>100%</td></tr>
-    <tr style="background:#f9f9f9"><td>Has <code>maturity</code> (duration classifiable)</td><td>1,456</td><td>71%</td></tr>
-    <tr><td>Has &ge;1 suitability district</td><td>1,038</td><td>50%</td></tr>
-    <tr style="background:#e8f5e9"><td><strong>Buildable TODAY</strong> (climate-only vector)</td><td><strong>712</strong></td><td><strong>34%</strong></td></tr>
-    <tr style="border-top:2px solid #ddd"><td>Has all 4 morphology fields (dtf, dtm, yield, seed_wt)</td><td>146</td><td>7%</td></tr>
-    <tr style="background:#fff5f5"><td><strong>Buildable under this proposal</strong> (climate + full morphology)</td><td style="color:#c62828"><strong>35</strong></td><td style="color:#c62828"><strong>1.7%</strong></td></tr>
+    <tr><td>clay, silt, sand, phh2o</td><td>0-5, 5-15, 15-30cm</td><td>÷10</td></tr>
+    <tr style="background:#f9f9f9"><td>soc, nitrogen, cec</td><td>0-5, 5-15cm</td><td>÷10 (soc,cec), ÷100 (N)</td></tr>
+    <tr><td>bdod</td><td>0-5, 5-15cm</td><td>÷100</td></tr>
   </tbody>
 </table>
-<div class="note" style="font-size:12px;margin-top:10px">
-  <strong>The catch:</strong> concatenating morphology as new dimensions only works for rows where a variety has <em>all</em> of them populated — that's 35 of 712 currently-usable rows. Extraction is OCR/LLM-based (see 5-Pass LLM slide) and many gazette entries simply don't report yield or seed weight. Sparse morphology coverage, not the idea itself, is the real blocker for Approach A as a per-row vector extension — see the next page for an alternative that sidesteps it.
+<p style="font-size:11px;color:#888;margin-top:6px">20 features per pixel. Feature set is per-crop config — a deep-rooted crop could add 30-60/60-100cm depths without touching rice's.</p>
+</div>
+<div>
+<h2>Normalization</h2>
+<div style="background:#f9f9f9;border:1px solid #e0e0e0;border-radius:4px;padding:10px 14px;margin:6px 0;font-family:monospace;font-size:12.5px;line-height:1.9">
+  norm(x) = (x &minus; median) / IQR<br>
+  &nbsp;&nbsp;IQR = P75 &minus; P25
+</div>
+<p style="font-size:12px;color:#666">Raw scales differ wildly (pH ~4-9, nitrogen tens of g/kg) — unscaled distance would be dominated by whichever feature has the largest range. Median/IQR chosen over min-max or z-score for outlier resistance.</p>
+<p style="font-size:11px;color:#888;margin-top:6px">Computed <strong>once per crop</strong>, India-wide bbox, cached to <code>soil/cache/{crop}_norm_stats.json</code>. Check: Nagpur <code>clay_0_5</code> raw 44.60 → (44.60&minus;27.60)/10.75 = <strong>1.58</strong>, matches stored value exactly.</p>
+</div>
 </div>
 
+<div class="note" style="font-size:12px;margin-top:14px">This vector — 20 normalized features per pixel — is the shared input to both clustering attempts on the following pages. What differs between them is <em>how many pixels get clustered together</em>, not the feature vector itself.</div>
+` },
+
+// ── Attempt 1 (Superseded) — Per-District Clustering ────────────────────────
+{ content: `
+<h1>Attempt 1 (Superseded) — Per-District Clustering</h1>
+<p class="sub">Clustered each district's own pixels in isolation — worked, but couldn't compare across districts</p>
+
+<div class="pipeline" style="margin-bottom:18px">
+  <div class="pipe-step" style="background:#fff3f3;border-color:#f5b3b3"><div class="ps-icon">✗</div><div class="ps-label">Try: cluster ALL pixels</div><div class="ps-sub">wekaCascadeKMeans K 2-8</div></div>
+  <div class="pipe-arrow">-&gt;</div>
+  <div class="pipe-step" style="background:#fff3f3;border-color:#f5b3b3"><div class="ps-icon">⏱</div><div class="ps-label">Times out &gt;5,000px</div><div class="ps-sub">Weka trainer is sequential</div></div>
+  <div class="pipe-arrow">-&gt;</div>
+  <div class="pipe-step"><div class="ps-icon">✓</div><div class="ps-label">Shipped: train 5k, classify all</div><div class="ps-sub">worked, 572/573 districts</div></div>
+  <div class="pipe-arrow">-&gt;</div>
+  <div class="pipe-step" style="background:#fff8ea;border-color:#f0d68a"><div class="ps-icon">⚠</div><div class="ps-label">Problem found</div><div class="ps-sub">cluster "0" in district A ≠ cluster "0" in district B</div></div>
+</div>
+
+<div class="grid col2">
+<div>
+<h2>Scaling evidence (Bikaner, 429,951 px)</h2>
+<table style="font-size:12.5px">
+  <thead><tr><th>Training pixels</th><th>Result</th><th>Time</th></tr></thead>
+  <tbody>
+    <tr><td>5,000 (shipped)</td><td style="color:#2a7a2a">success</td><td>15.8s</td></tr>
+    <tr style="background:#fff3f3"><td>50,000 (10x)</td><td style="color:#b02a2a">timed out</td><td>~10 min</td></tr>
+  </tbody>
+</table>
+<p style="font-size:11px;color:#888;margin-top:6px">Not proportional — a hard wall. Fix: train on 5,000 pixels, classify every remaining pixel with fixed centroids (cheap native op).</p>
+
+<h2>Sample results (physically plausible)</h2>
+<table style="font-size:11px">
+  <thead><tr><th>District</th><th>clay%</th><th>pH</th></tr></thead>
+  <tbody>
+    <tr><td>Nagpur (vertisol)</td><td>44</td><td>7.3</td></tr>
+    <tr style="background:#f9f9f9"><td>Bikaner (Thar)</td><td>24</td><td>8.0</td></tr>
+    <tr><td>Darjiling (hill)</td><td>26</td><td>5.5</td></tr>
+  </tbody>
+</table>
+</div>
+<div>
+<h2>Why this was dropped</h2>
+<table style="font-size:12px">
+  <thead><tr><th>Issue</th><th>Consequence</th></tr></thead>
+  <tbody>
+    <tr><td>Each district trains its own K-means, independently</td><td>cluster ids aren't comparable across districts — "cluster 0" means a different soil in every district</td></tr>
+    <tr style="background:#f9f9f9"><td>No shared coordinate system</td><td>can't ask "is district A similar to district B" — the whole point of this layer</td></tr>
+    <tr><td>K chosen per-district (2-8)</td><td>district boundaries, not soil, drive where cluster edges fall</td></tr>
+  </tbody>
+</table>
+<div style="background:#f4f8ff;border-left:3px solid #3b82f6;padding:10px 14px;margin-top:10px;font-size:12px;border-radius:0 4px 4px 0">
+  Professor's fix: cluster <strong>all of India's pixels together</strong> into one fixed set of K clusters first, <em>then</em> describe each district by how its pixels fall into that shared set. One coordinate system → districts become directly comparable. See next pages.
+</div>
+<p style="font-size:11px;color:#888;margin-top:10px">Output kept as historical reference: <code>soil/vectors/{crop}/district_soil_profiles.json</code>, 1,126 cluster rows, 572/573 districts (Mumbai City has no natural soil pixels). Not used by the national approach.</p>
 </div>
 </div>
 ` },
 
-// ── Vector upgrade — proposed idea, learned weights alternative ───────────────
+// ── District Boundary Fix — One Source of Truth ─────────────────────────────
 { content: `
-<h1>Vector Upgrade (Idea) — Alternative: Learn Climate Weights from Morphology</h1>
-<p class="sub">Pitch, not implemented · reuses the similarity_weights mechanism already proposed on "Scoring Extension — Weighted &amp; Normalized"</p>
+<h1>District Boundary Fix — One Source of Truth</h1>
+<p class="sub">Bug: cluster centroid markers landed outside their own drawn district shape</p>
 
-<div class="note" style="font-size:12px;margin-bottom:14px">
-  Approach A (previous page) needs morphology data on <em>every</em> row being compared — only 35 of 2,064 Rice varieties currently qualify. This alternative only needs morphology data during a one-time <strong>training</strong> step, then applies what it learns to <em>every</em> district-scoring or KNN comparison — including the 677 rows (712&minus;35) that have climate data but no morphology data at all.
+<div class="pipeline" style="margin-bottom:20px">
+  <div class="pipe-step" style="background:#fff3f3;border-color:#f5b3b3"><div class="ps-icon">🛰️</div><div class="ps-label">Compute: GAUL</div><div class="ps-sub">FAO/GAUL/2015 — clustering source</div></div>
+  <div class="pipe-arrow">≠</div>
+  <div class="pipe-step" style="background:#fff3f3;border-color:#f5b3b3"><div class="ps-icon">🗺️</div><div class="ps-label">Display: GADM/KML</div><div class="ps-sub">separate file, different vintage</div></div>
+  <div class="pipe-arrow">-&gt;</div>
+  <div class="pipe-step" style="background:#f4f8ff;border-color:#bcd6f7"><div class="ps-icon">✓</div><div class="ps-label">Fix: export GAUL</div><div class="ps-sub">once, use everywhere, exact code join</div></div>
 </div>
 
-<h2>Core idea</h2>
-<div class="pipeline" style="margin-bottom:18px">
-  <div class="pipe-step"><div class="ps-icon">🌾</div><div class="ps-label">146 rows</div><div class="ps-sub">climate + morphology both present</div></div>
-  <div class="pipe-arrow">→</div>
-  <div class="pipe-step"><div class="ps-icon">📈</div><div class="ps-label">Fit / correlate</div><div class="ps-sub">climate feature vs outcome</div></div>
-  <div class="pipe-arrow">→</div>
-  <div class="pipe-step"><div class="ps-icon">⚖️</div><div class="ps-label">weight(c)</div><div class="ps-sub">one number per climate feature</div></div>
-  <div class="pipe-arrow">→</div>
-  <div class="pipe-step"><div class="ps-icon">🌍</div><div class="ps-label">Apply to ALL 712</div><div class="ps-sub">no morphology needed at query time</div></div>
+<h2>Root cause</h2>
+<table style="font-size:12.5px">
+  <thead><tr><th>District</th><th>Problem</th></tr></thead>
+  <tbody>
+    <tr><td>Durg, Raipur</td><td>GAUL still has the old, larger pre-reorganization Chhattisgarh boundaries — display file has newer, smaller ones. Same name, different real-world extent.</td></tr>
+    <tr style="background:#f9f9f9"><td>Raigarh</td><td>Exists in <em>both</em> Chhattisgarh and Maharashtra — name-only matching collided both onto one polygon.</td></tr>
+  </tbody>
+</table>
+
+<h2>Fix — <code>tools/export_gaul_boundaries.py</code></h2>
+<p style="font-size:12px;color:#666">Export GAUL's own 573 India district polygons once (<code>geodata/GAUL_district_india.geojson</code>). Soil profiles already carry GAUL's <code>ADM2_CODE</code> — join display to compute by that exact code, no fuzzy name matching at all. Centroid and shape now always come from the identical polygon.</p>
+
+<table style="font-size:13px;margin-top:10px">
+  <thead><tr><th></th><th>Matched</th><th>Unmatched</th></tr></thead>
+  <tbody>
+    <tr><td>Before (GADM, fuzzy)</td><td>568 / 572</td><td style="color:#b02a2a">4</td></tr>
+    <tr style="background:#f4f8ff"><td>After (GAUL-native, exact)</td><td style="color:#2a7a2a">572 / 572</td><td style="color:#2a7a2a">0</td></tr>
+  </tbody>
+</table>
+<p style="font-size:11px;color:#888;margin-top:8px">Both views kept live for comparison: <code>soilViewer</code> at <code>/</code> (fixed) vs <code>/old</code> (original). Scoped to soil only — <code>districtScoring</code>'s climate map is untouched.</p>
+<div style="background:#fff8ea;border-left:3px solid #f0d68a;padding:8px 14px;margin-top:10px;font-size:11.5px;border-radius:0 4px 4px 0">Known follow-up (not yet actioned): GAUL has <strong>zero</strong> districts for Jammu & Kashmir/Ladakh — a candidate replacement asset (<code>District_pan_india</code>, 666 features, covers the region) has been evaluated but lacks state/district codes, so adopting it means rebuilding the identity join, not a drop-in swap.</div>
+` },
+
+// ── National Clustering — Method ─────────────────────────────────────────────
+{ content: `
+<h1>National Clustering — Method</h1>
+<p class="sub">All of India's pixels clustered together first, so districts share one coordinate system</p>
+
+<div class="pipeline" style="margin-bottom:16px">
+  <div class="pipe-step"><div class="ps-icon">🛰️</div><div class="ps-label">1. Export</div><div class="ps-sub">every India pixel, GEE → CSV</div></div>
+  <div class="pipe-arrow">-&gt;</div>
+  <div class="pipe-step"><div class="ps-icon">🧮</div><div class="ps-label">2. Fit K centroids</div><div class="ps-sub">K-means, lab server, ALL pixels</div></div>
+  <div class="pipe-arrow">-&gt;</div>
+  <div class="pipe-step"><div class="ps-icon">🏷️</div><div class="ps-label">3. Label every pixel</div><div class="ps-sub">nearest centroid</div></div>
+  <div class="pipe-arrow">-&gt;</div>
+  <div class="pipe-step" style="background:#f4f8ff;border-color:#bcd6f7"><div class="ps-icon">📊</div><div class="ps-label">4. District histogram</div><div class="ps-sub">share per cluster</div></div>
 </div>
 
 <div class="grid col2">
 <div>
-
-<h2>1. Outcome signal (what "good" means)</h2>
-<div style="background:#f9f9f9;border:1px solid #e0e0e0;border-radius:4px;padding:10px 14px;margin:6px 0;font-family:monospace;font-size:12px;line-height:1.9">
-outcome(v) = yield_mid(v)<br>
-&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;= ( yield_min(v) + yield_max(v) ) / 2
-</div>
-<p style="font-size:12px;color:#666">Yield is the most complete single morphology field (529/2,064 — see previous page's table) and the most direct proxy for "did this climate actually produce a good variety here." <code>resist_score</code> from the previous page is a usable second target for a separate weight set.</p>
-
-<h2>2. Learned weight — correlation form (simplest)</h2>
-<div style="background:#f9f9f9;border:1px solid #e0e0e0;border-radius:4px;padding:10px 14px;margin:6px 0;font-family:monospace;font-size:12px;line-height:1.9">
-weight(c) = | corr( climate_c , outcome ) |<br>
-&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;over the 146 training rows
-</div>
-<p style="font-size:12px;color:#666">Pearson correlation between one climate column (e.g. <code>s5_heat_stress_days</code>) and yield, across every training row. A feature that barely moves with yield gets a small weight automatically — no hand-picked "critical stage" flag required.</p>
-
-<h2>3. Learned weight — regression form (captures interaction)</h2>
-<div style="background:#f9f9f9;border:1px solid #e0e0e0;border-radius:4px;padding:10px 14px;margin:6px 0;font-family:monospace;font-size:12px;line-height:1.9">
-outcome &asymp; &beta;&#8320; + &sum;<sub>c&isin;F</sub> &beta;<sub>c</sub>&middot;climate_c<br>
-weight(c) = | &beta;<sub>c</sub> | &nbsp;(normalized to max = 1)
-</div>
-<p style="font-size:12px;color:#666">A plain multiple linear regression (or Ridge, given only 146 rows vs 30 features — regularization matters here). <code>|&beta;<sub>c</sub>|</code> accounts for correlated features stealing each other's credit, which raw correlation can't.</p>
-
-</div>
-<div>
-
-<h2>4. Feeds directly into the existing proposal</h2>
-<p style="font-size:12px;color:#666;margin-bottom:6px">This is exactly the <code>similarity_weights</code> config block already proposed on "Scoring Extension — Weighted &amp; Normalized" — this page just answers <em>where the numbers come from</em>:</p>
-<pre style="font-size:11px">"similarity_weights": {
-  <span class="cm">// was: manually set from is_critical flag</span>
-  <span class="cm">// now: weight(c) learned from 146 yield-labeled rows</span>
-  <span class="key">"s5_heat_stress_days"</span>: 1.0,   <span class="cm">// |corr| = 1.0, strongest</span>
-  <span class="key">"s5_rainfall_mm"</span>:       0.71,
-  <span class="key">"s1_rainfall_mm"</span>:       0.22,
-  ...
-}</pre>
-<p style="font-size:12px;color:#666">Every downstream formula on that page (weighted match count, normalized score) is unchanged — only the source of <code>weight(c)</code> moves from a manual guess to a fitted number.</p>
-
-<h2>Approach A vs B</h2>
+<h2>Notation</h2>
 <table style="font-size:12px">
-  <thead><tr><th></th><th>A — Concatenate</th><th>B — Learn weights</th></tr></thead>
   <tbody>
-    <tr><td>Needs morphology at query time?</td><td style="color:#c62828">Yes, every row</td><td style="color:#1b5e20">No, training only</td></tr>
-    <tr style="background:#f9f9f9"><td>Usable today (Rice)</td><td style="color:#c62828">35 rows (1.7%)</td><td style="color:#1b5e20">712 rows (all climate-complete)</td></tr>
-    <tr><td>Vector dimensionality</td><td>Grows (30&rarr;36)</td><td>Unchanged (30)</td></tr>
-    <tr style="background:#f9f9f9"><td>Distinguishes 2 varieties, same district+duration</td><td style="color:#1b5e20">Yes, directly</td><td style="color:#c62828">No — still one vector per district</td></tr>
-    <tr><td>Reuses existing proposal</td><td>—</td><td style="color:#1b5e20">Yes, "Weighted &amp; Normalized" slide</td></tr>
-    <tr style="background:#f9f9f9"><td>Engineering effort</td><td>Low — append columns</td><td>Medium — fit + validate weights</td></tr>
+    <tr><td><code>K</code></td><td>number of national clusters (chosen: 25, from a K = 2&ndash;150 sweep, next page)</td></tr>
+    <tr><td><code>z<sub>p</sub></code></td><td>normalized 20-feature vector of pixel p</td></tr>
+    <tr><td><code>c<sub>k</sub></code></td><td>centroid of cluster k, k = 1..K</td></tr>
+    <tr><td><code>n<sub>d,k</sub></code></td><td>pixels of district d in cluster k</td></tr>
+    <tr><td><code>N<sub>d</sub></code></td><td>total pixels in district d</td></tr>
+    <tr><td><code>h<sub>d</sub></code></td><td>K-vector, district soil descriptor</td></tr>
   </tbody>
 </table>
-<div class="note" style="font-size:12px;margin-top:10px">
-  <strong>Not mutually exclusive:</strong> B could ship first (works today, small effort, closes an already-open proposal) while A stays the long-term direction as morphology extraction coverage improves — the 5-Pass LLM pipeline already extracts these fields when the gazette text reports them, so 7% &rarr; higher over time is a data-completeness problem, not an architecture one.
 </div>
-<div class="note" style="font-size:12px;margin-top:8px">
-  <strong>Open questions for discussion:</strong> is 146 training rows enough to trust a fitted weight over a hand-picked one? Should weights be learned per <code>duration_class</code> separately, or pooled across all Rice? Does yield alone capture "suitability," or should <code>resist_score</code> be a second, separately-weighted target?
+<div>
+<h2>Formulas</h2>
+<div style="background:#f9f9f9;border:1px solid #e0e0e0;border-radius:4px;padding:10px 14px;margin:6px 0;font-family:monospace;font-size:12.5px;line-height:1.9">
+  z = (x &minus; median) / IQR &nbsp;&nbsp;<span style="color:#888">per feature, India-wide</span><br>
+  k(p) = argmin<sub>k</sub> &Vert;z<sub>p</sub> &minus; c<sub>k</sub>&Vert;&sup2;<br>
+  h<sub>d</sub>[k] = n<sub>d,k</sub> / N<sub>d</sub> &nbsp;&nbsp;<span style="color:#888">&Sigma;<sub>k</sub> h<sub>d</sub>[k] = 1</span><br>
+  label(d) = argmax<sub>k</sub> h<sub>d</sub>[k]
+</div>
+<p style="font-size:11px;color:#888">Step 2 runs once (fits K fixed centroids); steps 1, 3, 4 are what actually run per crop today — see run &amp; analytics, next page.</p>
+</div>
+</div>
+` },
+
+// ── National Clustering — Run & Analytics ────────────────────────────────────
+{ content: `
+<h1>National Clustering — Run &amp; Analytics</h1>
+<p class="sub">Rice (short, kharif) &nbsp;·&nbsp; all 45,861,304 pixels, no sampling &nbsp;·&nbsp; 20 features &nbsp;·&nbsp; 572 districts</p>
+
+<div class="pipeline" style="margin-bottom:14px">
+  <div class="pipe-step"><div class="ps-icon">🛰️</div><div class="ps-label">GEE export</div><div class="ps-sub">24 CSVs, 45,861,304 rows</div></div>
+  <div class="pipe-arrow">-&gt;</div>
+  <div class="pipe-step"><div class="ps-icon">🖥️</div><div class="ps-label">Lab server</div><div class="ps-sub">MiniBatchKMeans, seed 42</div></div>
+  <div class="pipe-arrow">-&gt;</div>
+  <div class="pipe-step" style="background:#f4f8ff;border-color:#bcd6f7"><div class="ps-icon">25</div><div class="ps-label">K = 25 chosen</div><div class="ps-sub">between elbow (20) &amp; saturation (35)</div></div>
 </div>
 
+<h2>Choosing K — sweep over K = 2&ndash;150 (step 5, 31 fits, all 45.9M pixels)</h2>
+<div class="kpi">
+  <div><span>Elbow (inertia)</span><b>K = 20</b></div>
+  <div><span>Saturation (&lt;1 pp / +5 K)</span><b>K = 35</b></div>
+  <div class="hl"><span>Chosen</span><b>K = 25</b></div>
+  <div><span>Variance explained at 25</span><b>83.9%</b></div>
+  <div><span>CH / DB / silhouette best</span><b>K = 5</b></div>
+</div>
+<div class="ksweep"><figure><figcaption><b>Inertia</b><span>within-cluster sum of squares</span></figcaption><svg viewBox="0 0 460 250" role="img" aria-label="Inertia vs K"><line class="grid" x1="64" x2="444" y1="161.1" y2="161.1"/><text class="tick" x="58" y="165.1" text-anchor="end">100M</text><line class="grid" x1="64" x2="444" y1="103.3" y2="103.3"/><text class="tick" x="58" y="107.3" text-anchor="end">200M</text><line class="grid" x1="64" x2="444" y1="45.5" y2="45.5"/><text class="tick" x="58" y="49.5" text-anchor="end">300M</text><text class="tick" x="123.1" y="226" text-anchor="middle">25</text><text class="tick" x="187.2" y="226" text-anchor="middle">50</text><text class="tick" x="251.4" y="226" text-anchor="middle">75</text><text class="tick" x="315.6" y="226" text-anchor="middle">100</text><text class="tick" x="379.8" y="226" text-anchor="middle">125</text><text class="tick" x="444.0" y="226" text-anchor="middle">150</text><line class="axis" x1="64" x2="444" y1="210" y2="210"/><text class="axlabel" x="254.0" y="244" text-anchor="middle">K (clusters)</text><line class="ref pick" x1="110.2" x2="110.2" y1="14" y2="210"/><text class="reflabel pick" x="114.2" y="26" text-anchor="start">elbow K=20</text><line class="ref cur" x1="123.1" x2="123.1" y1="14" y2="210"/><text class="reflabel cur" x="127.1" y="40" text-anchor="start">chosen K=25</text><path class="series" d="M64.0,24.5 L71.7,113.2 L84.5,149.5 L97.4,163.9 L110.2,171.6 L123.1,176.7 L135.9,179.9 L148.7,182.6 L161.6,184.9 L174.4,186.5 L187.2,188.4 L200.1,189.2 L212.9,190.3 L225.8,191.4 L238.6,192.3 L251.4,193.3 L264.3,193.7 L277.1,194.4 L289.9,194.9 L302.8,195.4 L315.6,196.0 L328.5,196.4 L341.3,196.8 L354.1,197.3 L367.0,197.6 L379.8,198.0 L392.6,198.3 L405.5,198.8 L418.3,198.8 L431.2,199.0 L444.0,199.5"/><g class="pt"><circle class="hit" cx="64.0" cy="24.5" r="9"/><circle class="dot" cx="64.0" cy="24.5" r="3.5"/><title>K = 2
+Inertia: 3.362e+08</title></g><g class="pt"><circle class="hit" cx="71.7" cy="113.2" r="9"/><circle class="dot" cx="71.7" cy="113.2" r="3.5"/><title>K = 5
+Inertia: 1.829e+08</title></g><g class="pt"><circle class="hit" cx="84.5" cy="149.5" r="9"/><circle class="dot" cx="84.5" cy="149.5" r="3.5"/><title>K = 10
+Inertia: 1.201e+08</title></g><g class="pt"><circle class="hit" cx="97.4" cy="163.9" r="9"/><circle class="dot" cx="97.4" cy="163.9" r="3.5"/><title>K = 15
+Inertia: 9.516e+07</title></g><g class="pt"><circle class="hit" cx="110.2" cy="171.6" r="9"/><circle class="dot" cx="110.2" cy="171.6" r="3.5"/><title>K = 20
+Inertia: 8.186e+07</title></g><g class="pt"><circle class="hit" cx="123.1" cy="176.7" r="9"/><circle class="dot" cx="123.1" cy="176.7" r="3.5"/><title>K = 25
+Inertia: 7.308e+07</title></g><g class="pt"><circle class="hit" cx="135.9" cy="179.9" r="9"/><circle class="dot" cx="135.9" cy="179.9" r="3.5"/><title>K = 30
+Inertia: 6.756e+07</title></g><g class="pt"><circle class="hit" cx="148.7" cy="182.6" r="9"/><circle class="dot" cx="148.7" cy="182.6" r="3.5"/><title>K = 35
+Inertia: 6.29e+07</title></g><g class="pt"><circle class="hit" cx="161.6" cy="184.9" r="9"/><circle class="dot" cx="161.6" cy="184.9" r="3.5"/><title>K = 40
+Inertia: 5.888e+07</title></g><g class="pt"><circle class="hit" cx="174.4" cy="186.5" r="9"/><circle class="dot" cx="174.4" cy="186.5" r="3.5"/><title>K = 45
+Inertia: 5.61e+07</title></g><g class="pt"><circle class="hit" cx="187.2" cy="188.4" r="9"/><circle class="dot" cx="187.2" cy="188.4" r="3.5"/><title>K = 50
+Inertia: 5.294e+07</title></g><g class="pt"><circle class="hit" cx="200.1" cy="189.2" r="9"/><circle class="dot" cx="200.1" cy="189.2" r="3.5"/><title>K = 55
+Inertia: 5.153e+07</title></g><g class="pt"><circle class="hit" cx="212.9" cy="190.3" r="9"/><circle class="dot" cx="212.9" cy="190.3" r="3.5"/><title>K = 60
+Inertia: 4.963e+07</title></g><g class="pt"><circle class="hit" cx="225.8" cy="191.4" r="9"/><circle class="dot" cx="225.8" cy="191.4" r="3.5"/><title>K = 65
+Inertia: 4.767e+07</title></g><g class="pt"><circle class="hit" cx="238.6" cy="192.3" r="9"/><circle class="dot" cx="238.6" cy="192.3" r="3.5"/><title>K = 70
+Inertia: 4.606e+07</title></g><g class="pt"><circle class="hit" cx="251.4" cy="193.3" r="9"/><circle class="dot" cx="251.4" cy="193.3" r="3.5"/><title>K = 75
+Inertia: 4.443e+07</title></g><g class="pt"><circle class="hit" cx="264.3" cy="193.7" r="9"/><circle class="dot" cx="264.3" cy="193.7" r="3.5"/><title>K = 80
+Inertia: 4.367e+07</title></g><g class="pt"><circle class="hit" cx="277.1" cy="194.4" r="9"/><circle class="dot" cx="277.1" cy="194.4" r="3.5"/><title>K = 85
+Inertia: 4.25e+07</title></g><g class="pt"><circle class="hit" cx="289.9" cy="194.9" r="9"/><circle class="dot" cx="289.9" cy="194.9" r="3.5"/><title>K = 90
+Inertia: 4.161e+07</title></g><g class="pt"><circle class="hit" cx="302.8" cy="195.4" r="9"/><circle class="dot" cx="302.8" cy="195.4" r="3.5"/><title>K = 95
+Inertia: 4.079e+07</title></g><g class="pt"><circle class="hit" cx="315.6" cy="196.0" r="9"/><circle class="dot" cx="315.6" cy="196.0" r="3.5"/><title>K = 100
+Inertia: 3.971e+07</title></g><g class="pt"><circle class="hit" cx="328.5" cy="196.4" r="9"/><circle class="dot" cx="328.5" cy="196.4" r="3.5"/><title>K = 105
+Inertia: 3.897e+07</title></g><g class="pt"><circle class="hit" cx="341.3" cy="196.8" r="9"/><circle class="dot" cx="341.3" cy="196.8" r="3.5"/><title>K = 110
+Inertia: 3.841e+07</title></g><g class="pt"><circle class="hit" cx="354.1" cy="197.3" r="9"/><circle class="dot" cx="354.1" cy="197.3" r="3.5"/><title>K = 115
+Inertia: 3.752e+07</title></g><g class="pt"><circle class="hit" cx="367.0" cy="197.6" r="9"/><circle class="dot" cx="367.0" cy="197.6" r="3.5"/><title>K = 120
+Inertia: 3.699e+07</title></g><g class="pt"><circle class="hit" cx="379.8" cy="198.0" r="9"/><circle class="dot" cx="379.8" cy="198.0" r="3.5"/><title>K = 125
+Inertia: 3.634e+07</title></g><g class="pt"><circle class="hit" cx="392.6" cy="198.3" r="9"/><circle class="dot" cx="392.6" cy="198.3" r="3.5"/><title>K = 130
+Inertia: 3.582e+07</title></g><g class="pt"><circle class="hit" cx="405.5" cy="198.8" r="9"/><circle class="dot" cx="405.5" cy="198.8" r="3.5"/><title>K = 135
+Inertia: 3.496e+07</title></g><g class="pt"><circle class="hit" cx="418.3" cy="198.8" r="9"/><circle class="dot" cx="418.3" cy="198.8" r="3.5"/><title>K = 140
+Inertia: 3.482e+07</title></g><g class="pt"><circle class="hit" cx="431.2" cy="199.0" r="9"/><circle class="dot" cx="431.2" cy="199.0" r="3.5"/><title>K = 145
+Inertia: 3.447e+07</title></g><g class="pt"><circle class="hit" cx="444.0" cy="199.5" r="9"/><circle class="dot" cx="444.0" cy="199.5" r="3.5"/><title>K = 150
+Inertia: 3.369e+07</title></g></svg></figure><figure><figcaption><b>Variance explained</b><span>% of total soil variation captured</span></figcaption><svg viewBox="0 0 460 250" role="img" aria-label="Variance explained vs K"><line class="grid" x1="64" x2="444" y1="162.5" y2="162.5"/><text class="tick" x="58" y="166.5" text-anchor="end">40</text><line class="grid" x1="64" x2="444" y1="110.0" y2="110.0"/><text class="tick" x="58" y="114.0" text-anchor="end">60</text><line class="grid" x1="64" x2="444" y1="57.5" y2="57.5"/><text class="tick" x="58" y="61.5" text-anchor="end">80</text><text class="tick" x="123.1" y="226" text-anchor="middle">25</text><text class="tick" x="187.2" y="226" text-anchor="middle">50</text><text class="tick" x="251.4" y="226" text-anchor="middle">75</text><text class="tick" x="315.6" y="226" text-anchor="middle">100</text><text class="tick" x="379.8" y="226" text-anchor="middle">125</text><text class="tick" x="444.0" y="226" text-anchor="middle">150</text><line class="axis" x1="64" x2="444" y1="210" y2="210"/><text class="axlabel" x="254.0" y="244" text-anchor="middle">K (clusters)</text><line class="ref pick" x1="148.7" x2="148.7" y1="14" y2="210"/><text class="reflabel pick" x="152.7" y="26" text-anchor="start">saturation K=35</text><line class="ref cur" x1="123.1" x2="123.1" y1="14" y2="210"/><text class="reflabel cur" x="127.1" y="40" text-anchor="start">chosen K=25</text><path class="series" d="M64.0,199.5 L71.7,110.8 L84.5,74.5 L97.4,60.1 L110.2,52.4 L123.1,47.3 L135.9,44.1 L148.7,41.4 L161.6,39.1 L174.4,37.5 L187.2,35.6 L200.1,34.8 L212.9,33.7 L225.8,32.6 L238.6,31.7 L251.4,30.7 L264.3,30.3 L277.1,29.6 L289.9,29.1 L302.8,28.6 L315.6,28.0 L328.5,27.6 L341.3,27.2 L354.1,26.7 L367.0,26.4 L379.8,26.0 L392.6,25.7 L405.5,25.2 L418.3,25.2 L431.2,25.0 L444.0,24.5"/><g class="pt"><circle class="hit" cx="64.0" cy="199.5" r="9"/><circle class="dot" cx="64.0" cy="199.5" r="3.5"/><title>K = 2
+Variance explained: 25.92%</title></g><g class="pt"><circle class="hit" cx="71.7" cy="110.8" r="9"/><circle class="dot" cx="71.7" cy="110.8" r="3.5"/><title>K = 5
+Variance explained: 59.71%</title></g><g class="pt"><circle class="hit" cx="84.5" cy="74.5" r="9"/><circle class="dot" cx="84.5" cy="74.5" r="3.5"/><title>K = 10
+Variance explained: 73.54%</title></g><g class="pt"><circle class="hit" cx="97.4" cy="60.1" r="9"/><circle class="dot" cx="97.4" cy="60.1" r="3.5"/><title>K = 15
+Variance explained: 79.04%</title></g><g class="pt"><circle class="hit" cx="110.2" cy="52.4" r="9"/><circle class="dot" cx="110.2" cy="52.4" r="3.5"/><title>K = 20
+Variance explained: 81.97%</title></g><g class="pt"><circle class="hit" cx="123.1" cy="47.3" r="9"/><circle class="dot" cx="123.1" cy="47.3" r="3.5"/><title>K = 25
+Variance explained: 83.9%</title></g><g class="pt"><circle class="hit" cx="135.9" cy="44.1" r="9"/><circle class="dot" cx="135.9" cy="44.1" r="3.5"/><title>K = 30
+Variance explained: 85.12%</title></g><g class="pt"><circle class="hit" cx="148.7" cy="41.4" r="9"/><circle class="dot" cx="148.7" cy="41.4" r="3.5"/><title>K = 35
+Variance explained: 86.14%</title></g><g class="pt"><circle class="hit" cx="161.6" cy="39.1" r="9"/><circle class="dot" cx="161.6" cy="39.1" r="3.5"/><title>K = 40
+Variance explained: 87.03%</title></g><g class="pt"><circle class="hit" cx="174.4" cy="37.5" r="9"/><circle class="dot" cx="174.4" cy="37.5" r="3.5"/><title>K = 45
+Variance explained: 87.64%</title></g><g class="pt"><circle class="hit" cx="187.2" cy="35.6" r="9"/><circle class="dot" cx="187.2" cy="35.6" r="3.5"/><title>K = 50
+Variance explained: 88.34%</title></g><g class="pt"><circle class="hit" cx="200.1" cy="34.8" r="9"/><circle class="dot" cx="200.1" cy="34.8" r="3.5"/><title>K = 55
+Variance explained: 88.65%</title></g><g class="pt"><circle class="hit" cx="212.9" cy="33.7" r="9"/><circle class="dot" cx="212.9" cy="33.7" r="3.5"/><title>K = 60
+Variance explained: 89.07%</title></g><g class="pt"><circle class="hit" cx="225.8" cy="32.6" r="9"/><circle class="dot" cx="225.8" cy="32.6" r="3.5"/><title>K = 65
+Variance explained: 89.5%</title></g><g class="pt"><circle class="hit" cx="238.6" cy="31.7" r="9"/><circle class="dot" cx="238.6" cy="31.7" r="3.5"/><title>K = 70
+Variance explained: 89.85%</title></g><g class="pt"><circle class="hit" cx="251.4" cy="30.7" r="9"/><circle class="dot" cx="251.4" cy="30.7" r="3.5"/><title>K = 75
+Variance explained: 90.21%</title></g><g class="pt"><circle class="hit" cx="264.3" cy="30.3" r="9"/><circle class="dot" cx="264.3" cy="30.3" r="3.5"/><title>K = 80
+Variance explained: 90.38%</title></g><g class="pt"><circle class="hit" cx="277.1" cy="29.6" r="9"/><circle class="dot" cx="277.1" cy="29.6" r="3.5"/><title>K = 85
+Variance explained: 90.64%</title></g><g class="pt"><circle class="hit" cx="289.9" cy="29.1" r="9"/><circle class="dot" cx="289.9" cy="29.1" r="3.5"/><title>K = 90
+Variance explained: 90.83%</title></g><g class="pt"><circle class="hit" cx="302.8" cy="28.6" r="9"/><circle class="dot" cx="302.8" cy="28.6" r="3.5"/><title>K = 95
+Variance explained: 91.01%</title></g><g class="pt"><circle class="hit" cx="315.6" cy="28.0" r="9"/><circle class="dot" cx="315.6" cy="28.0" r="3.5"/><title>K = 100
+Variance explained: 91.25%</title></g><g class="pt"><circle class="hit" cx="328.5" cy="27.6" r="9"/><circle class="dot" cx="328.5" cy="27.6" r="3.5"/><title>K = 105
+Variance explained: 91.41%</title></g><g class="pt"><circle class="hit" cx="341.3" cy="27.2" r="9"/><circle class="dot" cx="341.3" cy="27.2" r="3.5"/><title>K = 110
+Variance explained: 91.54%</title></g><g class="pt"><circle class="hit" cx="354.1" cy="26.7" r="9"/><circle class="dot" cx="354.1" cy="26.7" r="3.5"/><title>K = 115
+Variance explained: 91.73%</title></g><g class="pt"><circle class="hit" cx="367.0" cy="26.4" r="9"/><circle class="dot" cx="367.0" cy="26.4" r="3.5"/><title>K = 120
+Variance explained: 91.85%</title></g><g class="pt"><circle class="hit" cx="379.8" cy="26.0" r="9"/><circle class="dot" cx="379.8" cy="26.0" r="3.5"/><title>K = 125
+Variance explained: 91.99%</title></g><g class="pt"><circle class="hit" cx="392.6" cy="25.7" r="9"/><circle class="dot" cx="392.6" cy="25.7" r="3.5"/><title>K = 130
+Variance explained: 92.11%</title></g><g class="pt"><circle class="hit" cx="405.5" cy="25.2" r="9"/><circle class="dot" cx="405.5" cy="25.2" r="3.5"/><title>K = 135
+Variance explained: 92.3%</title></g><g class="pt"><circle class="hit" cx="418.3" cy="25.2" r="9"/><circle class="dot" cx="418.3" cy="25.2" r="3.5"/><title>K = 140
+Variance explained: 92.33%</title></g><g class="pt"><circle class="hit" cx="431.2" cy="25.0" r="9"/><circle class="dot" cx="431.2" cy="25.0" r="3.5"/><title>K = 145
+Variance explained: 92.41%</title></g><g class="pt"><circle class="hit" cx="444.0" cy="24.5" r="9"/><circle class="dot" cx="444.0" cy="24.5" r="3.5"/><title>K = 150
+Variance explained: 92.58%</title></g></svg></figure><figure><figcaption><b>Gain per +5 clusters</b><span>extra % variance explained vs previous K</span></figcaption><svg viewBox="0 0 460 250" role="img" aria-label="Gain per +5 clusters vs K"><line class="grid" x1="64" x2="444" y1="199.7" y2="199.7"/><text class="tick" x="58" y="203.7" text-anchor="end">0</text><line class="grid" x1="64" x2="444" y1="147.8" y2="147.8"/><text class="tick" x="58" y="151.8" text-anchor="end">10</text><line class="grid" x1="64" x2="444" y1="96.0" y2="96.0"/><text class="tick" x="58" y="100.0" text-anchor="end">20</text><line class="grid" x1="64" x2="444" y1="44.1" y2="44.1"/><text class="tick" x="58" y="48.1" text-anchor="end">30</text><text class="tick" x="123.1" y="226" text-anchor="middle">25</text><text class="tick" x="187.2" y="226" text-anchor="middle">50</text><text class="tick" x="251.4" y="226" text-anchor="middle">75</text><text class="tick" x="315.6" y="226" text-anchor="middle">100</text><text class="tick" x="379.8" y="226" text-anchor="middle">125</text><text class="tick" x="444.0" y="226" text-anchor="middle">150</text><line class="axis" x1="64" x2="444" y1="210" y2="210"/><text class="axlabel" x="254.0" y="244" text-anchor="middle">K (clusters)</text><line class="ref thr" x1="64" x2="444" y1="194.5" y2="194.5"/><text class="reflabel" x="68" y="189.5" text-anchor="start">threshold 1 pp</text><line class="ref pick" x1="148.7" x2="148.7" y1="14" y2="210"/><text class="reflabel pick" x="152.7" y="26" text-anchor="start">saturation K=35</text><line class="ref cur" x1="123.1" x2="123.1" y1="14" y2="210"/><text class="reflabel cur" x="127.1" y="40" text-anchor="start">chosen K=25</text><path class="series" d="M71.7,24.5 L84.5,127.9 L97.4,171.2 L110.2,184.5 L123.1,189.6 L135.9,193.4 L148.7,194.4 L161.6,195.1 L174.4,196.5 L187.2,196.1 L200.1,198.1 L212.9,197.5 L225.8,197.4 L238.6,197.8 L251.4,197.8 L264.3,198.8 L277.1,198.3 L289.9,198.6 L302.8,198.7 L315.6,198.4 L328.5,198.8 L341.3,199.0 L354.1,198.7 L367.0,199.1 L379.8,198.9 L392.6,199.1 L405.5,198.7 L418.3,199.5 L431.2,199.3 L444.0,198.8"/><g class="pt"><circle class="hit" cx="71.7" cy="24.5" r="9"/><circle class="dot" cx="71.7" cy="24.5" r="3.5"/><title>K = 5
+Gain per +5 clusters: 33.78 pp</title></g><g class="pt"><circle class="hit" cx="84.5" cy="127.9" r="9"/><circle class="dot" cx="84.5" cy="127.9" r="3.5"/><title>K = 10
+Gain per +5 clusters: 13.84 pp</title></g><g class="pt"><circle class="hit" cx="97.4" cy="171.2" r="9"/><circle class="dot" cx="97.4" cy="171.2" r="3.5"/><title>K = 15
+Gain per +5 clusters: 5.493 pp</title></g><g class="pt"><circle class="hit" cx="110.2" cy="184.5" r="9"/><circle class="dot" cx="110.2" cy="184.5" r="3.5"/><title>K = 20
+Gain per +5 clusters: 2.929 pp</title></g><g class="pt"><circle class="hit" cx="123.1" cy="189.6" r="9"/><circle class="dot" cx="123.1" cy="189.6" r="3.5"/><title>K = 25
+Gain per +5 clusters: 1.936 pp</title></g><g class="pt"><circle class="hit" cx="135.9" cy="193.4" r="9"/><circle class="dot" cx="135.9" cy="193.4" r="3.5"/><title>K = 30
+Gain per +5 clusters: 1.215 pp</title></g><g class="pt"><circle class="hit" cx="148.7" cy="194.4" r="9"/><circle class="dot" cx="148.7" cy="194.4" r="3.5"/><title>K = 35
+Gain per +5 clusters: 1.025 pp</title></g><g class="pt"><circle class="hit" cx="161.6" cy="195.1" r="9"/><circle class="dot" cx="161.6" cy="195.1" r="3.5"/><title>K = 40
+Gain per +5 clusters: 0.8861 pp</title></g><g class="pt"><circle class="hit" cx="174.4" cy="196.5" r="9"/><circle class="dot" cx="174.4" cy="196.5" r="3.5"/><title>K = 45
+Gain per +5 clusters: 0.6125 pp</title></g><g class="pt"><circle class="hit" cx="187.2" cy="196.1" r="9"/><circle class="dot" cx="187.2" cy="196.1" r="3.5"/><title>K = 50
+Gain per +5 clusters: 0.6963 pp</title></g><g class="pt"><circle class="hit" cx="200.1" cy="198.1" r="9"/><circle class="dot" cx="200.1" cy="198.1" r="3.5"/><title>K = 55
+Gain per +5 clusters: 0.311 pp</title></g><g class="pt"><circle class="hit" cx="212.9" cy="197.5" r="9"/><circle class="dot" cx="212.9" cy="197.5" r="3.5"/><title>K = 60
+Gain per +5 clusters: 0.4183 pp</title></g><g class="pt"><circle class="hit" cx="225.8" cy="197.4" r="9"/><circle class="dot" cx="225.8" cy="197.4" r="3.5"/><title>K = 65
+Gain per +5 clusters: 0.431 pp</title></g><g class="pt"><circle class="hit" cx="238.6" cy="197.8" r="9"/><circle class="dot" cx="238.6" cy="197.8" r="3.5"/><title>K = 70
+Gain per +5 clusters: 0.3564 pp</title></g><g class="pt"><circle class="hit" cx="251.4" cy="197.8" r="9"/><circle class="dot" cx="251.4" cy="197.8" r="3.5"/><title>K = 75
+Gain per +5 clusters: 0.359 pp</title></g><g class="pt"><circle class="hit" cx="264.3" cy="198.8" r="9"/><circle class="dot" cx="264.3" cy="198.8" r="3.5"/><title>K = 80
+Gain per +5 clusters: 0.1661 pp</title></g><g class="pt"><circle class="hit" cx="277.1" cy="198.3" r="9"/><circle class="dot" cx="277.1" cy="198.3" r="3.5"/><title>K = 85
+Gain per +5 clusters: 0.2577 pp</title></g><g class="pt"><circle class="hit" cx="289.9" cy="198.6" r="9"/><circle class="dot" cx="289.9" cy="198.6" r="3.5"/><title>K = 90
+Gain per +5 clusters: 0.1968 pp</title></g><g class="pt"><circle class="hit" cx="302.8" cy="198.7" r="9"/><circle class="dot" cx="302.8" cy="198.7" r="3.5"/><title>K = 95
+Gain per +5 clusters: 0.1811 pp</title></g><g class="pt"><circle class="hit" cx="315.6" cy="198.4" r="9"/><circle class="dot" cx="315.6" cy="198.4" r="3.5"/><title>K = 100
+Gain per +5 clusters: 0.2379 pp</title></g><g class="pt"><circle class="hit" cx="328.5" cy="198.8" r="9"/><circle class="dot" cx="328.5" cy="198.8" r="3.5"/><title>K = 105
+Gain per +5 clusters: 0.1623 pp</title></g><g class="pt"><circle class="hit" cx="341.3" cy="199.0" r="9"/><circle class="dot" cx="341.3" cy="199.0" r="3.5"/><title>K = 110
+Gain per +5 clusters: 0.1243 pp</title></g><g class="pt"><circle class="hit" cx="354.1" cy="198.7" r="9"/><circle class="dot" cx="354.1" cy="198.7" r="3.5"/><title>K = 115
+Gain per +5 clusters: 0.195 pp</title></g><g class="pt"><circle class="hit" cx="367.0" cy="199.1" r="9"/><circle class="dot" cx="367.0" cy="199.1" r="3.5"/><title>K = 120
+Gain per +5 clusters: 0.1172 pp</title></g><g class="pt"><circle class="hit" cx="379.8" cy="198.9" r="9"/><circle class="dot" cx="379.8" cy="198.9" r="3.5"/><title>K = 125
+Gain per +5 clusters: 0.1442 pp</title></g><g class="pt"><circle class="hit" cx="392.6" cy="199.1" r="9"/><circle class="dot" cx="392.6" cy="199.1" r="3.5"/><title>K = 130
+Gain per +5 clusters: 0.1131 pp</title></g><g class="pt"><circle class="hit" cx="405.5" cy="198.7" r="9"/><circle class="dot" cx="405.5" cy="198.7" r="3.5"/><title>K = 135
+Gain per +5 clusters: 0.1893 pp</title></g><g class="pt"><circle class="hit" cx="418.3" cy="199.5" r="9"/><circle class="dot" cx="418.3" cy="199.5" r="3.5"/><title>K = 140
+Gain per +5 clusters: 0.0325 pp</title></g><g class="pt"><circle class="hit" cx="431.2" cy="199.3" r="9"/><circle class="dot" cx="431.2" cy="199.3" r="3.5"/><title>K = 145
+Gain per +5 clusters: 0.0756 pp</title></g><g class="pt"><circle class="hit" cx="444.0" cy="198.8" r="9"/><circle class="dot" cx="444.0" cy="198.8" r="3.5"/><title>K = 150
+Gain per +5 clusters: 0.1727 pp</title></g></svg></figure><figure><figcaption><b>Silhouette (sampled)</b><span>stays 0.15–0.28: soils are a continuum</span></figcaption><svg viewBox="0 0 460 250" role="img" aria-label="Silhouette (sampled) vs K"><line class="grid" x1="64" x2="444" y1="194.7" y2="194.7"/><text class="tick" x="58" y="198.7" text-anchor="end">0.15</text><line class="grid" x1="64" x2="444" y1="129.5" y2="129.5"/><text class="tick" x="58" y="133.5" text-anchor="end">0.2</text><line class="grid" x1="64" x2="444" y1="64.2" y2="64.2"/><text class="tick" x="58" y="68.2" text-anchor="end">0.25</text><text class="tick" x="123.1" y="226" text-anchor="middle">25</text><text class="tick" x="187.2" y="226" text-anchor="middle">50</text><text class="tick" x="251.4" y="226" text-anchor="middle">75</text><text class="tick" x="315.6" y="226" text-anchor="middle">100</text><text class="tick" x="379.8" y="226" text-anchor="middle">125</text><text class="tick" x="444.0" y="226" text-anchor="middle">150</text><line class="axis" x1="64" x2="444" y1="210" y2="210"/><text class="axlabel" x="254.0" y="244" text-anchor="middle">K (clusters)</text><line class="ref cur" x1="123.1" x2="123.1" y1="14" y2="210"/><text class="reflabel cur" x="127.1" y="26" text-anchor="start">chosen K=25</text><path class="series" d="M64.0,52.9 L71.7,24.5 L84.5,87.7 L97.4,90.9 L110.2,117.7 L123.1,124.5 L135.9,131.5 L148.7,153.3 L161.6,156.0 L174.4,164.8 L187.2,163.7 L200.1,169.8 L212.9,177.7 L225.8,180.6 L238.6,172.3 L251.4,178.6 L264.3,183.0 L277.1,181.7 L289.9,186.6 L302.8,186.5 L315.6,182.8 L328.5,189.2 L341.3,196.5 L354.1,189.0 L367.0,191.2 L379.8,194.0 L392.6,197.3 L405.5,189.2 L418.3,198.4 L431.2,199.5 L444.0,197.9"/><g class="pt"><circle class="hit" cx="64.0" cy="52.9" r="9"/><circle class="dot" cx="64.0" cy="52.9" r="3.5"/><title>K = 2
+Silhouette (sampled): 0.2586</title></g><g class="pt"><circle class="hit" cx="71.7" cy="24.5" r="9"/><circle class="dot" cx="71.7" cy="24.5" r="3.5"/><title>K = 5
+Silhouette (sampled): 0.2804</title></g><g class="pt"><circle class="hit" cx="84.5" cy="87.7" r="9"/><circle class="dot" cx="84.5" cy="87.7" r="3.5"/><title>K = 10
+Silhouette (sampled): 0.232</title></g><g class="pt"><circle class="hit" cx="97.4" cy="90.9" r="9"/><circle class="dot" cx="97.4" cy="90.9" r="3.5"/><title>K = 15
+Silhouette (sampled): 0.2296</title></g><g class="pt"><circle class="hit" cx="110.2" cy="117.7" r="9"/><circle class="dot" cx="110.2" cy="117.7" r="3.5"/><title>K = 20
+Silhouette (sampled): 0.209</title></g><g class="pt"><circle class="hit" cx="123.1" cy="124.5" r="9"/><circle class="dot" cx="123.1" cy="124.5" r="3.5"/><title>K = 25
+Silhouette (sampled): 0.2038</title></g><g class="pt"><circle class="hit" cx="135.9" cy="131.5" r="9"/><circle class="dot" cx="135.9" cy="131.5" r="3.5"/><title>K = 30
+Silhouette (sampled): 0.1984</title></g><g class="pt"><circle class="hit" cx="148.7" cy="153.3" r="9"/><circle class="dot" cx="148.7" cy="153.3" r="3.5"/><title>K = 35
+Silhouette (sampled): 0.1818</title></g><g class="pt"><circle class="hit" cx="161.6" cy="156.0" r="9"/><circle class="dot" cx="161.6" cy="156.0" r="3.5"/><title>K = 40
+Silhouette (sampled): 0.1797</title></g><g class="pt"><circle class="hit" cx="174.4" cy="164.8" r="9"/><circle class="dot" cx="174.4" cy="164.8" r="3.5"/><title>K = 45
+Silhouette (sampled): 0.1729</title></g><g class="pt"><circle class="hit" cx="187.2" cy="163.7" r="9"/><circle class="dot" cx="187.2" cy="163.7" r="3.5"/><title>K = 50
+Silhouette (sampled): 0.1738</title></g><g class="pt"><circle class="hit" cx="200.1" cy="169.8" r="9"/><circle class="dot" cx="200.1" cy="169.8" r="3.5"/><title>K = 55
+Silhouette (sampled): 0.1691</title></g><g class="pt"><circle class="hit" cx="212.9" cy="177.7" r="9"/><circle class="dot" cx="212.9" cy="177.7" r="3.5"/><title>K = 60
+Silhouette (sampled): 0.1631</title></g><g class="pt"><circle class="hit" cx="225.8" cy="180.6" r="9"/><circle class="dot" cx="225.8" cy="180.6" r="3.5"/><title>K = 65
+Silhouette (sampled): 0.1608</title></g><g class="pt"><circle class="hit" cx="238.6" cy="172.3" r="9"/><circle class="dot" cx="238.6" cy="172.3" r="3.5"/><title>K = 70
+Silhouette (sampled): 0.1672</title></g><g class="pt"><circle class="hit" cx="251.4" cy="178.6" r="9"/><circle class="dot" cx="251.4" cy="178.6" r="3.5"/><title>K = 75
+Silhouette (sampled): 0.1624</title></g><g class="pt"><circle class="hit" cx="264.3" cy="183.0" r="9"/><circle class="dot" cx="264.3" cy="183.0" r="3.5"/><title>K = 80
+Silhouette (sampled): 0.159</title></g><g class="pt"><circle class="hit" cx="277.1" cy="181.7" r="9"/><circle class="dot" cx="277.1" cy="181.7" r="3.5"/><title>K = 85
+Silhouette (sampled): 0.16</title></g><g class="pt"><circle class="hit" cx="289.9" cy="186.6" r="9"/><circle class="dot" cx="289.9" cy="186.6" r="3.5"/><title>K = 90
+Silhouette (sampled): 0.1562</title></g><g class="pt"><circle class="hit" cx="302.8" cy="186.5" r="9"/><circle class="dot" cx="302.8" cy="186.5" r="3.5"/><title>K = 95
+Silhouette (sampled): 0.1563</title></g><g class="pt"><circle class="hit" cx="315.6" cy="182.8" r="9"/><circle class="dot" cx="315.6" cy="182.8" r="3.5"/><title>K = 100
+Silhouette (sampled): 0.1591</title></g><g class="pt"><circle class="hit" cx="328.5" cy="189.2" r="9"/><circle class="dot" cx="328.5" cy="189.2" r="3.5"/><title>K = 105
+Silhouette (sampled): 0.1542</title></g><g class="pt"><circle class="hit" cx="341.3" cy="196.5" r="9"/><circle class="dot" cx="341.3" cy="196.5" r="3.5"/><title>K = 110
+Silhouette (sampled): 0.1487</title></g><g class="pt"><circle class="hit" cx="354.1" cy="189.0" r="9"/><circle class="dot" cx="354.1" cy="189.0" r="3.5"/><title>K = 115
+Silhouette (sampled): 0.1544</title></g><g class="pt"><circle class="hit" cx="367.0" cy="191.2" r="9"/><circle class="dot" cx="367.0" cy="191.2" r="3.5"/><title>K = 120
+Silhouette (sampled): 0.1527</title></g><g class="pt"><circle class="hit" cx="379.8" cy="194.0" r="9"/><circle class="dot" cx="379.8" cy="194.0" r="3.5"/><title>K = 125
+Silhouette (sampled): 0.1506</title></g><g class="pt"><circle class="hit" cx="392.6" cy="197.3" r="9"/><circle class="dot" cx="392.6" cy="197.3" r="3.5"/><title>K = 130
+Silhouette (sampled): 0.148</title></g><g class="pt"><circle class="hit" cx="405.5" cy="189.2" r="9"/><circle class="dot" cx="405.5" cy="189.2" r="3.5"/><title>K = 135
+Silhouette (sampled): 0.1543</title></g><g class="pt"><circle class="hit" cx="418.3" cy="198.4" r="9"/><circle class="dot" cx="418.3" cy="198.4" r="3.5"/><title>K = 140
+Silhouette (sampled): 0.1472</title></g><g class="pt"><circle class="hit" cx="431.2" cy="199.5" r="9"/><circle class="dot" cx="431.2" cy="199.5" r="3.5"/><title>K = 145
+Silhouette (sampled): 0.1464</title></g><g class="pt"><circle class="hit" cx="444.0" cy="197.9" r="9"/><circle class="dot" cx="444.0" cy="197.9" r="3.5"/><title>K = 150
+Silhouette (sampled): 0.1476</title></g></svg></figure></div>
+<p style="font-size:11px;color:#888;margin:2px 0 10px">Hover a point for its value. Orange = data-driven picks; black = chosen K. Source: <code>tools/soilgrids/fit_global_full.py --k-range 2,150,5</code>, MiniBatchKMeans seed 42; 3&ndash;33 s per K. K = 20 and 25 reproduce the earlier runs exactly.</p>
+
+<div style="background:#f9f9f9;border:1px solid #e0e0e0;border-radius:4px;padding:8px 14px;margin:0 0 10px;font-family:monospace;font-size:11.5px;line-height:1.85;color:#333">
+  Inertia W(K) = &Sigma;<sub>p</sub> &Vert;z<sub>p</sub> &minus; c<sub>k(p)</sub>&Vert;&sup2; &nbsp;<span style="color:#888">within-cluster spread</span> &nbsp;&middot;&nbsp;
+  Total T = &Sigma;<sub>p</sub> &Vert;z<sub>p</sub> &minus; z&#772;&Vert;&sup2;<br>
+  Variance explained VE(K) = 100 &middot; (1 &minus; W(K) / T) % &nbsp;&middot;&nbsp;
+  Gain(K<sub>i</sub>) = VE(K<sub>i</sub>) &minus; VE(K<sub>i&minus;1</sub>) &nbsp;<span style="color:#888">pp per +5 K</span><br>
+  Elbow = K farthest below the chord of the normalised W(K) curve &nbsp;<span style="color:#888">(kneedle)</span> &nbsp;&middot;&nbsp;
+  Saturation = smallest K after which every Gain &lt; 1 pp<br>
+  <span style="color:#888">CH = between/within dispersion ratio (&uarr; better) &middot; DB = mean worst cluster-similarity ratio (&darr; better) &middot; Silhouette s = (b &minus; a)/max(a, b) &isin; [&minus;1, 1]; CH/DB on 1M-pixel sample, silhouette on 20k</span>
+</div>
+
+<div class="grid col2">
+<div>
+<h2>Why K = 25</h2>
+<table style="font-size:12px">
+  <thead><tr><th>K</th><th>Variance explained</th><th>Gain vs prev.</th><th>Silhouette</th></tr></thead>
+  <tbody>
+    <tr><td>5</td><td>59.7%</td><td>+33.8 pp</td><td>0.280</td></tr>
+    <tr><td>10</td><td>73.5%</td><td>+13.8 pp</td><td>0.232</td></tr>
+    <tr><td>20 <span style="color:#c2410c">elbow</span></td><td>82.0%</td><td>+2.9 pp</td><td>0.209</td></tr>
+    <tr style="background:#f4f8ff"><td><b>25</b></td><td><b>83.9%</b></td><td>+1.9 pp</td><td>0.204</td></tr>
+    <tr><td>35 <span style="color:#c2410c">saturation</span></td><td>86.1%</td><td>+1.0 pp</td><td>0.182</td></tr>
+    <tr><td>150</td><td>92.6%</td><td>+0.2 pp</td><td>0.148</td></tr>
+  </tbody>
+</table>
+<ul style="margin-top:8px">
+  <li><strong>Curve saturates:</strong> K 2&rarr;20 lifts explained variance 26% &rarr; 82%; K 35&rarr;150 adds only 6.4 pp more.</li>
+  <li><strong>25 sits inside the elbow&ndash;saturation band;</strong> going to 35 buys +2.2 pp for 10 more soil types, and more types means districts share fewer clusters (weaker soil similarity).</li>
+  <li><strong>Separation scores pick K = 5</strong> (CH, DB, silhouette) &mdash; too coarse (59.7% explained); silhouette 0.15&ndash;0.28 everywhere confirms a continuum, so they can&rsquo;t choose K.</li>
+</ul>
+</div>
+<div>
+<h2>District descriptors under K = 25</h2>
+<table style="font-size:12px">
+  <thead><tr><th>Measure</th><th>Value</th></tr></thead>
+  <tbody>
+    <tr><td>Clusters used as a dominant label</td><td>25 of 25</td></tr>
+    <tr style="background:#f9f9f9"><td>Districts per dominant cluster</td><td>1 &ndash; 70</td></tr>
+    <tr><td>Dominant share, median</td><td>61%</td></tr>
+    <tr style="background:#f9f9f9"><td><b>Top-2 clusters, median coverage</b></td><td><b>88.5%</b></td></tr>
+    <tr><td>Districts where top-2 &ge; 90%</td><td>264 / 572</td></tr>
+    <tr style="background:#f9f9f9"><td>Effective clusters per district</td><td>2.1 median, 3.5 at P90</td></tr>
+  </tbody>
+</table>
 </div>
 </div>
+
+<div class="note" style="font-size:12px;margin-top:10px">Median district is well summarized by <strong>its top 1-2 clusters</strong> (88.5% of area) — a district's soil is a mix of a dominant regime plus a secondary one, not a single type, for the majority of districts.</div>
+` },
+
+// ── New District Boundaries — Survey of India (SOI) ──────────────────────────
+{ content: `
+<h1>New District Boundaries — Survey of India (SOI)</h1>
+<p class="sub">Replacing FAO GAUL 2015 as the district layer under climate, soil and the map viewers · climate pipeline first</p>
+
+<div class="pipeline" style="margin-bottom:16px">
+  <div class="pipe-step" style="background:#fff3f3;border-color:#f5b3b3"><div class="ps-icon">🗺️</div><div class="ps-label">Old: FAO GAUL 2015</div><div class="ps-sub">573 districts · no J&amp;K / Ladakh</div></div>
+  <div class="pipe-arrow">-&gt;</div>
+  <div class="pipe-step" style="background:#f4f8ff;border-color:#bcd6f7"><div class="ps-icon">🇮🇳</div><div class="ps-label">New: SOI districts</div><div class="ps-sub">731 districts · LGD codes</div></div>
+  <div class="pipe-arrow">-&gt;</div>
+  <div class="pipe-step"><div class="ps-icon">🌦️</div><div class="ps-label">1. Climate</div><div class="ps-sub">in progress</div></div>
+  <div class="pipe-arrow">-&gt;</div>
+  <div class="pipe-step"><div class="ps-icon">🧱</div><div class="ps-label">2. Soil</div><div class="ps-sub">next</div></div>
+  <div class="pipe-arrow">-&gt;</div>
+  <div class="pipe-step"><div class="ps-icon">🌐</div><div class="ps-label">3. Viewers</div><div class="ps-sub">after data is ready</div></div>
+</div>
+
+<div class="grid col2">
+<div>
+<h2>The dataset</h2>
+<p style="font-size:12px;color:#666">Earth Engine asset <code>projects/ext-datasets/assets/datasets/SOI_districts</code></p>
+<table style="font-size:12px">
+  <thead><tr><th></th><th>GAUL 2015 (old)</th><th>SOI (new)</th></tr></thead>
+  <tbody>
+    <tr><td>Districts used</td><td>573</td><td><b>731</b></td></tr>
+    <tr style="background:#f9f9f9"><td>District id</td><td><code>ADM2_CODE</code> (GAUL's own)</td><td><code>DISTRICT_L</code> — LGD code</td></tr>
+    <tr><td>Jammu &amp; Kashmir, Ladakh</td><td style="color:#b02a2a">absent</td><td style="color:#2a7a2a">22 districts</td></tr>
+    <tr style="background:#f9f9f9"><td>Telangana</td><td>inside Andhra Pradesh</td><td>own state, 33 districts</td></tr>
+    <tr><td>Delhi</td><td>1 district</td><td>11 districts</td></tr>
+    <tr style="background:#f9f9f9"><td>Names</td><td>older ("Orissa", "Gulbarga", "Allahabad")</td><td>current ("Odisha", "Kalaburagi", "Prayagraj")</td></tr>
+    <tr><td>Same name in two states</td><td>5</td><td>9</td></tr>
+  </tbody>
+</table>
+<p style="font-size:11px;color:#888;margin-top:6px">The asset has 742 features. 11 have no LGD code and are dropped: 9 "disputed" boundary slivers (1–14 km²), Mirpur and Muzaffarabad.</p>
+
+<h2>Why switch</h2>
+<ul>
+  <li><strong>Coverage:</strong> GAUL has no districts at all for Jammu &amp; Kashmir and Ladakh, so no variety could be scored there.</li>
+  <li><strong>Current districts:</strong> GAUL is a 2015 snapshot of older shapes. Variety records name today's districts; old Karimnagar, for example, has since been split into several.</li>
+  <li><strong>Fewer name mismatches:</strong> SOI names are mostly the current official ones, closer to what variety records and users type.</li>
+  <li><strong>A real id:</strong> the LGD code is the government's own district code, so later datasets can join by code instead of fuzzy name matching.</li>
+</ul>
+</div>
+
+<div>
+<h2>What is affected</h2>
+<table style="font-size:12px">
+  <thead><tr><th>Area</th><th>Consequence</th></tr></thead>
+  <tbody>
+    <tr><td><b>Climate</b> (ERA5)</td><td>Every district value is an average over the polygon, so all daily, weekly and stage data is rebuilt for 2013–2025.</td></tr>
+    <tr style="background:#f9f9f9"><td><b>Similarity scores</b></td><td>All rankings change. Old and new are not comparable row by row: only 473 of the 573 GAUL names exist in SOI.</td></tr>
+    <tr><td><b>Soil clustering</b></td><td>Pixel export and district histograms are keyed by GAUL code and must be redone; the pixel set grows with J&amp;K and Ladakh.</td></tr>
+    <tr style="background:#f9f9f9"><td><b>Map viewers</b></td><td><code>soilClusterMap</code>, <code>soilViewer</code> and the District Scoring map read GAUL shapes and field names.</td></tr>
+    <tr><td><b>Rule filters</b></td><td>The dryness rule's cut-offs were calibrated on the GAUL district set and need recalibrating.</td></tr>
+    <tr style="background:#f9f9f9"><td><b>Variety geotagging</b></td><td>Uses a third boundary file; moving it is optional and not yet decided.</td></tr>
+  </tbody>
+</table>
+
+<h2>What we are building first — climate</h2>
+<table style="font-size:12px">
+  <thead><tr><th>Step</th><th>Status</th></tr></thead>
+  <tbody>
+    <tr><td>One <code>districts_fc()</code> helper in <code>tools/era5/config.py</code>: SOI shapes, same column names as before</td><td style="color:#2a7a2a">done</td></tr>
+    <tr style="background:#f9f9f9"><td>Test month, June 2025: 731 × 30 rows, Karnal rainfall 126.0 mm vs 125.7 mm on GAUL</td><td style="color:#2a7a2a">done</td></tr>
+    <tr><td>Daily exports, 156 months (2013–2025), about an hour each, three at a time</td><td style="color:#2a7a2a">done</td></tr>
+    <tr style="background:#f9f9f9"><td>Weekly aggregation → download → stage vectors for the three rice configs</td><td style="color:#c2410c">running</td></tr>
+    <tr><td>Point scoring at the new stage vectors</td><td>last</td></tr>
+  </tbody>
+</table>
+<p style="font-size:11px;color:#888;margin-top:6px">New assets are named <code>era5_soi_daily_*</code> / <code>era5_soi_weekly_*</code> and new CSVs go to <code>era5/weekly_soi</code> and <code>era5/stage_features_soi</code>, so all GAUL-era data stays intact for comparison.</p>
+</div>
+</div>
+
+<div style="background:#fff8ea;border-left:3px solid #f0d68a;padding:8px 14px;margin-top:10px;font-size:11.5px;border-radius:0 4px 4px 0"><strong>Limits of the new layer:</strong> it is roughly a 2020 snapshot. Andhra Pradesh still has 13 districts (26 since 2022), and districts created after 2020 are missing. Renames are patched by LGD code — Warangal (Urban) → <strong>Hanumakonda</strong>, Warangal (Rural) → <strong>Warangal</strong>. Diu and Lakshadweep get no climate values because ERA5-Land has no land cell there.</div>
+` },
+
+// ── Old vs New Boundaries — Side by Side ─────────────────────────────────────
+{ content: `
+<h1>Old vs New Boundaries — Side by Side</h1>
+<p class="sub">FAO GAUL 2015 against Survey of India districts · what changes in the map, and what stays the same in the numbers</p>
+
+<div class="grid col2">
+<div>
+<h2>The two layers</h2>
+<table style="font-size:12px">
+  <thead><tr><th></th><th>GAUL 2015 (old)</th><th>SOI (new)</th></tr></thead>
+  <tbody>
+    <tr><td>Districts</td><td>573</td><td><b>731</b></td></tr>
+    <tr style="background:#f9f9f9"><td>States and UTs</td><td>34</td><td>36</td></tr>
+    <tr><td>District names in common</td><td colspan="2" style="text-align:center">473 with the same spelling</td></tr>
+    <tr style="background:#f9f9f9"><td>Same name in two states</td><td>5</td><td>9</td></tr>
+    <tr><td>Polygon detail (8 districts compared)</td><td>1× (Nagpur 714 vertices)</td><td><b>about 8×</b> (Nagpur 13,632)</td></tr>
+    <tr style="background:#f9f9f9"><td>Status on Earth Engine</td><td style="color:#b02a2a">marked deprecated</td><td>external asset, roughly 2020</td></tr>
+  </tbody>
+</table>
+
+<h2>Where the district count grows</h2>
+<table style="font-size:12px">
+  <thead><tr><th>State</th><th>GAUL</th><th>SOI</th><th>State</th><th>GAUL</th><th>SOI</th></tr></thead>
+  <tbody>
+    <tr><td>Andhra Pradesh + Telangana</td><td>23</td><td><b>13 + 33</b></td><td>Jammu &amp; Kashmir + Ladakh</td><td style="color:#b02a2a">0</td><td><b>20 + 2</b></td></tr>
+    <tr style="background:#f9f9f9"><td>Arunachal Pradesh</td><td>8</td><td>25</td><td>Delhi</td><td>1</td><td>11</td></tr>
+    <tr><td>Chhattisgarh</td><td>16</td><td>28</td><td>Assam</td><td>23</td><td>33</td></tr>
+    <tr style="background:#f9f9f9"><td>Gujarat</td><td>25</td><td>33</td><td>Tamil Nadu</td><td>29</td><td>37</td></tr>
+    <tr><td>Manipur</td><td>9</td><td>16</td><td>Madhya Pradesh</td><td>48</td><td>53</td></tr>
+    <tr style="background:#f9f9f9"><td>Punjab</td><td>17</td><td>22</td><td>Uttar Pradesh</td><td>70</td><td>75</td></tr>
+    <tr><td>Tripura</td><td>4</td><td>8</td><td>West Bengal</td><td>19</td><td>23</td></tr>
+  </tbody>
+</table>
+<p style="font-size:11px;color:#888;margin-top:6px">Unchanged or nearly so: Kerala 14, Odisha 30, Himachal Pradesh 12, Uttarakhand 13, Karnataka 27 → 30, Maharashtra 35 → 36.</p>
+</div>
+
+<div>
+<h2>Same place, both layers — the numbers agree</h2>
+<table style="font-size:12px">
+  <thead><tr><th>Check</th><th>GAUL</th><th>SOI</th></tr></thead>
+  <tbody>
+    <tr><td>Karnal, June 2025 rainfall (ERA5)</td><td>125.7 mm</td><td>126.0 mm</td></tr>
+    <tr style="background:#f9f9f9"><td>Nagpur, soil pixels (250 m)</td><td>151,213</td><td>151,189</td></tr>
+    <tr><td>Chandigarh, soil pixels</td><td>833</td><td>854</td></tr>
+    <tr style="background:#f9f9f9"><td>Puri, soil pixels</td><td>34,595</td><td>35,629</td></tr>
+  </tbody>
+</table>
+<p style="font-size:11px;color:#888;margin-top:6px">Where a district's extent did not change, the new layer reproduces the old values to within about 1%. Puri differs by 3% because its coastline is drawn in more detail.</p>
+
+<h2>Where the answers do change</h2>
+<table style="font-size:12px">
+  <thead><tr><th>Case</th><th>GAUL</th><th>SOI</th></tr></thead>
+  <tbody>
+    <tr><td>Karimnagar</td><td>one large pre-2016 district</td><td>split into several; "Karimnagar" is the smaller core</td></tr>
+    <tr style="background:#f9f9f9"><td>Warangal</td><td>one district</td><td><b>Warangal</b> (former Rural) + <b>Hanumakonda</b> (former Urban)</td></tr>
+    <tr><td>Leh, Kargil, Srinagar…</td><td style="color:#b02a2a">no data</td><td style="color:#2a7a2a">climate and soil available</td></tr>
+    <tr style="background:#f9f9f9"><td>Diu, Lakshadweep</td><td>—</td><td>no climate value (no ERA5 land cell)</td></tr>
+  </tbody>
+</table>
+
+<h2>Cost of the extra detail</h2>
+<ul>
+  <li><strong>Climate rebuild:</strong> 156 monthly exports, about an hour each, three at a time on our Earth Engine account — all now complete.</li>
+  <li><strong>Why slower:</strong> each task averages 11 climate bands over every polygon for every day; 8× the vertices and 28% more districts multiply through about 22,000 district-days per month.</li>
+  <li><strong>Soil:</strong> pixel counts barely move for unchanged districts, but the total grows with Jammu &amp; Kashmir and Ladakh.</li>
+</ul>
+</div>
+</div>
+
+<div class="note" style="font-size:12px;margin-top:10px">Takeaway: the new layer does not change values where districts are the same — it changes <strong>which districts exist</strong>. Rankings shift because there are more, smaller districts and a region that was missing before, not because the climate or soil numbers moved.</div>
+` },
+
+// ── Rule filters — signals, rules and data sources ───────────────────────────
+{ content: `
+<h1>Rule Filters — Signals, Rules and Data Sources</h1>
+<p class="sub">tools/rules · a rule no longer reads data itself: it combines named signals, and signals read variables that sources provide · built for rice, laid out per crop</p>
+
+<div class="pipeline" style="margin-bottom:16px">
+  <div class="pipe-step"><div class="ps-icon">🗄️</div><div class="ps-label">Sources</div><div class="ps-sub">datasets → variables</div></div>
+  <div class="pipe-arrow">-&gt;</div>
+  <div class="pipe-step"><div class="ps-icon">🧾</div><div class="ps-label">Frame</div><div class="ps-sub">one district: 15 rows, joined</div></div>
+  <div class="pipe-arrow">-&gt;</div>
+  <div class="pipe-step" style="background:#f4f8ff;border-color:#bcd6f7"><div class="ps-icon">📶</div><div class="ps-label">Signals</div><div class="ps-sub">one named value each</div></div>
+  <div class="pipe-arrow">-&gt;</div>
+  <div class="pipe-step"><div class="ps-icon">⚖️</div><div class="ps-label">Rules</div><div class="ps-sub">combine signals + variety traits</div></div>
+  <div class="pipe-arrow">-&gt;</div>
+  <div class="pipe-step"><div class="ps-icon">🏷️</div><div class="ps-label">Status</div><div class="ps-sub">excluded · flagged · passed · n/a</div></div>
+</div>
+
+<div class="grid col2">
+<div>
+<h2>Why split rules into signals</h2>
+<table style="font-size:12px">
+  <thead><tr><th>Before (inline rules)</th><th>Now</th></tr></thead>
+  <tbody>
+    <tr><td>Each rule carried its own per-row logic and aggregation</td><td>A signal is defined once and reused; the rule passes it arguments (e.g. a threshold)</td></tr>
+    <tr style="background:#f9f9f9"><td>Rules could only read columns of the ERA5 stage CSV</td><td>Any dataset can be declared as a source; the frame joins it on</td></tr>
+    <tr><td>Variety traits were declared inside each rule</td><td>One attribute file per trait, shared by all rules</td></tr>
+    <tr style="background:#f9f9f9"><td>Target district only</td><td>A signal can also be measured on the source district, so a rule can compare the two</td></tr>
+  </tbody>
+</table>
+
+<h2>The five layers</h2>
+<table style="font-size:12px">
+  <thead><tr><th>Layer</th><th>Folder</th><th>Shipped</th></tr></thead>
+  <tbody>
+    <tr><td><b>Source</b></td><td><code>sources/</code></td><td>ERA5 stage features · derived columns · sunrise &amp; day length</td></tr>
+    <tr style="background:#f9f9f9"><td><b>Variety attribute</b></td><td><code>attributes/</code></td><td>heat class · drought class · stem class · photoperiod sensitivity</td></tr>
+    <tr><td><b>Signal</b></td><td><code>signals/</code></td><td>8 (6 on district data, 2 on variety traits)</td></tr>
+    <tr style="background:#f9f9f9"><td><b>Rule</b></td><td><code>definitions/</code></td><td>heat at flowering · pre-flowering dryness · day-length shift (demo, off)</td></tr>
+  </tbody>
+</table>
+<p style="font-size:11px;color:#888;margin-top:6px">All JSON, read by the same no-<code>eval</code> interpreter. Python is written only for a new kind of data loader. <strong>Per crop:</strong> each folder exists under <code>common/</code> (every crop) and under <code>crops/&lt;crop&gt;/</code>; a crop's catalogue is the two merged. Everything shipped is rice; signals that read a stage (<code>s5_…</code>) are rice's because "stage 5 = flowering" comes from rice's crop config.</p>
+
+<h2>Missing data</h2>
+<div style="background:#f9f9f9;border:1px solid #e0e0e0;border-radius:4px;padding:10px 14px;margin:6px 0;font-family:monospace;font-size:12px;line-height:1.9">
+  null in a row &rarr; row skipped, not counted as passing<br>
+  usable rows &lt; min_vectors &rarr; signal = unknown<br>
+  unknown signal &rarr; rule = not_applicable (reason names the source)
+</div>
+<p style="font-size:12px;color:#666">Nothing is defaulted. A rule can be written before its dataset exists; it reports <code>not_applicable</code> until the data is there.</p>
+</div>
+
+<div>
+<h2>Grain: how different datasets meet</h2>
+<table style="font-size:12px">
+  <thead><tr><th>Grain</th><th>One value per</th><th>Examples</th></tr></thead>
+  <tbody>
+    <tr><td><code>vector</code></td><td>district × year × onset offset</td><td>stage rainfall, flowering Tmax, day length at panicle initiation, morning temperature at anthesis</td></tr>
+    <tr style="background:#f9f9f9"><td><code>district</code></td><td>district</td><td>soil cluster share, latitude</td></tr>
+  </tbody>
+</table>
+
+<h2>Adding things later</h2>
+<table style="font-size:12px">
+  <thead><tr><th>To add</th><th>Needs</th></tr></thead>
+  <tbody>
+    <tr><td>A morphological or phenological trait</td><td>1 JSON in <code>attributes/</code></td></tr>
+    <tr style="background:#f9f9f9"><td>A CSV keyed by district (+ year, offset)</td><td>1 JSON in <code>sources/</code></td></tr>
+    <tr><td>A measurement on existing variables</td><td>1 JSON in <code>signals/</code></td></tr>
+    <tr style="background:#f9f9f9"><td>A rule</td><td>1 JSON in <code>definitions/</code></td></tr>
+    <tr><td>A computed or oddly shaped dataset</td><td>1 Python loader + its JSON</td></tr>
+    <tr style="background:#f9f9f9"><td>Rules for another crop</td><td>a new <code>crops/&lt;crop&gt;/</code> folder; rice's files untouched</td></tr>
+  </tbody>
+</table>
+
+<h2>Example: hot mornings at anthesis</h2>
+<p style="font-size:12px;color:#666">ERA5 daily data holds only the daily maximum, so "above 37 °C in the morning" needs hourly ERA5-Land over each flowering window. Once that CSV exists it is three JSON files: a <code>csv_vector</code> source, a signal (share of seasons above a threshold) and a rule. Proven today on a synthetic CSV in the tests; the hourly export itself is not built yet.</p>
+
+<h2>Checked against the old engine</h2>
+<div class="kpi">
+  <div><span>Scoring runs compared</span><b>24</b></div>
+  <div><span>Rule results</span><b>22,312</b></div>
+  <div class="hl"><span>Differences</span><b>0</b></div>
+  <div><span>Unit tests</span><b>59</b></div>
+</div>
+<p style="font-size:11px;color:#888;margin-top:6px">Karimnagar 2022, short kharif: heat rule still excludes 284 / 24 / 2 of 572 districts for a sensitive / moderate / tolerant variety. <code>python -m tools.rules.audit --crop …</code> runs every signal over every district and prints coverage and percentiles — where a "driest fifth" cut-off comes from.</p>
+</div>
+</div>
+
+<div style="background:#fff8ea;border-left:3px solid #f0d68a;padding:8px 14px;margin-top:10px;font-size:11.5px;border-radius:0 4px 4px 0"><strong>Still calibration, not validated agronomy:</strong> every threshold is a judgement call recorded in that signal's or rule's caveats. The day-length rule is a demonstration of a second data source and ships switched off; its 0.5 h threshold is a placeholder and photoperiod sensitivity is not extracted from the passports, so it has to be typed in. Authoring guide: <code>docs/RULES.md</code>.</div>
 ` },
 
 ];

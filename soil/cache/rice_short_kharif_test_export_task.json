@@ -1,0 +1,33 @@
+{
+  "description": "soil_clusters_rice_short_kharif_test",
+  "asset_id": "projects/agri-503112/assets/soil_clusters_rice_short_kharif_test",
+  "feature_cols": [
+    "clay_0_5",
+    "clay_5_15",
+    "clay_15_30",
+    "silt_0_5",
+    "silt_5_15",
+    "silt_15_30",
+    "sand_0_5",
+    "sand_5_15",
+    "sand_15_30",
+    "phh2o_0_5",
+    "phh2o_5_15",
+    "phh2o_15_30",
+    "soc_0_5",
+    "soc_5_15",
+    "nitrogen_0_5",
+    "nitrogen_5_15",
+    "cec_0_5",
+    "cec_5_15",
+    "bdod_0_5",
+    "bdod_5_15"
+  ],
+  "district_names": [
+    "Chandigarh",
+    "Mahe",
+    "Puri",
+    "Barmer",
+    "Nicobars"
+  ]
+}

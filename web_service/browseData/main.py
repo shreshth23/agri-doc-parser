@@ -12,16 +12,19 @@ from typing import Annotated, Any
 
 from fastapi import FastAPI, HTTPException, Query
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.responses import FileResponse
 from pymongo import ASCENDING, DESCENDING, MongoClient
 from pymongo.errors import ConnectionFailure
 from pydantic import BaseModel
 
 # ── Config ────────────────────────────────────────────────────────────────────
-# MONGO_URI: set this env var on Render to the Atlas connection string
-# (same value as ATLAS_URI in your local .env). Falls back to local Mongo
-# for `uvicorn main:app --reload` during development.
-MONGO_URI  = os.environ.get("MONGO_URI", "mongodb://localhost:27017")
+# Database: MONGO_URI env (e.g. on Render) > ATLAS_URI in <repo>/.env > local
+# Mongo. On the lab PC, MONGO_PROXY in .env tunnels it. See tools/db_config.py.
+import sys
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))  # repo root
+from tools.db_config import mongo_uri  # noqa: E402
+MONGO_URI  = mongo_uri()
 DB_NAME    = "agri_db"
 COLLECTION = "varieties"
 PORT       = int(os.environ.get("PORT", 8000))
@@ -87,6 +90,8 @@ app.add_middleware(
     allow_methods=["GET"],
     allow_headers=["*"],
 )
+# Map responses carry boundary polygons; gzip shrinks them several-fold.
+app.add_middleware(GZipMiddleware, minimum_size=1024)
 
 
 # ── Pydantic response models ──────────────────────────────────────────────────
@@ -287,30 +292,51 @@ def get_locations(
     tolerance:      Annotated[list[str],  Query()] = [],
 ) -> list[dict]:
     """
-    Returns geo data for the filtered variety set.
-    Joins varieties → locations. Used by the map tab.
-    Capped at 1000 records for map performance.
+    Returns geo data for the filtered variety set. Used by the map tab.
+
+    Only human applicants are geotagged (tools/add_applicant_village_points.py),
+    so the filter is narrowed to them before the cap — otherwise company rows
+    used up the cap and the map showed a fraction of the points.
+
+    Many records share one tehsil/district/state outline, so each outline is
+    sent once: the first record of a place carries `applicant_geo.boundary`,
+    the rest carry `applicant_geo.boundary_ref` (same key) and the page links
+    them back up. Outlines are coordinate-rounded and cached per process.
     """
     require_db()
     q = build_query(search, category, crop_name, variety_type, classification,
                     maturity, irrigation, source_pdf, season, state, applicant_type,
                     tolerance)
+    q = {"$and": [q, {"applicant_is_human": True}]} if q else {"applicant_is_human": True}
 
     variety_proj = {"_id": 1, "denomination": 1, "crop_name": 1,
                     "category": 1, "applicant": 1, "applicant_is_human": 1}
-    varieties = list(_col.find(q, variety_proj).limit(1000))
+    varieties = list(_col.find(q, variety_proj).limit(MAP_POINT_LIMIT))
     if not varieties:
         return []
 
     ids = [v["_id"] for v in varieties]
-    locs = {l["_id"]: l for l in _loc_col.find({"_id": {"$in": ids}})}
+    # Points only first: the outlines are ~99% of the collection's bytes and
+    # are heavily duplicated, so they are fetched once per place below.
+    locs = {l["_id"]: l for l in _loc_col.find({"_id": {"$in": ids}}, _POINT_PROJ)}
     var_map = {v["_id"]: v for v in varieties}
+    _load_missing_boundaries(locs)
 
+    sent: set[str] = set()
     result = []
     for vid in ids:
         loc = locs.get(vid)
         if not loc:
             continue
+        geo = dict(loc.get("applicant_geo") or {})
+        key = _boundary_key(geo)
+        if loc.get("has_boundary") and key in _boundary_cache:
+            if key in sent:
+                geo["boundary_ref"] = key
+            else:
+                sent.add(key)
+                geo["boundary"] = _boundary_cache[key]
+                geo["boundary_key"] = key
         var = var_map[vid]
         result.append({
             "_id":              vid,
@@ -319,11 +345,74 @@ def get_locations(
             "category":         var.get("category"),
             "applicant":        var.get("applicant"),
             "applicant_is_human": var.get("applicant_is_human"),
-            "applicant_geo":       loc.get("applicant_geo"),
-            "suitability_states":  loc.get("suitability_states", []),
-            "suitability_districts": loc.get("suitability_districts", []),
+            "applicant_geo":    geo,
         })
     return result
+
+
+# ── Map boundary helpers ──────────────────────────────────────────────────────
+MAP_POINT_LIMIT = 5000          # > all geotagged applicants today (2,965)
+_BOUNDARY_DECIMALS = {"state": 3, "district": 3, "tehsil": 4}   # ~100 m / ~10 m
+_boundary_cache: dict[str, dict] = {}
+# Every applicant_geo field except the outline (see build_location_doc in
+# tools/add_applicant_village_points.py), plus a flag for "has an outline".
+_POINT_PROJ = {
+    **{f"applicant_geo.{f}": 1 for f in (
+        "point", "point_level", "village", "tehsil", "district", "state",
+        "raw_village", "raw_tehsil", "raw_district", "raw_state")},
+    "has_boundary": {"$toBool": {"$ifNull": ["$applicant_geo.boundary", False]}},
+}
+
+
+def _boundary_key(geo: dict) -> str:
+    """Same key the page uses to group records: level + most precise place."""
+    level = geo.get("point_level") or "unresolved"
+    place = geo.get("village") or geo.get("tehsil") or geo.get("district") or geo.get("state") or ""
+    return f"{level}:{geo.get('state') or ''}:{place}"
+
+
+def _round_ring(ring: list, nd: int) -> list:
+    out: list = []
+    for pt in ring:
+        p = [round(pt[0], nd), round(pt[1], nd)]
+        if not out or p != out[-1]:
+            out.append(p)
+    if len(out) >= 2 and out[0] != out[-1]:
+        out.append(out[0])
+    return out if len(out) >= 4 else [[round(c, nd) for c in pt[:2]] for pt in ring]
+
+
+def _round_geometry(g: dict, nd: int) -> dict:
+    t = g.get("type")
+    if t == "Polygon":
+        return {"type": t, "coordinates": [_round_ring(r, nd) for r in g["coordinates"]]}
+    if t == "MultiPolygon":
+        return {"type": t, "coordinates": [[_round_ring(r, nd) for r in poly]
+                                           for poly in g["coordinates"]]}
+    if t == "GeometryCollection":
+        return {"type": t, "geometries": [_round_geometry(x, nd) for x in g.get("geometries", [])]}
+    return g
+
+
+def _load_missing_boundaries(locs: dict) -> None:
+    """Fetch one outline per place not yet cached (one record per place)."""
+    wanted: dict[str, Any] = {}
+    for _id, loc in locs.items():
+        if not loc.get("has_boundary"):
+            continue
+        key = _boundary_key(loc.get("applicant_geo") or {})
+        if key not in _boundary_cache and key not in wanted:
+            wanted[key] = _id
+    if not wanted:
+        return
+    for doc in _loc_col.find({"_id": {"$in": list(wanted.values())}},
+                             {"applicant_geo": 1}):
+        geo = doc.get("applicant_geo") or {}
+        boundary = geo.get("boundary")
+        if boundary:
+            level = geo.get("point_level") or ""
+            _boundary_cache[_boundary_key(geo)] = _round_geometry(
+                boundary, _BOUNDARY_DECIMALS.get(level, 4))
 
 
 # ── Entry point ───────────────────────────────────────────────────────────────

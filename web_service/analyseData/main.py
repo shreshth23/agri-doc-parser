@@ -15,7 +15,12 @@ from fastapi.responses import FileResponse
 from pymongo import MongoClient
 from pymongo.errors import ConnectionFailure
 
-MONGO_URI  = os.environ.get("MONGO_URI", "mongodb://localhost:27017")
+# Database: MONGO_URI env (e.g. on Render) > ATLAS_URI in <repo>/.env > local
+# Mongo. On the lab PC, MONGO_PROXY in .env tunnels it. See tools/db_config.py.
+import sys
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))  # repo root
+from tools.db_config import mongo_uri  # noqa: E402
+MONGO_URI  = mongo_uri()
 DB_NAME    = "agri_db"
 COLLECTION = "varieties"
 LOC_COL    = "locations"

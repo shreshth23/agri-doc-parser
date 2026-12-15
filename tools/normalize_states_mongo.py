@@ -24,9 +24,9 @@ from pymongo.errors import ConnectionFailure
 
 # pan_lookup lives in the same tools/ directory
 import sys
-sys.path.insert(0, str(Path(__file__).resolve().parent))
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))  # repo root, so tools.* resolves
 
-from pan_lookup import load_state_lookup, match_state, normalize, STATE_ALIASES  # noqa: E402
+from tools.pan_lookup import load_state_lookup, match_state, normalize, STATE_ALIASES  # noqa: E402
 
 MONGO_URI  = "mongodb://localhost:27017"
 DB_NAME    = "agri_db"

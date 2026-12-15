@@ -19,9 +19,9 @@ from typing import Any
 ROOT = Path(__file__).resolve().parent.parent
 JSON_DIR = ROOT / "json"
 
-sys.path.insert(0, str(Path(__file__).resolve().parent))
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))  # repo root, so tools.* resolves
 
-from pan_lookup import load_state_lookup, match_state, normalize, STATE_ALIASES  # noqa: E402
+from tools.pan_lookup import load_state_lookup, match_state, normalize, STATE_ALIASES  # noqa: E402
 
 
 # "All India" is a valid variety-data value; pan_lookup maps it to None for

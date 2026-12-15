@@ -1157,6 +1157,21 @@ async function loadMap() {
     return;
   }
 
+  // The API sends each outline once (boundary + boundary_key on the first
+  // record of a place, boundary_ref on the rest); point the rest at it.
+  const outlines = {};
+  data.forEach(d => {
+    const ag = d.applicant_geo;
+    if (ag && ag.boundary_key) outlines[ag.boundary_key] = ag.boundary;
+  });
+  data.forEach(d => {
+    const ag = d.applicant_geo;
+    if (ag && ag.boundary_ref) {
+      ag.boundary = outlines[ag.boundary_ref] || null;
+      ag.boundary_key = ag.boundary_ref;
+    }
+  });
+
   const levelCounts = { village: 0, tehsil: 0, district: 0, state: 0 };
 
   // ── Village points → clustered markers ────────────────────────────────────
@@ -1198,7 +1213,7 @@ async function loadMap() {
     const level = ag.point_level || 'unresolved';
     if (level === 'village') return;
     const place = ag.village || ag.tehsil || ag.district || ag.state || '';
-    const key   = `${level}:${place}`;
+    const key   = ag.boundary_key || `${level}:${place}`;
     if (!polyGroups.has(key)) polyGroups.set(key, { ag, records: [] });
     polyGroups.get(key).records.push(d);
     if (level in levelCounts) levelCounts[level]++;

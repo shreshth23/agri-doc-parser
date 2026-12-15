@@ -21,6 +21,7 @@ Usage:
 """
 
 import argparse
+import os
 import re
 import sys
 import time
@@ -30,9 +31,15 @@ from pymongo import MongoClient, UpdateOne
 from pymongo.errors import BulkWriteError, ConnectionFailure
 from pymongo.server_api import ServerApi
 
+try:
+    from dotenv import load_dotenv
+    load_dotenv(Path(__file__).resolve().parent.parent / ".env")
+except ImportError:
+    pass
+
 # ── Config ────────────────────────────────────────────────────────────────────
-LOCAL_URI   = "mongodb://localhost:27017"
-ATLAS_URI   = "mongodb+srv://shreshth:sh%40123@agri-doc.niuu0sm.mongodb.net/?appName=agri-doc"
+LOCAL_URI   = os.environ.get("MONGO_URI", "mongodb://localhost:27017")
+ATLAS_URI   = os.environ.get("ATLAS_URI", "").strip().strip('"').strip("'")
 DB_NAME     = "agri_db"
 BATCH_SIZE  = 200   # documents per bulk-write batch
 
@@ -160,6 +167,8 @@ def main():
     print("Connecting to local MongoDB …")
     local_client = connect(LOCAL_URI,   "local MongoDB")
     print("Connecting to MongoDB Atlas …")
+    if not ATLAS_URI:
+        sys.exit("ATLAS_URI is not set. Add it to .env (see .env.example).")
     atlas_client = connect(ATLAS_URI,   "MongoDB Atlas")
     print()
 

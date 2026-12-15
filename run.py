@@ -14,11 +14,18 @@ Steps per PDF:
      agri_db.locations never drifts out of sync with agri_db.varieties)
   4. Move PDF: todo/ → data/
 
-Skipped steps:
-  - sync_to_atlas
+Step 3 is what fills agri_db.locations, which the portal's map tab
+(web_service/browseData, GET /api/locations) and the analysis page read.
 
 Usage:
-    python run.py
+    python run.py                          # process todo/ PDFs → local MongoDB
+    python run.py --target atlas           # same, but write straight to Atlas
+    python run.py --db-only                # no PDFs: re-push every json/*.json,
+                                           # normalize, and rebuild locations
+    python run.py --db-only --target atlas # refresh the deployed portal's data
+
+--target atlas reads ATLAS_URI from .env (never hard-code it). The default
+target is $MONGO_URI, else mongodb://localhost:27017.
 
 The stem for output dirs / JSON files is the PDF filename without extension.
 Example: "pvjjune2026sign.pdf" → stem "pvjjune2026sign",
@@ -136,8 +143,19 @@ def run_extraction(pdf_path: Path, stem: str) -> bool:
     return True
 
 
-def push_to_mongo(stems_done: list[str]):
-    """Step 3: push JSON files for the given stems to MongoDB and normalize states."""
+def resolve_mongo_uri(target: str) -> str:
+    """Connection string for --target local|atlas (see tools/db_config.py)."""
+    from tools import db_config
+    if target == "atlas":
+        uri = db_config.atlas_uri()   # also tunnels via MONGO_PROXY on the lab PC
+        if not uri:
+            sys.exit("ATLAS_URI is not set. Add it to .env (see .env.example).")
+        return uri
+    return os.environ.get("MONGO_URI", db_config.LOCAL_URI)
+
+
+def push_to_mongo(stems_done: list[str], target: str = "local"):
+    """Step 3: push JSON for the given stems, normalize, and rebuild agri_db.locations."""
     from pymongo import MongoClient
     from pymongo.errors import ConnectionFailure, DuplicateKeyError
     from normalize_states_mongo       import run_normalize
@@ -145,16 +163,17 @@ def push_to_mongo(stems_done: list[str]):
     from extract_year_mongo           import run_extract_year
     import hashlib
 
-    MONGO_URI  = os.environ.get("MONGO_URI", "mongodb://localhost:27017")
+    MONGO_URI  = resolve_mongo_uri(target)
     DB_NAME    = "agri_db"
     COLLECTION = "varieties"
 
+    from tools import db_config
     print(f"\n{'='*60}")
-    print(f"  Pushing to MongoDB: {MONGO_URI}")
+    print(f"  Pushing to MongoDB: {db_config.safe(MONGO_URI)}")
     print(f"{'='*60}")
 
     try:
-        client = MongoClient(MONGO_URI, serverSelectionTimeoutMS=5000)
+        client = MongoClient(MONGO_URI, **db_config.client_kwargs(MONGO_URI))
         client.admin.command("ping")
     except ConnectionFailure as exc:
         print(f"  [ERROR] Cannot connect to MongoDB: {exc}")
@@ -232,8 +251,25 @@ def move_pdf(pdf_path: Path):
 
 
 def main():
+    import argparse
+    ap = argparse.ArgumentParser(description="PDF -> JSON -> MongoDB pipeline")
+    ap.add_argument("--target", choices=["local", "atlas"], default="local",
+                    help="MongoDB to write to (atlas uses ATLAS_URI from .env)")
+    ap.add_argument("--db-only", action="store_true",
+                    help="skip PDFs; push every json/*.json and rebuild locations")
+    args = ap.parse_args()
+
     OUTPUT_DIR.mkdir(exist_ok=True)
     JSON_DIR.mkdir(exist_ok=True)
+
+    if args.db_only:
+        stems = sorted(p.stem for p in JSON_DIR.glob("*.json"))
+        if not stems:
+            print(f"No JSON files in {JSON_DIR} — nothing to push.")
+            return
+        print(f"--db-only: pushing {len(stems)} JSON file(s) from {JSON_DIR}")
+        push_to_mongo(stems, args.target)
+        return
 
     pending = find_pending_pdfs()
 
@@ -266,7 +302,7 @@ def main():
             print(f"  [FAIL] {pdf.name} — keeping in todo/, not moving to data/")
 
     if succeeded:
-        push_to_mongo(succeeded)
+        push_to_mongo(succeeded, args.target)
 
     print(f"\n{'='*60}")
     print(f"  Done.  Succeeded: {len(succeeded)}  Failed: {len(failed)}")

@@ -1,0 +1,13 @@
+{
+  "id": "era5_anthesis",
+  "loader": "csv_vector",
+  "grain": "vector",
+  "kind": "anthesis temperature",
+  "name": "Air temperature in the flowering hours",
+  "description": "Highest ERA5-Land hourly air temperature at 09:30, 10:30 or 11:30 IST across the flowering-stage dates. Built by tools/era5/build_anthesis.py from era5/morning_soi; the window is recorded in era5/anthesis_soi/manifest.json.",
+  "path": "era5/anthesis_soi/anthesis_{year}_{duration}_{crop}_on{offset}.csv",
+  "key": "ADM2_CODE",
+  "provides": {
+    "s5_anthesis_tmax_C": {"unit": "C", "stage": "s5", "description": "Highest temperature in the flowering hours of the flowering stage"}
+  }
+}

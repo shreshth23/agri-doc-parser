@@ -1,0 +1,26 @@
+{
+  "stage": "s5",
+  "from": "era5/weekly_soi (weekly_temp_min_C)",
+  "rows_with_value": {
+    "2021": {
+      "with_value": 6561,
+      "total": 6579
+    },
+    "2022": {
+      "with_value": 6561,
+      "total": 6579
+    },
+    "2023": {
+      "with_value": 6561,
+      "total": 6579
+    },
+    "2024": {
+      "with_value": 6561,
+      "total": 6579
+    },
+    "2025": {
+      "with_value": 6561,
+      "total": 6579
+    }
+  }
+}

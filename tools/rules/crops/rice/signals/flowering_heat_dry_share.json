@@ -1,0 +1,84 @@
+{
+  "id": "flowering_heat_dry_share",
+  "name": "Share of seasons that are hot in the flowering hours and dry",
+  "description": "Of the district's year x onset-offset cases, the share where the flowering-hours temperature is above threshold_c and the flowering-stage soil moisture is below the cut-off, in the same season.",
+  "stage": "s5",
+  "kind": "heat and water",
+  "unit": "share",
+  "needs": [
+    "s5_anthesis_tmax_C",
+    "s5_soil_moisture",
+    "duration_class"
+  ],
+  "args": {
+    "threshold_c": {
+      "type": "number",
+      "unit": "C",
+      "description": "Temperature that counts as hot"
+    },
+    "max_soil_moisture_by_duration": {
+      "type": "table",
+      "unit": "m3/m3",
+      "description": "Soil-moisture cut-off per duration class"
+    }
+  },
+  "per_vector": [
+    {
+      "name": "hot_and_dry",
+      "expr": {
+        "and": [
+          {
+            "gt": [
+              {
+                "var": "s5_anthesis_tmax_C"
+              },
+              {
+                "var": "threshold_c"
+              }
+            ]
+          },
+          {
+            "lt": [
+              {
+                "var": "s5_soil_moisture"
+              },
+              {
+                "lookup": [
+                  {
+                    "var": "max_soil_moisture_by_duration"
+                  },
+                  {
+                    "var": "duration_class"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ],
+  "aggregate": {
+    "op": "share_true",
+    "of": "hot_and_dry"
+  },
+  "min_vectors": 3,
+  "audit": [
+    {
+      "threshold_c": 33,
+      "max_soil_moisture_by_duration": {
+        "short": 0.359,
+        "medium": 0.347,
+        "long": 0.282
+      }
+    },
+    {
+      "threshold_c": 36,
+      "max_soil_moisture_by_duration": {
+        "short": 0.359,
+        "medium": 0.347,
+        "long": 0.282
+      }
+    }
+  ]
+}

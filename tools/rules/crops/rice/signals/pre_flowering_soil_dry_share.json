@@ -1,0 +1,58 @@
+{
+  "id": "pre_flowering_soil_dry_share",
+  "name": "Share of seasons with dry soil before flowering",
+  "description": "Of the district's year x onset-offset cases, the share whose mean soil moisture over panicle initiation + booting is below the cut-off for the crop's duration class.",
+  "stage": "s3+s4",
+  "kind": "water",
+  "unit": "share",
+  "needs": [
+    "pre_flowering_soil_moisture",
+    "duration_class"
+  ],
+  "args": {
+    "max_soil_moisture_by_duration": {
+      "type": "table",
+      "unit": "m3/m3",
+      "description": "Soil-moisture cut-off per duration class"
+    }
+  },
+  "per_vector": [
+    {
+      "name": "dry",
+      "expr": {
+        "lt": [
+          {
+            "var": "pre_flowering_soil_moisture"
+          },
+          {
+            "lookup": [
+              {
+                "var": "max_soil_moisture_by_duration"
+              },
+              {
+                "var": "duration_class"
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ],
+  "aggregate": {
+    "op": "share_true",
+    "of": "dry"
+  },
+  "min_vectors": 3,
+  "audit": [
+    {
+      "max_soil_moisture_by_duration": {
+        "short": 0.327,
+        "medium": 0.351,
+        "long": 0.343
+      }
+    }
+  ],
+  "caveats": [
+    "The cut-off is the driest fifth of India's seasons, so it is relative: it does not by itself mean the crop is short of water."
+  ]
+}

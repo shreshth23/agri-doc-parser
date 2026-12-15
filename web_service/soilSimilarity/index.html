@@ -1,0 +1,463 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Soil Similarity Explorer</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<style>
+:root { --bg:#0d0f14; --surface:#151820; --surface2:#1b1f2a; --border:#252a38; --text:#e2e6f0; --muted:#8089a8; --accent:#4f8ef7; --warn:#e8b04a; --bad:#ffb4bd; }
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: system-ui, sans-serif; background: var(--bg); color: var(--text); font-size: 13px; display: flex; height: 100vh; overflow: hidden; }
+#side { width: 560px; min-width: 420px; background: var(--surface); border-right: 1px solid var(--border); display: flex; flex-direction: column; }
+header { padding: 12px 14px; border-bottom: 1px solid var(--border); }
+h1 { font-size: 15px; }
+.sub { color: var(--muted); font-size: 11.5px; margin-top: 3px; }
+.ctl { padding: 10px 14px; border-bottom: 1px solid var(--border); display: grid; gap: 8px; }
+.ctl .line { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.ctl .lbl { color: var(--muted); font-size: 11.5px; min-width: 70px; }
+input[type=text] { padding: 6px 8px; background: var(--bg); border: 1px solid var(--border); color: var(--text); border-radius: 6px; font: inherit; }
+#src { flex: 1; min-width: 220px; }
+#filter { flex: 1; }
+.seg { display: inline-flex; border: 1px solid var(--border); border-radius: 6px; overflow: hidden; }
+.seg button { background: var(--bg); border: 0; color: var(--muted); padding: 5px 10px; cursor: pointer; font: inherit; }
+.seg button.on { background: var(--accent); color: #fff; }
+button.plain { background: var(--bg); border: 1px solid var(--border); color: var(--text); border-radius: 6px; padding: 5px 9px; cursor: pointer; font: inherit; }
+button.plain:hover { border-color: var(--accent); }
+.hint { color: var(--muted); font-size: 11px; line-height: 1.45; }
+#source-card { padding: 10px 14px; border-bottom: 1px solid var(--border); display: none; }
+#source-card h2 { font-size: 14px; }
+#tbl-wrap { flex: 1; overflow-y: auto; overflow-x: hidden; }
+table { width: 100%; border-collapse: collapse; }
+thead th { position: sticky; top: 0; z-index: 1; background: var(--surface2); color: var(--muted); font-weight: 600; font-size: 11px; text-transform: uppercase; letter-spacing: .03em; padding: 7px 8px; white-space: nowrap; text-align: left; cursor: pointer; user-select: none; border-bottom: 1px solid var(--border); }
+thead th.num, td.num { text-align: right; }
+thead th.sorted { color: var(--text); }
+tbody tr { cursor: pointer; }
+tbody tr:hover { background: var(--surface2); }
+tbody tr.sel { background: #1d2a44; }
+td { padding: 5px 8px; border-bottom: 1px solid #1c2030; white-space: nowrap; }
+td.rank { color: var(--muted); width: 38px; }
+td.state { color: var(--muted); max-width: 120px; overflow: hidden; text-overflow: ellipsis; }
+td.num { font-variant-numeric: tabular-nums; }
+td.num.main { font-weight: 600; }
+.scorebar { display: inline-block; width: 30px; height: 6px; background: #232838; border-radius: 3px; margin-left: 6px; vertical-align: middle; overflow: hidden; }
+.scorebar i { display: block; height: 100%; }
+.badge { color: var(--warn); font-size: 11px; margin-left: 4px; }
+#empty { padding: 30px 16px; color: var(--muted); text-align: center; }
+#map { flex: 1; background: var(--bg); }
+#legend { position: absolute; z-index: 1000; left: 576px; bottom: 18px; background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; font-size: 11px; color: var(--muted); display: none; }
+#legend .ramp { width: 180px; height: 8px; border-radius: 4px; margin: 5px 0 3px; }
+#legend .ends { display: flex; justify-content: space-between; }
+#cmp { position: absolute; z-index: 1100; right: 12px; top: 12px; width: 410px; max-height: calc(100vh - 24px); overflow-y: auto; background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 12px; display: none; }
+#cmp h3 { font-size: 13.5px; padding-right: 20px; }
+#cmp .close { position: absolute; right: 10px; top: 8px; background: none; border: 0; color: var(--muted); font-size: 16px; cursor: pointer; }
+.tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 10px 0; }
+.tile { background: var(--bg); border: 1px solid var(--border); border-radius: 8px; padding: 8px; }
+.tile .v { font-size: 18px; font-weight: 700; }
+.tile .k { color: var(--muted); font-size: 11px; }
+.tile.on { border-color: var(--accent); }
+.cbar { display: grid; grid-template-columns: 30px 1fr 1fr; gap: 6px; align-items: center; margin: 3px 0; font-size: 11px; }
+.cbar .h { color: var(--muted); font-size: 10.5px; text-transform: uppercase; }
+.cbar .t { position: relative; height: 13px; background: #1c2030; border-radius: 3px; overflow: hidden; }
+.cbar .t i { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 3px; }
+.cbar .t span { position: absolute; right: 4px; top: 0; font-size: 10px; line-height: 13px; color: var(--text); text-shadow: 0 0 3px #000; }
+.cprops { color: var(--muted); font-size: 10.5px; margin: -1px 0 5px 36px; }
+/* Soft-cosine matrix: source clusters (rows) x target clusters (columns) */
+.kx { margin-top: 12px; border-top: 1px solid var(--border); padding-top: 10px; }
+.kx h4 { font-size: 12.5px; margin-bottom: 3px; }
+.kx .why { color: var(--muted); font-size: 11px; line-height: 1.45; margin-bottom: 8px; }
+.kx table { border-collapse: separate; border-spacing: 2px; margin: 0 auto; }
+.kx th { font-size: 10px; color: var(--muted); font-weight: 600; text-align: center; padding: 0 2px; white-space: nowrap; }
+.kx th.rh { text-align: left; }
+.kx th .sw { display: inline-block; width: 8px; height: 8px; border-radius: 2px; margin-right: 3px; vertical-align: middle; }
+.kx th .sh { display: block; font-weight: 400; font-size: 9.5px; }
+.kx td { width: 38px; height: 26px; text-align: center; font-size: 11px; font-variant-numeric: tabular-nums; border-radius: 4px; cursor: default; }
+.kx td.same { outline: 1.5px solid #e2e6f0; outline-offset: -1.5px; font-weight: 700; }
+.kx td.big { box-shadow: inset 0 0 0 2px #ffd166; }
+.kx .calc { background: var(--bg); border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; margin-top: 9px; font-size: 11.5px; line-height: 1.7; }
+.kx .calc b { color: var(--text); }
+.kx .key { color: var(--muted); font-size: 10.5px; margin-top: 6px; line-height: 1.5; }
+.kx .key i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; vertical-align: -1px; margin: 0 3px 0 8px; }
+.kx details { margin-top: 10px; font-size: 11px; color: var(--muted); }
+.kx details summary { cursor: pointer; color: var(--text); }
+.kfull { display: grid; gap: 1px; margin-top: 6px; }
+.kfull div { height: 13px; font-size: 7.5px; line-height: 13px; text-align: center; color: var(--muted); }
+.kfull div.c { border-radius: 2px; }
+.kfull div.on { outline: 1px solid #ffd166; outline-offset: -1px; }
+.kfull div.c:hover, .kx td:hover { outline: 2px solid #ffffff; outline-offset: -1px; }
+.kfull div.lab.hl { color: #ffffff !important; font-weight: 700; background: #2b3550; border-radius: 2px; }
+#ktip { position: fixed; z-index: 1300; pointer-events: none; display: none; background: #0b0e14; border: 1px solid #3a4256;
+  border-radius: 7px; padding: 7px 9px; font-size: 11px; line-height: 1.5; color: var(--text); max-width: 300px; box-shadow: 0 4px 14px rgba(0,0,0,.5); }
+#ktip .s { font-size: 13px; font-weight: 700; }
+#ktip .m { color: var(--muted); }
+#msg { position: absolute; z-index: 1200; left: 576px; top: 12px; background: #3a1d22; border: 1px solid #7a2f3a; color: var(--bad); padding: 8px 12px; border-radius: 8px; display: none; max-width: 520px; font-size: 12px; }
+</style>
+</head>
+<body>
+<div id="side">
+  <header>
+    <h1>Soil similarity explorer</h1>
+    <p class="sub" id="sub">loading…</p>
+  </header>
+  <div class="ctl">
+    <div class="line">
+      <span class="lbl">Source</span>
+      <input type="text" id="src" list="dl" placeholder="Type a district, e.g. Karnal, Haryana">
+      <datalist id="dl"></datalist>
+    </div>
+    <div class="line">
+      <span class="lbl">Rank by</span>
+      <div class="seg" id="method">
+        <button data-m="cosine" class="on">Cosine</button>
+        <button data-m="soft">Soft cosine</button>
+      </div>
+      <button class="plain" id="csv" disabled>Download CSV</button>
+    </div>
+    <div class="line">
+      <span class="lbl">Filter</span>
+      <input type="text" id="filter" placeholder="District or state name">
+    </div>
+    <p class="hint">Each district's soil is its share of pixels in each of the <b id="k">K</b> national soil clusters.
+      <b>Cosine</b> compares those shares directly, so different clusters count as unrelated.
+      <b>Soft cosine</b> gives partial credit when two districts' clusters are close in soil properties (σ = <span id="sigma">–</span>).
+      ⚠ = fewer than <span id="lowpx">100</span> soil pixels.</p>
+  </div>
+  <div id="source-card"></div>
+  <div id="tbl-wrap">
+    <div id="empty">Pick a source district to rank every other district by soil similarity.</div>
+    <table id="tbl" style="display:none">
+      <thead><tr id="thead"></tr></thead>
+      <tbody id="tbody"></tbody>
+    </table>
+  </div>
+</div>
+<div id="map"></div>
+<div id="legend"><span id="legend-label">cosine similarity %</span><div class="ramp" id="ramp"></div><div class="ends"><span>0</span><span>50</span><span>100</span></div></div>
+<div id="cmp"></div>
+<div id="msg"></div>
+<div id="ktip"></div>
+<script>
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+function showMsg(t) { $("msg").textContent = t || ""; $("msg").style.display = t ? "block" : "none"; }
+
+// Same single-hue ramp as the district scoring page (dark = low, light = high).
+const SEQ_LOW = [0x0d, 0x36, 0x6b], SEQ_HIGH = [0xcd, 0xe2, 0xfb];
+function seqColor(pct) {
+  const t = Math.max(0, Math.min(1, pct / 100)), lerp = (a, b) => Math.round(a + (b - a) * t);
+  return `rgb(${lerp(SEQ_LOW[0], SEQ_HIGH[0])},${lerp(SEQ_LOW[1], SEQ_HIGH[1])},${lerp(SEQ_LOW[2], SEQ_HIGH[2])})`;
+}
+$("ramp").style.background = `linear-gradient(90deg, ${seqColor(0)}, ${seqColor(50)}, ${seqColor(100)})`;
+
+const METHOD_LABEL = { cosine: "Cosine", soft: "Soft cosine" };
+const FLAG_TEXT = { low_pixels: "fewer than 100 soil pixels — shares rest on little data", no_soil: "no SoilGrids pixels — no soil vector" };
+let districts = [], byLabel = new Map(), byCode = new Map(), clusters = [];
+let method = "cosine", source = null, rows = [], sortKey = null, sortDir = -1, selected = null;
+let geoLayer = null, layerByCode = new Map();
+
+const COLUMNS = [
+  { key: "rank", label: "#", cls: "rank", sortable: false },
+  { key: "district", label: "District" },
+  { key: "state", label: "State" },
+  { key: "cosine_pct", label: "Cosine %", num: true },
+  { key: "soft_pct", label: "Soft %", num: true },
+];
+const scoreKey = () => method + "_pct";
+
+// ── Map ──────────────────────────────────────────────────────────────────────
+const map = L.map("map", { zoomControl: true, preferCanvas: true }).setView([22.5, 80], 5);
+map.attributionControl.addAttribution("SoilGrids · Survey of India districts");
+
+function featureStyle(f) {
+  const code = f.properties.ADM2_CODE;
+  if (source && code === source.code) return { color: "#ffd166", weight: 2.5, fillColor: "#ffd166", fillOpacity: 0.85 };
+  const r = rowsByCode.get(code), v = r ? r[scoreKey()] : null;
+  const isSel = selected === code;
+  return { color: isSel ? "#ffffff" : "#0d0f14", weight: isSel ? 2.5 : 0.4, opacity: 1,
+           fillColor: v == null ? "#3a3f4b" : seqColor(v), fillOpacity: source ? 0.85 : 0.25 };
+}
+let rowsByCode = new Map();
+function restyleMap() { if (geoLayer) geoLayer.setStyle(featureStyle); if (selected && layerByCode.get(selected)) layerByCode.get(selected).bringToFront(); }
+
+async function loadGeo() {
+  const geo = await (await fetch("api/geo")).json();
+  geoLayer = L.geoJSON(geo, {
+    style: featureStyle,
+    onEachFeature: (f, layer) => {
+      const p = f.properties;
+      layerByCode.set(p.ADM2_CODE, layer);
+      layer.on("mouseover", () => {
+        const r = rowsByCode.get(p.ADM2_CODE);
+        const extra = source && p.ADM2_CODE === source.code ? "source district"
+          : r ? `cosine ${fmt(r.cosine_pct)} · soft ${fmt(r.soft_pct)}` : "";
+        layer.bindTooltip(`<b>${esc(p.ADM2_NAME)}</b>, ${esc(p.ADM1_NAME)}${extra ? "<br>" + extra : ""}`, { sticky: true }).openTooltip();
+      });
+      layer.on("click", () => {
+        if (!source) { setSource(p.ADM2_CODE); return; }
+        if (p.ADM2_CODE !== source.code) openCompare(p.ADM2_CODE);
+      });
+    },
+  }).addTo(map);
+}
+
+// ── Table ────────────────────────────────────────────────────────────────────
+const fmt = v => v == null ? "—" : `${v.toFixed(1)}%`;
+function renderHead() {
+  $("thead").innerHTML = COLUMNS.map(c => {
+    const on = c.key === sortKey, arrow = on ? (sortDir < 0 ? " ▼" : " ▲") : "";
+    return `<th data-k="${c.key}" class="${c.num ? "num" : ""} ${on ? "sorted" : ""}">${c.label}${arrow}</th>`;
+  }).join("");
+  $("thead").querySelectorAll("th").forEach(th => {
+    const c = COLUMNS.find(x => x.key === th.dataset.k);
+    if (c.sortable === false) return;
+    th.onclick = () => { if (sortKey === c.key) sortDir = -sortDir; else { sortKey = c.key; sortDir = c.num ? -1 : 1; } renderTable(); };
+  });
+}
+// Scores are rounded to 0.1, so many tie near 100: ties break on the other
+// measure, then on name — the same order the rank column uses.
+const otherKey = k => k === "cosine_pct" ? "soft_pct" : "cosine_pct";
+function compareRows(k, dir) {
+  return (a, b) => {
+    const x = a[k], y = b[k];
+    if (x == null || y == null) return (x == null) - (y == null);   // missing scores always last
+    if (typeof x === "string") return dir * x.localeCompare(y) || a.label.localeCompare(b.label);
+    return dir * (x - y) || dir * ((a[otherKey(k)] ?? 0) - (b[otherKey(k)] ?? 0)) || a.label.localeCompare(b.label);
+  };
+}
+function sortedRows() { return [...rows].sort(compareRows(sortKey, sortDir)); }
+function visibleRows() {
+  const q = $("filter").value.trim().toLowerCase();
+  const all = sortedRows();
+  return q ? all.filter(r => r.label.toLowerCase().includes(q)) : all;
+}
+function renderTable() {
+  renderHead();
+  const main = scoreKey();
+  // Rank = position by the chosen measure, whatever column the table is sorted on.
+  const rankOf = new Map(rows.filter(r => r[main] != null).sort(compareRows(main, -1)).map((r, i) => [r.code, i + 1]));
+  $("tbody").innerHTML = visibleRows().map(r => {
+    const cell = k => {
+      const v = r[k], isMain = k === main;
+      const bar = v == null ? "" : `<span class="scorebar"><i style="width:${v}%;background:${seqColor(v)}"></i></span>`;
+      return `<td class="num ${isMain ? "main" : ""}">${fmt(v)}${isMain ? bar : ""}</td>`;
+    };
+    const badge = r.flag ? `<span class="badge" title="${esc(FLAG_TEXT[r.flag])}">⚠</span>` : "";
+    return `<tr data-code="${r.code}" class="${r.code === selected ? "sel" : ""}">
+      <td class="rank">${rankOf.get(r.code) ?? "—"}</td><td>${esc(r.district)}${badge}</td>
+      <td class="state" title="${esc(r.state)}">${esc(r.state)}</td>${cell("cosine_pct")}${cell("soft_pct")}</tr>`;
+  }).join("");
+  $("tbody").querySelectorAll("tr").forEach(tr => tr.onclick = () => openCompare(+tr.dataset.code, true));
+}
+
+// ── Source ───────────────────────────────────────────────────────────────────
+function clusterBars(list, max = 6) {
+  return list.slice(0, max).map(c => `<div class="cbar" style="grid-template-columns:30px 1fr"><span>c${c.id}</span>
+    <div class="t"><i style="width:${c.share_pct}%;background:#${c.color}"></i><span>${c.share_pct}%</span></div></div>`).join("");
+}
+async function setSource(code, { pushUrl = true } = {}) {
+  showMsg("");
+  const res = await fetch(`api/similar?code=${code}`), data = await res.json();
+  if (!res.ok) { showMsg(data.detail || "request failed"); return; }
+  source = data.source; rows = data.results; selected = null;
+  rowsByCode = new Map(rows.map(r => [r.code, r]));
+  sortKey = scoreKey(); sortDir = -1;
+  $("src").value = source.label;
+  const sc = $("source-card"); sc.style.display = "block";
+  sc.innerHTML = `<h2>${esc(source.district)} <span style="color:var(--muted);font-weight:400">· ${esc(source.state)}</span></h2>
+    <div class="sub" style="margin-bottom:6px">${source.pixels.toLocaleString()} soil pixels · ${source.clusters.length} clusters present${source.flag ? " · ⚠ " + esc(FLAG_TEXT[source.flag]) : ""}</div>
+    ${clusterBars(source.clusters, 5)}`;
+  $("empty").style.display = "none"; $("tbl").style.display = "table";
+  $("csv").disabled = false; $("legend").style.display = "block";
+  $("cmp").style.display = "none";
+  renderTable(); restyleMap();
+  const layer = layerByCode.get(source.code);
+  if (layer) { layer.bringToFront(); map.fitBounds(layer.getBounds(), { maxZoom: 7, padding: [200, 200] }); }
+  if (pushUrl) writeUrl();
+}
+
+// ── Compare panel ────────────────────────────────────────────────────────────
+async function openCompare(code, zoom = false) {
+  selected = code;
+  $("tbody").querySelectorAll("tr").forEach(tr => tr.classList.toggle("sel", +tr.dataset.code === code));
+  restyleMap();
+  const layer = layerByCode.get(code);
+  if (zoom && layer) map.panTo(layer.getBounds().getCenter());
+  const r = rowsByCode.get(code);
+  const res = await fetch(`api/district?code=${code}`), target = await res.json();
+  if (!res.ok) { showMsg(target.detail || "request failed"); return; }
+  const share = (list, id) => (list.find(c => c.id === id) || {}).share_pct || 0;
+  // Clusters of either district, biggest combined share first.
+  const ids = [...new Set([...source.clusters, ...target.clusters].map(c => c.id))]
+    .filter(id => share(source.clusters, id) + share(target.clusters, id) >= 0.1)   // drop clusters that round to 0%
+    .sort((a, b) => (share(source.clusters, b) + share(target.clusters, b)) - (share(source.clusters, a) + share(target.clusters, a)));
+  const legend = id => clusters[id] || {};
+  const bars = ids.map(id => {
+    const s = share(source.clusters, id), t = share(target.clusters, id), col = "#" + legend(id).color;
+    const props = Object.entries(legend(id).props || {}).map(([k, v]) => `${k} ${v}`).join(" · ");
+    return `<div class="cbar"><span>c${id}</span>
+      <div class="t"><i style="width:${s}%;background:${col}"></i><span>${s ? s + "%" : ""}</span></div>
+      <div class="t"><i style="width:${t}%;background:${col}"></i><span>${t ? t + "%" : ""}</span></div></div>
+      <div class="cprops">${props}</div>`;
+  }).join("");
+  const box = $("cmp"); box.style.display = "block";
+  box.innerHTML = `<button class="close" onclick="closeCompare()">×</button>
+    <h3>${esc(source.district)} → ${esc(target.district)}</h3>
+    <div class="sub">${esc(target.state)} · ${target.pixels.toLocaleString()} soil pixels${target.flag ? ` · <span style="color:var(--warn)">⚠ ${esc(FLAG_TEXT[target.flag])}</span>` : ""}</div>
+    <div class="tiles">
+      <div class="tile ${method === "cosine" ? "on" : ""}"><div class="v">${fmt(r?.cosine_pct)}</div><div class="k">Cosine similarity</div></div>
+      <div class="tile ${method === "soft" ? "on" : ""}"><div class="v">${fmt(r?.soft_pct)}</div><div class="k">Soft cosine similarity</div></div>
+    </div>
+    <div class="cbar"><span></span><span class="h">${esc(source.district)}</span><span class="h">${esc(target.district)}</span></div>
+    ${bars || '<div class="sub">No soil clusters.</div>'}
+    <div class="kx" id="kx"><div class="why">Loading cluster similarity matrix…</div></div>`;
+  renderKernel(code, target).catch(e => { $("kx").innerHTML = `<div class="why">Matrix unavailable: ${esc(String(e))}</div>`; });
+}
+
+// ── Matrix hover tooltip (instant; native title tooltips lag and are easy to miss on 13 px cells)
+function clusterLine(id) {
+  const props = Object.entries((clusters[id] || {}).props || {}).map(([k, v]) => `${k} ${v}`).join(" · ");
+  return `<span style="color:#${(clusters[id] || {}).color || "888"}">■</span> <b>c${id}</b> <span class="m">${esc(props)}</span>`;
+}
+function kxHover(e) {
+  const tip = $("ktip"), cell = e.target.closest("[data-i]");
+  document.querySelectorAll(".kfull .lab.hl").forEach(x => x.classList.remove("hl"));
+  if (!cell || !kernelCache) { tip.style.display = "none"; return; }
+  const i = +cell.dataset.i, j = +cell.dataset.j, S = kernelCache.S[i][j], d = kernelCache.d[i][j];
+  document.querySelectorAll(`.kfull .lr${i}, .kfull .lc${j}`).forEach(x => x.classList.add("hl"));
+  let html = `<div class="s">c${i} × c${j}: S = ${S.toFixed(3)}</div>` +
+    `<div class="m">centroid distance d = ${d.toFixed(2)} &nbsp;·&nbsp; exp(−${d.toFixed(2)}² / 2·${kernelCache.sigma}²)${i === j ? " — same cluster" : ""}</div>` +
+    `<div style="margin-top:4px">${clusterLine(i)}</div><div>${clusterLine(j)}</div>`;
+  if (cell.dataset.part != null) {
+    html += `<div style="margin-top:4px">contribution p<sub>${i}</sub>·S·q<sub>${j}</sub> = <b>${(+cell.dataset.part).toFixed(4)}</b>` +
+      ` <span class="m">(${(100 * cell.dataset.share).toFixed(0)}% of pᵀSq)</span></div>`;
+  }
+  tip.innerHTML = html;
+  tip.style.display = "block";
+  const w = tip.offsetWidth, h = tip.offsetHeight;
+  let x = e.clientX - w - 14, y = e.clientY + 14;   // left of the cursor: the panel sits at the right edge
+  if (x < 8) x = e.clientX + 14;
+  if (y + h > innerHeight - 8) y = e.clientY - h - 14;
+  tip.style.left = `${x}px`; tip.style.top = `${y}px`;
+}
+document.addEventListener("mousemove", e => { if (e.target.closest && e.target.closest("#kx")) kxHover(e); else $("ktip").style.display = "none"; });
+
+// ── Soft cosine, spelled out ────────────────────────────────────────────────
+// S_ij = exp(-d_ij^2 / 2 sigma^2), d_ij = distance between the centroids of
+// clusters i and j in the normalised 20-property soil space. Plain cosine is
+// the special case S = identity (only the same cluster counts).
+let kernelCache = null;
+const MATRIX_MIN_SHARE = 0.01;   // clusters under 1% of a district are left out of the drawn block (still in the score)
+const ink = v => v >= 0.55 ? "#0b1220" : "#e2e6f0";
+const f3 = x => x.toFixed(3);
+async function renderKernel(code, target) {
+  const [pair, full] = await Promise.all([
+    fetch(`api/pair?source=${source.code}&target=${code}`).then(r => r.ok ? r.json() : r.json().then(e => Promise.reject(e.detail))),
+    kernelCache || fetch("api/kernel").then(r => r.json()).then(k => (kernelCache = k)),
+  ]);
+  if (selected !== code) return;   // another district was clicked meanwhile
+  const ri = pair.rows.map((r, i) => i).filter(i => pair.rows[i].share >= MATRIX_MIN_SHARE);
+  const ci = pair.cols.map((c, j) => j).filter(j => pair.cols[j].share >= MATRIX_MIN_SHARE);
+  const hidden = (pair.rows.length - ri.length) + (pair.cols.length - ci.length);
+  const swatch = id => `<span class="sw" style="background:#${(clusters[id] || {}).color || "555"}"></span>`;
+  const pct = x => `${(100 * x).toFixed(1)}%`;
+  const head = `<tr><th class="rh">${esc(source.district)} ↓ · ${esc(target.district)} →</th>` +
+    ci.map(j => `<th>${swatch(pair.cols[j].id)}c${pair.cols[j].id}<span class="sh">${pct(pair.cols[j].share)}</span></th>`).join("") + "</tr>";
+  const body = ri.map(i => {
+    const r = pair.rows[i];
+    return `<tr><th class="rh">${swatch(r.id)}c${r.id} <span style="font-weight:400">${pct(r.share)}</span></th>` + ci.map(j => {
+      const c = pair.cols[j], v = pair.S[i][j], part = pair.contrib[i][j];
+      const share = pair.pSq ? part / pair.pSq : 0;
+      const cls = [r.id === c.id ? "same" : "", share >= 0.1 ? "big" : ""].join(" ");
+      return `<td class="${cls}" style="background:${seqColor(100 * v)};color:${ink(v)}" data-i="${r.id}" data-j="${c.id}" data-part="${part}" data-share="${share}">${v.toFixed(2)}</td>`;
+    }).join("") + "</tr>";
+  }).join("");
+
+  // Full K x K matrix, source rows and target columns marked.
+  const k = full.k, srcIds = new Set(pair.rows.map(r => r.id)), tgtIds = new Set(pair.cols.map(c => c.id));
+  let cells = `<div></div>` + [...Array(k).keys()].map(j => `<div class="lab lc${j}" style="${tgtIds.has(j) ? "color:#ffd166" : ""}">${j}</div>`).join("");
+  for (let i = 0; i < k; i++) {
+    cells += `<div class="lab lr${i}" style="${srcIds.has(i) ? "color:#ffd166" : ""}">${i}</div>`;
+    for (let j = 0; j < k; j++) {
+      const v = full.S[i][j], on = srcIds.has(i) && tgtIds.has(j);
+      cells += `<div class="c${on ? " on" : ""}" style="background:${seqColor(100 * v)}" data-i="${i}" data-j="${j}"></div>`;
+    }
+  }
+
+  $("kx").innerHTML = `
+    <h4>Soft cosine — cluster similarity matrix S</h4>
+    <div class="why">S<sub>ij</sub> = exp(−d<sub>ij</sub>² / 2σ²): how alike clusters i and j are, from the distance d<sub>ij</sub> between their centroids
+      in the normalised 20-property soil space (σ = ${full.sigma}). 1 = same cluster. Hover any cell, here or in the full matrix, for its values.</div>
+    <table>${head}${body}</table>
+    <div class="key"><i style="outline:1.5px solid #e2e6f0;outline-offset:-1.5px"></i>same cluster (all plain cosine sees)<i style="box-shadow:inset 0 0 0 2px #ffd166"></i>≥ 10% of pᵀSq
+      ${hidden ? `<br>${hidden} cluster(s) under 1% of a district are not drawn but are included in the score.` : ""}</div>
+    <div class="calc">
+      p<sup>T</sup>Sq = Σ<sub>i</sub>Σ<sub>j</sub> p<sub>i</sub>S<sub>ij</sub>q<sub>j</sub> = <b>${f3(pair.pSq)}</b>
+      &nbsp;·&nbsp; p<sup>T</sup>Sp = ${f3(pair.pSp)} &nbsp;·&nbsp; q<sup>T</sup>Sq = ${f3(pair.qSq)}<br>
+      soft cosine = ${f3(pair.pSq)} / √(${f3(pair.pSp)} × ${f3(pair.qSq)}) = <b>${pct(pair.soft)}</b><br>
+      <span style="color:var(--muted)">plain cosine (diagonal only, S = identity) = ${pct(pair.cosine)}</span>
+    </div>
+    <details><summary>Full ${k} × ${k} matrix</summary>
+      <div class="kfull" style="grid-template-columns: 14px repeat(${k}, 1fr)">${cells}</div>
+      <div style="margin-top:4px">Rows and columns in gold are the clusters ${esc(source.district)} and ${esc(target.district)} have; the outlined block is the matrix above.</div>
+    </details>`;
+}
+function closeCompare() {
+  selected = null; $("cmp").style.display = "none";
+  $("tbody").querySelectorAll("tr.sel").forEach(tr => tr.classList.remove("sel"));
+  restyleMap();
+}
+
+// ── Controls, URL, CSV ───────────────────────────────────────────────────────
+function setMethod(m) {
+  method = m;
+  document.querySelectorAll("#method button").forEach(b => b.classList.toggle("on", b.dataset.m === m));
+  $("legend-label").textContent = `${METHOD_LABEL[m].toLowerCase()} similarity %`;
+  if (source) { if (sortKey === "cosine_pct" || sortKey === "soft_pct") { sortKey = scoreKey(); sortDir = -1; } renderTable(); restyleMap(); if (selected) openCompare(selected); }
+  writeUrl();
+}
+document.querySelectorAll("#method button").forEach(b => b.onclick = () => setMethod(b.dataset.m));
+$("filter").oninput = () => source && renderTable();
+$("src").onchange = e => {
+  const d = byLabel.get(e.target.value) || districts.filter(x => x.district.toLowerCase() === e.target.value.trim().toLowerCase()).at(0);
+  if (!d) { showMsg(`No SOI district "${e.target.value}" — pick one from the list.`); return; }
+  setSource(d.code);
+};
+function writeUrl() {
+  const u = new URL(location.href);
+  if (source) u.searchParams.set("code", source.code); else u.searchParams.delete("code");
+  u.searchParams.set("method", method);
+  history.replaceState(null, "", u);
+}
+$("csv").onclick = () => {
+  const main = scoreKey();
+  const list = [...rows].sort(compareRows(main, -1));
+  const q = v => `"${String(v ?? "").replace(/"/g, '""')}"`;
+  const lines = [["rank", "adm2_code", "district", "state", "cosine_pct", "soft_pct", "soil_pixels", "flag"].join(",")]
+    .concat(list.map((r, i) => [r[main] == null ? "" : i + 1, r.code, q(r.district), q(r.state), r.cosine_pct ?? "", r.soft_pct ?? "", r.pixels, r.flag ?? ""].join(",")));
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([lines.join("\n")], { type: "text/csv" }));
+  a.download = `soil_similarity_${source.district.replace(/\W+/g, "_")}_${method}.csv`;
+  a.click(); URL.revokeObjectURL(a.href);
+};
+document.addEventListener("keydown", e => { if (e.key === "Escape") closeCompare(); });
+
+async function init() {
+  const res = await fetch("api/districts"), data = await res.json();
+  if (!res.ok) { $("sub").textContent = "not ready"; showMsg(data.detail || "soil files failed to load"); return; }
+  districts = data.districts;
+  districts.forEach(d => { byLabel.set(d.label, d); byCode.set(d.code, d); });
+  $("dl").innerHTML = districts.map(d => `<option value="${esc(d.label)}">`).join("");
+  $("sub").textContent = `${data.cluster_set} · K = ${data.k} · ${districts.length} SOI districts`;
+  $("k").textContent = data.k; $("sigma").textContent = data.sigma; $("lowpx").textContent = data.low_pixels;
+  clusters = (await (await fetch("api/clusters")).json()).clusters;
+  const params = new URLSearchParams(location.search);
+  if (params.get("method") in METHOD_LABEL) setMethod(params.get("method"));
+  const geoDone = loadGeo().catch(e => showMsg("Outlines failed: " + e));
+  const code = +params.get("code");
+  if (code && byCode.has(code)) { await geoDone; setSource(code, { pushUrl: false }); }
+}
+init().catch(e => showMsg(String(e)));
+</script>
+</body>
+</html>

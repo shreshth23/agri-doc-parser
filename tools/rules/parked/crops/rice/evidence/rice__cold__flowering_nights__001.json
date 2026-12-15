@@ -1,0 +1,101 @@
+{
+  "id": "rice__cold__flowering_nights__001",
+  "stress": "cold",
+  "pathway": "Cold nights during the reproductive stage reduce seed set and yield",
+  "context": {
+    "crop_systems": [
+      "kharif rice"
+    ],
+    "geographic_examples": [
+      "Dapoli, Konkan, Maharashtra (cv. Swarna)"
+    ],
+    "applies_to_stage": "s5, flowering"
+  },
+  "diagnostic_signals": [
+    {
+      "signal_id": "sig_01",
+      "binding": "cold_night_share",
+      "active_when": {
+        "ge": [
+          {
+            "var": "cold_night_share"
+          },
+          {
+            "var": "params.min_share_of_vectors"
+          }
+        ]
+      },
+      "severity": "moderate",
+      "direction": "confirms",
+      "threshold_confidence": "low",
+      "context_sensitivity": "regional",
+      "explanation": "In too many recent seasons the coldest night of the flowering stage is below 20 C.",
+      "interaction_with": [
+        "sig_02"
+      ]
+    },
+    {
+      "signal_id": "sig_02",
+      "binding": "cold_mean_share",
+      "active_when": {
+        "ge": [
+          {
+            "var": "cold_mean_share"
+          },
+          {
+            "var": "params.min_share_of_vectors"
+          }
+        ]
+      },
+      "severity": "moderate",
+      "direction": "suggests",
+      "threshold_confidence": "low",
+      "context_sensitivity": "regional",
+      "explanation": "Nights stay below 20 C on average across the flowering weeks, so the cold lasts rather than coming in one week. Context only.",
+      "interaction_with": [
+        "sig_01"
+      ]
+    }
+  ],
+  "overall_reasoning_note": "The flag needs a variety that is not cold tolerant and sig_01. sig_02 shows whether the cold is a single week or lasts through flowering; it never decides. With no cold-tolerance class on record, the filter reports not applicable.",
+  "confounders": [
+    {
+      "confounder": "One cold week marks the whole window.",
+      "how_to_distinguish": "The data is weekly: the value is the coldest night of each week, so one cold spell counts the whole season as cold. sig_02 shows whether the cold lasts."
+    },
+    {
+      "confounder": "The limit comes from one variety at one site.",
+      "how_to_distinguish": "Bal et al. 2023 tested cv. Swarna; the 20 C value is the Dapoli result, cited through our compatibility proposal. A trial in the target region would confirm it."
+    },
+    {
+      "confounder": "A frost tolerance label may describe seedlings, not flowering.",
+      "how_to_distinguish": "PPV&FRA labels are applicant-reported and do not say which stage they describe. Ask whether the variety sets grain after cold nights."
+    },
+    {
+      "confounder": "Sowing date moves flowering.",
+      "how_to_distinguish": "Later sowing pushes flowering into colder weeks, mostly for long-duration rice in the north. The farmer's sowing date would place the flowering weeks exactly."
+    }
+  ],
+  "missing_variable_questions": [
+    {
+      "missing_variable": "cold_class",
+      "question_to_user": "Does this variety still set grain well when nights turn cold at flowering?",
+      "how_answer_updates_decision": "An answer gives the variety a cold-tolerance class. Without one, this filter reports not applicable."
+    }
+  ],
+  "sources": [
+    {
+      "citation": "Bal et al. 2023, Frontiers in Plant Science 14:1226064, 'Critical weather limits for paddy rice under diverse ecosystems of India'",
+      "relevance_note": "Field experiments on cv. Swarna across five Indian rice ecologies. At Dapoli, a sudden fall of the minimum temperature below about 20 C in the reproductive stages went with yield decline. Read through our proposal; the page number is still to be recorded."
+    },
+    {
+      "citation": "research_papers/rice_variety_compatibility_proposal.html, relation R4",
+      "relevance_note": "Proposes cold nights during reproduction as a soft penalty for varieties that are not cold tolerant."
+    }
+  ],
+  "metadata": {
+    "created_by": "written by hand from research_papers/rice_variety_compatibility_proposal.html",
+    "reviewed_by_expert": false,
+    "review_notes": "The 20 C limit and the 40% share need review by an agronomist."
+  }
+}

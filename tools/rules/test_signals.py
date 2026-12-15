@@ -13,6 +13,7 @@ from datetime import date
 from pathlib import Path
 
 from tools.era5.crop_config import load_config
+from tools.era5.config import STAGE_FEATURES_DIR
 from tools.rules import engine as E
 from tools.rules.catalog import available_crops, get_catalog, load_catalog
 from tools.rules.frame import Frame, build_frame
@@ -21,19 +22,38 @@ from tools.rules.loaders.solar import solar_day
 REPO = Path(__file__).resolve().parents[2]
 SHORT = load_config(REPO / "tools" / "era5" / "crops" / "rice_short_kharif.json")
 RICE = "crops/rice"
+PARKED = Path(__file__).resolve().parent / "parked"
 
 
 def temp_catalog(tmp: Path, extra: dict, crop: str = "rice"):
-    """The shipped common/ and crops/rice/ copied into `tmp`, plus `extra`
-    {relative path: JSON content}. A path that does not start with common/ or
-    crops/ goes under crops/rice/."""
+    """The shipped and parked common/ and crops/rice/ copied into `tmp`, plus
+    `extra` {relative path: JSON content}. A path that does not start with
+    common/ or crops/ goes under crops/rice/."""
     for scope in ("common", RICE):
         shutil.copytree(E.RULES_DIR / scope, tmp / scope, dirs_exist_ok=True)
+    shutil.copytree(PARKED, tmp, dirs_exist_ok=True)
     for rel, content in extra.items():
         path = tmp / (rel if rel.startswith(("common/", "crops/")) else f"{RICE}/{rel}")
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(json.dumps(content), encoding="utf-8")
     return load_catalog(tmp, crop=crop)
+
+
+_parked_dir = None
+
+
+def parked_catalog():
+    """The shipped rice catalogue plus everything parked in tools/rules/parked/
+    (not loaded by the engine; kept as tested examples of other rules, signals,
+    sources and attributes)."""
+    global _parked_dir
+    if _parked_dir is None:
+        _parked_dir = tempfile.TemporaryDirectory()
+        tmp = Path(_parked_dir.name)
+        for scope in ("common", RICE):
+            shutil.copytree(E.RULES_DIR / scope, tmp / scope, dirs_exist_ok=True)
+        shutil.copytree(PARKED, tmp, dirs_exist_ok=True)
+    return load_catalog(_parked_dir.name, crop="rice")
 
 
 def write_csv(path: Path, header: list, rows: list):
@@ -133,35 +153,47 @@ class SignalTests(unittest.TestCase):
 class FrameTests(unittest.TestCase):
     def test_derived_variable_is_filled_and_unknown_stays_unknown(self):
         frame = Frame([{"s3_rainfall_mm": 100.0, "s4_rainfall_mm": 50.0},
-                       {"s3_rainfall_mm": 100.0, "s4_rainfall_mm": None}], config=SHORT, catalog=get_catalog("rice"))
+                       {"s3_rainfall_mm": 100.0, "s4_rainfall_mm": None}], config=SHORT, catalog=parked_catalog())
         frame.ensure(["pre_flowering_rainfall_mm"])
         self.assertEqual([r["pre_flowering_rainfall_mm"] for r in frame.rows], [150.0, None])
         self.assertEqual(frame.coverage("pre_flowering_rainfall_mm"), (1, 2))
         self.assertEqual(frame.source_ids["pre_flowering_rainfall_mm"], "derived")
 
     def test_variable_nobody_provides_is_noted_not_defaulted(self):
-        frame = Frame([{"x": 1}], config=SHORT, catalog=get_catalog("rice"))
+        frame = Frame([{"x": 1}], config=SHORT, catalog=parked_catalog())
         frame.ensure(["sunspot_count"])
         self.assertIsNone(frame.rows[0]["sunspot_count"])
         self.assertIn("no source provides", frame.notes["sunspot_count"])
 
     def test_rows_are_copied(self):
         original = [{"s3_rainfall_mm": 1.0, "s4_rainfall_mm": 2.0}]
-        Frame(original, config=SHORT, catalog=get_catalog("rice")).ensure(["pre_flowering_rainfall_mm"])
+        Frame(original, config=SHORT, catalog=parked_catalog()).ensure(["pre_flowering_rainfall_mm"])
         self.assertNotIn("pre_flowering_rainfall_mm", original[0])
 
 
 class CatalogTests(unittest.TestCase):
     def test_shipped_catalogue_describes_itself(self):
+        # Shipped: only what the seven filters use.
         cat = get_catalog("rice")
+        self.assertEqual(sorted(cat.rules), ["dry_before_flowering", "heat_and_drought_together", "heat_at_anthesis", "land_water_depth", "rain_until_harvest", "transplant_shock", "water_fit"])
+        self.assertEqual(sorted(cat.attributes), ["drought_class", "heat_class", "irrigation_class", "stem_class"])
+        self.assertEqual(sorted(cat.sources), ["derived", "era5_anthesis", "era5_establishment", "era5_stage"])
         variables = {v["variable"]: v for v in cat.describe_variables(SHORT)}
         self.assertEqual(variables["s5_temp_max_C"]["source"], "era5_stage")
+        self.assertEqual(variables["s5_anthesis_tmax_C"]["source"], "era5_anthesis")
+        signals = {s["id"]: s for s in cat.describe_signals()}
+        self.assertEqual(len(signals), 14)
+        self.assertTrue(all(s["used_by"] for s in signals.values()), "a shipped signal no rule uses")
+        self.assertEqual(signals["anthesis_tmax_exceed_share"]["used_by"], ["heat_at_anthesis"])
+        # Parked: still valid and loadable together with the shipped files.
+        parked = parked_catalog()
+        variables = {v["variable"]: v for v in parked.describe_variables(SHORT)}
         self.assertEqual(variables["pre_flowering_rainfall_mm"]["source"], "derived")
         self.assertEqual(variables["s3_day_length_h"]["source"], "solar")
-        signals = {s["id"]: s for s in cat.describe_signals()}
-        self.assertEqual(signals["flowering_tmax_exceed_share"]["used_by"], ["heat_at_flowering"])
-        self.assertEqual(signals["stem_is_tall"]["side"], "variety")
-        meta = E.rule_metadata(cat.rules["heat_at_flowering"], cat)
+        self.assertEqual({s["id"]: s for s in parked.describe_signals()}["stem_is_tall"]["side"], "variety")
+        self.assertEqual({s["id"]: s for s in parked.describe_signals()}["flowering_tmax_exceed_share"]["used_by"],
+                         ["heat_at_anthesis", "heat_at_flowering"])
+        meta = E.rule_metadata(parked.rules["heat_at_flowering"], parked)
         self.assertEqual(meta["variety_inputs"]["heat_class"]["sources"],
                          ["agronomic_attributes.tolerance_heat", "agronomic_attributes.tolerance_temperature"])
         self.assertEqual([s["as"] for s in meta["signals"]], ["overheat_share", "peak_tmax"])
@@ -212,20 +244,21 @@ class CropScopeTests(unittest.TestCase):
     def test_shipped_layout(self):
         self.assertEqual(available_crops(), ["rice"])
         rice, common = get_catalog("rice"), get_catalog(None)
-        self.assertEqual(rice.scope_of("definitions", "heat_at_flowering"), "rice")
-        self.assertEqual(rice.scope_of("signals", "drought_not_tolerant"), "common")
-        self.assertEqual(rice.scope_of("signals", "stem_is_tall"), "rice")
-        self.assertEqual(rice.files["signals"]["stem_is_tall"], "crops/rice/signals/stem_is_tall.json")
+        self.assertEqual(rice.scope_of("definitions", "heat_at_anthesis"), "rice")
+        self.assertEqual(rice.scope_of("attributes", "heat_class"), "common")
+        self.assertEqual(rice.scope_of("signals", "anthesis_tmax_peak"), "rice")
+        self.assertEqual(rice.files["signals"]["anthesis_tmax_peak"], "crops/rice/signals/anthesis_tmax_peak.json")
         # what is common is in every catalogue; what is rice's is only in rice's
         self.assertEqual(common.rules, {})
         self.assertIn("heat_class", common.attributes)
         self.assertNotIn("stem_class", common.attributes)
         self.assertIs(get_catalog("Rice"), rice)   # crop names are case-insensitive
-        self.assertEqual(E.rule_metadata(rice.rules["heat_at_flowering"], rice)["scope"], "rice")
+        self.assertEqual(E.rule_metadata(rice.rules["heat_at_anthesis"], rice)["scope"], "rice")
 
     def test_a_crop_without_a_folder_gets_only_what_is_common(self):
         maize = get_catalog("maize")
-        self.assertEqual((maize.rules, sorted(maize.signals)), ({}, ["drought_not_tolerant"]))
+        self.assertEqual((maize.rules, sorted(maize.signals), sorted(maize.attributes)),
+                         ({}, ["drought_not_tolerant"], ["drought_class", "heat_class", "irrigation_class"]))
 
     def test_two_crops_can_use_the_same_ids_independently(self):
         with tempfile.TemporaryDirectory() as d:
@@ -368,7 +401,7 @@ class SolarTests(unittest.TestCase):
         self.assertGreater(bhuj[1] - dibrugarh[1], 1.5)
 
     def test_stage_windows_on_a_frame(self):
-        cat = get_catalog("rice")
+        cat = parked_catalog()
         north = Frame(base_rows(latitude_deg=30.0, longitude_deg=76.0), config=SHORT, catalog=cat)
         south = Frame(base_rows(latitude_deg=10.0, longitude_deg=76.0), config=SHORT, catalog=cat)
         for frame in (north, south):
@@ -381,7 +414,7 @@ class SolarTests(unittest.TestCase):
 
     def test_without_a_position_or_dates_the_value_is_unknown(self):
         frame = Frame([{"year": 2024.0, "monsoon_onset_week": None, "latitude_deg": 20.0, "longitude_deg": 78.0}],
-                      config=SHORT, catalog=get_catalog("rice"))
+                      config=SHORT, catalog=parked_catalog())
         frame.ensure(["s3_day_length_h"])
         self.assertIsNone(frame.rows[0]["s3_day_length_h"])
 
@@ -392,7 +425,7 @@ class SourceFrameRuleTests(unittest.TestCase):
     TRAIT = {"agronomic_attributes.photoperiod_sensitivity": "Sensitive"}
 
     def run_rule(self, target_lat, source_lat, traits=None, with_source=True):
-        cat = get_catalog("rice")
+        cat = parked_catalog()
         return E.evaluate_rule(
             cat.rules["photoperiod_day_length_shift"], crop="rice", traits=self.TRAIT if traits is None else traits,
             vectors=base_rows(latitude_deg=target_lat, longitude_deg=78.0),
@@ -447,11 +480,12 @@ class CombinationTests(unittest.TestCase):
             self.assertEqual(run(40)["status"], "not_applicable")   # a required signal with no data blocks
 
 
-@unittest.skipUnless((REPO / "era5" / "stage_features" / "era5_stage_features_2024_short_rice_on0.csv").exists(),
+@unittest.skipUnless((STAGE_FEATURES_DIR / "era5_stage_features_2023_short_rice_on0.csv").exists()
+                     and (STAGE_FEATURES_DIR / "era5_stage_features_2024_short_rice_on0.csv").exists(),
                      "ERA5 stage features not present")
 class RealDataTests(unittest.TestCase):
     def test_frame_from_stage_features(self):
-        cat = get_catalog("rice")
+        cat = parked_catalog()
         frame = build_frame("Karimnagar", [2023, 2024], SHORT, catalog=cat)
         self.assertEqual(len(frame.rows), 6)
         frame.ensure(["pre_flowering_rainfall_mm", "s3_day_length_h"])

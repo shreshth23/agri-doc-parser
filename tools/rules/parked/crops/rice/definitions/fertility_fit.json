@@ -1,0 +1,46 @@
+{
+  "id": "fertility_fit",
+  "version": 1,
+  "enabled": true,
+  "name": "Flag varieties registered for richer soil than the field has",
+  "short_name": "Needs richer soil",
+  "plain": "Warns when the variety was registered for more fertile soil than your field has.",
+  "short_name_hi": "ज़्यादा उपजाऊ मिट्टी चाहिए",
+  "plain_hi": "जब किस्म आपके खेत से ज़्यादा उपजाऊ मिट्टी के लिए दर्ज हो, तब चेतावनी देता है।",
+  "description": "Compares the poorest soil fertility a variety is registered for (PPV&FRA soil_fertility field, lower end of a range) with the farmer's view of the field. Flagged when the field is less fertile than that.",
+  "confidence": "low",
+  "applies_to": {
+    "crop": [
+      "rice"
+    ]
+  },
+  "variety": [
+    "fertility_need"
+  ],
+  "farm": [
+    "soil_fertility_class"
+  ],
+  "requires": [
+    "fertility_need",
+    "soil_fertility_class"
+  ],
+  "params": {
+    "rank": {"low": 1, "medium": 2, "high": 3}
+  },
+  "decision": {
+    "when": {
+      "lt": [
+        {"lookup": [{"var": "params.rank"}, {"var": "soil_fertility_class"}]},
+        {"lookup": [{"var": "params.rank"}, {"var": "fertility_need"}]}
+      ]
+    },
+    "effect": {
+      "type": "flag",
+      "reason": "Registered for {fertility_need}-fertility soil; your field is {soil_fertility_class}"
+    }
+  },
+  "caveats": [
+    "The soil fertility field is written by the applicant and only 94 of the 614 scored varieties record it.",
+    "The field's fertility is the farmer's own view, not a soil test. Fertiliser and manure can lift a poor field."
+  ]
+}

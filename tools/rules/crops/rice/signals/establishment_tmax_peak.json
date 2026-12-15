@@ -1,0 +1,19 @@
+{
+  "id": "establishment_tmax_peak",
+  "name": "Highest establishment-stage temperature",
+  "description": "The highest establishment-stage maximum temperature across the district's year x onset-offset cases.",
+  "stage": "s1",
+  "kind": "heat",
+  "unit": "C",
+  "needs": [
+    "s1_temp_max_C"
+  ],
+  "aggregate": {
+    "op": "max",
+    "of": "s1_temp_max_C"
+  },
+  "min_vectors": 3,
+  "audit": [
+    {}
+  ]
+}

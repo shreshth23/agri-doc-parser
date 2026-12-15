@@ -1,0 +1,67 @@
+{
+  "id": "establishment_hot_dry_share",
+  "name": "Share of seasons with hot, dry air after planting",
+  "description": "Of the district's year x onset-offset cases, the share where the establishment stage has a weekly maximum above tmax_c together with mean humidity below rh_pct.",
+  "stage": "s1",
+  "kind": "heat and humidity",
+  "unit": "share",
+  "needs": [
+    "s1_temp_max_C",
+    "s1_rh_pct"
+  ],
+  "args": {
+    "tmax_c": {
+      "type": "number",
+      "unit": "C",
+      "description": "Maximum temperature that counts as hot"
+    },
+    "rh_pct": {
+      "type": "number",
+      "unit": "%",
+      "description": "Humidity below which the air counts as dry"
+    }
+  },
+  "per_vector": [
+    {
+      "name": "hot_and_dry",
+      "expr": {
+        "and": [
+          {
+            "gt": [
+              {
+                "var": "s1_temp_max_C"
+              },
+              {
+                "var": "tmax_c"
+              }
+            ]
+          },
+          {
+            "lt": [
+              {
+                "var": "s1_rh_pct"
+              },
+              {
+                "var": "rh_pct"
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ],
+  "aggregate": {
+    "op": "share_true",
+    "of": "hot_and_dry"
+  },
+  "min_vectors": 3,
+  "audit": [
+    {
+      "tmax_c": 36,
+      "rh_pct": 45
+    }
+  ],
+  "caveats": [
+    "Weekly values: one very hot day is averaged into its week's humidity, and the temperature is the weekly maximum."
+  ]
+}

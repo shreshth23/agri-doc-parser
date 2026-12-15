@@ -1,0 +1,118 @@
+{
+  "id": "rice__drought__pre_flowering__001",
+  "stress": "drought",
+  "pathway": "Water shortage before flowering lowers fertility and filled grains",
+  "context": {
+    "crop_systems": [
+      "kharif rice"
+    ],
+    "applies_to_stage": "s3 + s4, panicle initiation and booting"
+  },
+  "diagnostic_signals": [
+    {
+      "signal_id": "sig_01",
+      "binding": "dry_rain_share",
+      "active_when": {
+        "ge": [
+          {
+            "var": "dry_rain_share"
+          },
+          {
+            "var": "params.min_share_of_vectors"
+          }
+        ]
+      },
+      "severity": "moderate",
+      "direction": "confirms",
+      "threshold_confidence": "low",
+      "context_sensitivity": "regional",
+      "explanation": "Rain over panicle initiation and booting is below the cut-off for this duration class in too many recent seasons.",
+      "interaction_with": [
+        "sig_02"
+      ]
+    },
+    {
+      "signal_id": "sig_02",
+      "binding": "dry_soil_share",
+      "active_when": {
+        "ge": [
+          {
+            "var": "dry_soil_share"
+          },
+          {
+            "var": "params.min_share_of_vectors"
+          }
+        ]
+      },
+      "severity": "moderate",
+      "direction": "confirms",
+      "threshold_confidence": "low",
+      "context_sensitivity": "regional",
+      "explanation": "Topsoil moisture over the same weeks is in the driest fifth of India's seasons. Soil moisture is closer to what the plant experiences than rain alone, and is what the filters document asks for.",
+      "interaction_with": [
+        "sig_01"
+      ]
+    },
+    {
+      "signal_id": "sig_03",
+      "binding": "is_tall",
+      "active_when": {
+        "var": "is_tall"
+      },
+      "severity": "low",
+      "direction": "amplifies",
+      "threshold_confidence": "low",
+      "context_sensitivity": "regional",
+      "explanation": "The variety has a long or very long stem. The drought paper links tall landraces with greater exposure, though its stronger signal is root length, which we do not have.",
+      "interaction_with": [
+        "sig_01",
+        "sig_02"
+      ]
+    }
+  ],
+  "overall_reasoning_note": "The flag needs a variety that is not drought tolerant and either sig_01 or sig_02. sig_03 only adds weight; a short variety is still flagged. A drought-tolerant variety passes whatever the district is like. With no drought class on record, the filter reports not applicable.",
+  "confounders": [
+    {
+      "confounder": "The field may be irrigated.",
+      "how_to_distinguish": "Both cut-offs describe rain-fed conditions. An irrigated field does not run short in a dry district. Ask whether the field is rainfed or irrigated."
+    },
+    {
+      "confounder": "Both cut-offs are relative, not a crop requirement.",
+      "how_to_distinguish": "They are the driest fifth of India's seasons for each duration class, so about a fifth of all seasons count as dry by construction. A published soil-moisture limit for rice would replace them."
+    },
+    {
+      "confounder": "The window is wider than the sensitive period.",
+      "how_to_distinguish": "The paper's sensitive period is 20 to 10 days before flowering. Panicle initiation plus booting brackets it but is longer, more so for medium and long rice."
+    },
+    {
+      "confounder": "The drought class label has no measured meaning.",
+      "how_to_distinguish": "PPV&FRA labels are applicant-reported and only 35 of 2,071 rice records carry one. A trial result for the named variety would settle it."
+    }
+  ],
+  "missing_variable_questions": [
+    {
+      "missing_variable": "drought_class",
+      "question_to_user": "Does this variety keep setting grain when water runs short before flowering?",
+      "how_answer_updates_decision": "An answer gives the variety a drought class. Without one, this filter reports not applicable."
+    }
+  ],
+  "sources": [
+    {
+      "citation": "Subiramaniyan et al. 2024 (preprint), p.2 and p.5",
+      "relevance_note": "Gives the vulnerable window of 20 to 10 days before flowering, and the height and root data behind the tall-landrace signal. A preprint, so confidence is low."
+    },
+    {
+      "citation": "docs/paddy_biological_filters_complete.html, filter 2",
+      "relevance_note": "States the filter as soil moisture below a critical value in that window, and asks for a calibrated threshold rather than a fixed national number."
+    },
+    {
+      "citation": "Deepika & Devaraju 2023, Mysore J Agric Sci 57(2), Table 2 p.76; PPV&FRA rice DUS guideline, characteristic 29",
+      "relevance_note": "Stem-length classes: long is 131 cm or more."
+    }
+  ],
+  "metadata": {
+    "created_by": "written by hand from docs/paddy_biological_filters_complete.html and research_papers/paper_relations_analysis.csv",
+    "reviewed_by_expert": false,
+    "review_notes": "Both cut-offs and the 40% share are our calibration and need review by an agronomist."
+  }
+}

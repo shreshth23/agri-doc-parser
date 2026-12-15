@@ -1,0 +1,46 @@
+{
+  "id": "flowering_cold_night_share",
+  "name": "Share of seasons with a cold night at flowering",
+  "description": "Of the district's year x onset-offset cases, the share whose coldest night in the flowering stage is below tmin_c.",
+  "stage": "s5",
+  "kind": "cold",
+  "unit": "share",
+  "needs": [
+    "s5_tmin_C"
+  ],
+  "args": {
+    "tmin_c": {
+      "type": "number",
+      "unit": "C",
+      "description": "Night temperature below which a night counts as cold"
+    }
+  },
+  "per_vector": [
+    {
+      "name": "cold",
+      "expr": {
+        "lt": [
+          {
+            "var": "s5_tmin_C"
+          },
+          {
+            "var": "tmin_c"
+          }
+        ]
+      }
+    }
+  ],
+  "aggregate": {
+    "op": "share_true",
+    "of": "cold"
+  },
+  "min_vectors": 3,
+  "audit": [
+    {
+      "tmin_c": 20
+    }
+  ],
+  "caveats": [
+    "Weekly minimum temperature: the coldest night of each week."
+  ]
+}

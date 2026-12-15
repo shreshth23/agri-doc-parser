@@ -1,0 +1,93 @@
+{
+  "id": "rice__drought__grain_fill_rainfed__001",
+  "stress": "end-of-season drought",
+  "pathway": "On a rainfed field, rain stopping before grain filling ends leaves grains light or unfilled",
+  "context": {
+    "crop_systems": [
+      "rainfed kharif rice"
+    ],
+    "applies_to_stage": "s6, grain filling"
+  },
+  "diagnostic_signals": [
+    {
+      "signal_id": "sig_01",
+      "binding": "short_share",
+      "active_when": {
+        "ge": [
+          {
+            "var": "short_share"
+          },
+          {
+            "var": "params.min_share_of_vectors"
+          }
+        ]
+      },
+      "severity": "moderate",
+      "direction": "confirms",
+      "threshold_confidence": "low",
+      "context_sensitivity": "regional",
+      "explanation": "In too many recent seasons the grain-filling stage had less rain than the air could evaporate.",
+      "interaction_with": []
+    },
+    {
+      "signal_id": "sig_02",
+      "binding": "fill_rain_mm",
+      "active_when": {
+        "lt": [
+          {
+            "var": "fill_rain_mm"
+          },
+          50
+        ]
+      },
+      "severity": "low",
+      "direction": "suggests",
+      "threshold_confidence": "low",
+      "context_sensitivity": "regional",
+      "explanation": "Little rain on average during grain filling. Shown as context; it does not decide the flag.",
+      "interaction_with": [
+        "sig_01"
+      ]
+    }
+  ],
+  "overall_reasoning_note": "sig_01 alone decides the flag, and only for a field the farmer calls rainfed. The grain-filling weeks follow the variety's duration class, so the same district can be fine for a short variety and flagged for a long one. The cut-off (water balance below 0 mm over the stage) is our own choice, not a published limit.",
+  "confounders": [
+    {
+      "confounder": "Soil water from the monsoon carries the crop for a while.",
+      "how_to_distinguish": "Heavy, deep soils hold water for weeks after the rain stops; light or shallow soils do not. A field that stays wet into grain filling is less at risk than the water balance suggests."
+    },
+    {
+      "confounder": "Potential evaporation is not what the crop actually uses.",
+      "how_to_distinguish": "The balance subtracts potential evaporation of a reference surface. A ripening crop uses less, so a small deficit may do no harm."
+    },
+    {
+      "confounder": "A 'rainfed' field may still get a life-saving irrigation.",
+      "how_to_distinguish": "Ask whether a pond, tank or well can give one or two irrigations late in the season."
+    },
+    {
+      "confounder": "Duration class is approximate.",
+      "how_to_distinguish": "The grain-filling weeks come from a 90, 120 or 150-day class, not the variety's own days to maturity, which is recorded for few varieties."
+    }
+  ],
+  "missing_variable_questions": [
+    {
+      "missing_variable": "water_regime",
+      "question_to_user": "Is your field rainfed or irrigated?",
+      "how_answer_updates_decision": "Rainfed: the check runs. Irrigated: the check does not concern the field."
+    }
+  ],
+  "sources": [
+    {
+      "citation": "ERA5-Land daily rain and potential evaporation, aggregated per growth stage (era5/stage_features_soi)",
+      "relevance_note": "The water balance per stage is our own calculation; the 0 mm cut-off is our choice."
+    },
+    {
+      "citation": "Shabnam H. et al., transplanting date trial (research_papers/paper_relations_analysis.csv)",
+      "relevance_note": "Shorter growing periods shift grain filling and change yield; grain filling conditions drive yield. Background only; it does not give a water limit."
+    }
+  ],
+  "metadata": {
+    "created_by": "written by hand for the farmer app, 2026-11-24",
+    "review_status": "not reviewed by an agronomist"
+  }
+}

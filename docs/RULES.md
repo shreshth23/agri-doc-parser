@@ -20,8 +20,9 @@ measures one thing on a district's data, and the data comes from declared
 | Variety attribute | One trait of the variety: where to read it, allowed values | `attributes/*.json` |
 | Signal | One named, reusable measurement that returns one value | `signals/*.json` |
 | Rule | Binds signals (with arguments) and decides an effect | `definitions/*.json` |
+| Evidence card | Why a rule exists: signal strengths, confounders, questions, sources. Explains a decision, never changes it | `evidence/*.json` |
 
-Each of the four JSON folders exists per **scope**: once under `common/` and
+Each of the JSON folders exists per **scope**: once under `common/` and
 once under each `crops/<crop>/` (next section).
 
 Everything is discovered by the API (`/score/api/rules`, `/score/api/signals`,
@@ -44,21 +45,26 @@ tools/rules/
   engine.py  catalog.py  frame.py  audit.py      the interpreter (crop-agnostic)
   loaders/                                       Python that reads a dataset (crop-agnostic)
   common/                                        applies to EVERY crop
-    sources/      era5_stage.json  solar.json
-    attributes/   heat_class.json  drought_class.json  photoperiod_sensitivity.json
+    sources/      era5_stage.json                the base rows: district x year x sowing case
+    attributes/   heat_class.json  drought_class.json  irrigation_class.json
     signals/      drought_not_tolerant.json
-    definitions/  (none yet)
   crops/
     rice/                                        applies to rice only
-      sources/      derived.json
+      sources/      era5_anthesis.json  era5_establishment.json  derived.json
       attributes/   stem_class.json
-      signals/      flowering_tmax_exceed_share.json  flowering_tmax_peak.json
-                    pre_flowering_dry_share.json  pre_flowering_rain_mean.json
-                    panicle_init_day_length_h.json  flowering_sunrise_ist_h.json
-                    stem_is_tall.json
-      definitions/  heat_at_flowering.json  pre_flowering_dryness.json
-                    photoperiod_day_length_shift.json
+      signals/      anthesis_tmax_exceed_share  anthesis_tmax_peak  flowering_tmax_exceed_share
+                    pre_flowering_dry_share  pre_flowering_soil_dry_share  pre_flowering_rain_mean
+                    flowering_heat_dry_share  flowering_daymax_dry_share
+                    establishment_hot_dry_share  establishment_tmax_peak  stem_is_tall
+                    grain_fill_deficit_share  grain_fill_rain_mean
+      definitions/  heat_at_anthesis  dry_before_flowering  heat_and_drought_together  transplant_shock
+                    rain_until_harvest  land_water_depth  water_fit
+      evidence/     one card per filter that reads weather data
+      variables.json                             the agreed variable list; see docs/variable_schema.html
+  parked/                                        NOT loaded; same layout (see "Parked rules")
 ```
+
+Only files the seven filters use are loaded. Everything else is in `parked/`.
 
 - `<crop>` is the crop config's `"crop"` value, lowercase (`rice`), so every
   duration class and season of a crop shares one set of rules. A rule that
@@ -107,7 +113,7 @@ No Python changes, and nothing in `crops/rice/` is touched.
 | A static per-district dataset (soil, elevation), CSV or JSON | One file in `sources/` with loader `csv_district` |
 | A variable computed from other variables | One entry in a `sources/` file with loader `expr` |
 | A new measurement on variables that already exist | One file in `signals/` |
-| A new rule | One file in `definitions/` |
+| A new rule | One file in `definitions/`, and one in `evidence/` for its card |
 | A dataset in an unusual shape, or computed on the fly | One Python loader in `tools/rules/loaders/` + its JSON |
 | Rules for another crop | A new `crops/<crop>/` folder (see above) |
 
@@ -132,21 +138,65 @@ Ranking order is never changed by rules; they annotate (or, with
 **Nothing is ever defaulted.** A missing value is *unknown*, unknown propagates
 through every comparison, and a rule that depends on an unknown says so.
 
-## Shipped rules (all under `crops/rice/`)
+## Shipped rules (under `crops/rice/`)
 
-| id | effect | needs | fires when |
+Seven filters ship, all flags (never excludes). The five that read weather data have an evidence card and use a cut-off of 40% of the district's recent year × onset-offset cases. Three of them need a farmer's answer (`farm`), so only the farmer app runs them; the District Scoring page leaves them out.
+
+| id | needs | fires when | own dataset |
 |---|---|---|---|
-| `heat_at_flowering` | exclude | `heat_class` | flowering-window max temperature exceeds the class threshold in ≥ 40% of the district's recent year × onset-offset cases |
-| `pre_flowering_dryness` | flag | `stem_class` Long/Very long **and** `drought_class` moderate/sensitive | pre-flowering rainfall (s3+s4) is in the driest fifth of India in ≥ 40% of cases |
-| `photoperiod_day_length_shift` | flag, **off by default** | `photoperiod_sensitivity` = sensitive (typed in) | day length at panicle initiation differs between the source and the target district by more than 0.5 h |
+| `heat_at_anthesis` | `heat_class` | temperature in the flowering hours (09:30-11:30 IST) exceeds the class limit (33 / 36 / 39 °C) | `era5/anthesis_soi` |
+| `dry_before_flowering` | `drought_class` (moderate or sensitive); `stem_class` is card context only | rain over s3 + s4 is below 210 / 225 / 210 mm, **or** mean soil moisture over s3 + s4 is below 0.327 / 0.351 / 0.343 (short / medium / long) | — |
+| `heat_and_drought_together` | `heat_class`; `drought_class` is card context only | in the same case, flowering-hours temperature exceeds the class limit **and** `s5_soil_moisture` is below 0.359 / 0.347 / 0.282 | `era5/anthesis_soi` |
+| `transplant_shock` | no trait | establishment-stage weekly maximum above 36 °C **and** mean humidity below 45% | `era5/establishment_soi` |
+| `rain_until_harvest` | farm `water_regime` = rainfed (irrigated: not relevant); no variety trait beyond duration | grain-filling (s6) water balance, rain minus potential evaporation, below 0 mm | — |
+| `land_water_depth` | `stem_class` + farm `land_type` (upland / medium: not relevant) | very short or short on low land; below long on deep water | — |
+| `water_fit` | `irrigation_class` + farm `water_regime` | field rainfed, variety registered for irrigated land | — |
 
-**Read the caveats in each JSON before quoting results — the numbers are calibration, not established fact:**
-- Class → Tmax (33 / 36 / 39 °C for sensitive / moderate / tolerant) are mid-bands of Satake & Yoshida 1978 (32–34 / 35–37 / 38–40 °C), known to us only secondhand via Deb et al. 2024. **PPV&FRA defines no temperature meaning** for sensitive/moderate/tolerant (its rice DUS guideline has no heat-tolerance characteristic; the labels in our data are applicant-reported).
+Districts flagged on real data (2021–2025, of 729 with data; short / medium / long):
+
+| filter | variety | flagged |
+|---|---|---|
+| `heat_at_anthesis` | heat sensitive | 148 / 160 / 122 (moderate 0–1, tolerant 0) |
+| `dry_before_flowering` | drought sensitive or moderate | 187 / 168 / 164 (tolerant 0) |
+| `heat_and_drought_together` | heat sensitive | 42 / 64 / 46 (moderate 0–1, tolerant 0) |
+| `transplant_shock` | any | 5 / 3 / 3 |
+
+The farm-answer filters, over the 614 varieties the farmer app scores:
+
+| filter | answers | flagged |
+|---|---|---|
+| `rain_until_harvest` | rainfed, Cuttack | all 314 long varieties, none of the 300 short or medium |
+| `rain_until_harvest` | rainfed, Bathinda or Thanjavur | all 614 |
+| `land_water_depth` | low land / deep water | 365 / 486 (13 have no stem length) |
+| `water_fit` | rainfed | 67 (105 record irrigation) |
+
+**Read the caveats before quoting results — the numbers are calibration, not established fact:**
+- Heat limits (33 / 36 / 39 °C) are mid-bands of Satake & Yoshida 1978, known to us only secondhand via Deb et al. 2024. **PPV&FRA defines no temperature meaning** for sensitive/moderate/tolerant (the labels are applicant-reported).
+- Every soil-moisture and rain cut-off is the 20th percentile of India's cases for that duration class: a relative "driest fifth", not a crop requirement. About a fifth of all cases are dry by construction.
+- `transplant_shock` uses weekly values (weekly maximum, weekly mean humidity) and the limits come from the filters document without a traced primary source. It applies to transplanted rice only, and the engine cannot yet be told how the crop is established.
 - `heat_class` falls back to the generic `tolerance_temperature`, which can mean *cold* — the result's `inputs.heat_class.from` records which field was used.
-- Data coverage (2,071 rice records): `tolerance_heat` 43 (2.1%), `tolerance_temperature` 287 (14%), `tolerance_drought` 35 (1.7%), DUS stem length ~1,940 (94%). So most varieties will show the heat rule as `not_applicable`, and the dryness rule almost always.
-- The heat rule is strict: with Karimnagar/2022 as source, a heat-*sensitive* variety excludes 284 of 572 districts, *moderate* 24, *tolerant* 2.
-- The dryness rule omits the paper's "flip for flood-prone targets" (we store no land-type flag), so it only runs in the conservative dry direction and only flags.
-- `photoperiod_day_length_shift` is a **demonstration** of a second data source and a source-vs-target comparison. Its 0.5 h threshold is a placeholder, not a published value, and the trait is not extracted from the passport.
+- Trait coverage is the main limit: 302 of 2,071 rice records carry a heat class and 35 a drought class. Without the trait the filter is `not_applicable`.
+
+`tools/era5/build_establishment.py --years …` rebuilds `era5/establishment_soi` from `era5/weekly_soi`; no Earth Engine is needed. (`build_flowering_nights.py` still rebuilds `era5/flowering_nights_soi` for the parked cold-nights filter.)
+
+- `rain_until_harvest`: the 0 mm cut-off is ours, and soil water left from the monsoon is not counted. The stage calendar follows the south-west monsoon, so north-east-monsoon districts (Tamil Nadu) look drier than they are.
+- `land_water_depth`: the height limits are our reading of qualitative sources (Amudha et al. 2023; Basudha Data Paper No. 1) on the DUS cm classes.
+- **Parked on 2026-11-24, as nearly always "not checked":** `cold_nights_at_flowering` (cold tolerance recorded for 4 of the 614 scored varieties) and `fertility_fit` (94). Both stay tested in `parked/`.
+
+## Parked rules (`tools/rules/parked/`)
+
+Built before the evidence-card design, and not used by the shipped filters. The engine and the UI never load this folder. The tests load it on top of the shipped files, so everything in it keeps working.
+
+| parked file | what it was for |
+|---|---|
+| `crops/rice/definitions/heat_at_flowering.json` | heat rule on the daily maximum (exclude) |
+| `crops/rice/definitions/pre_flowering_dryness.json` | the first dry-spell rule (needs a tall stem too); replaced by `dry_before_flowering` |
+| `crops/rice/definitions/photoperiod_day_length_shift.json` | day-length demonstration, placeholder threshold |
+| `crops/rice/signals/flowering_tmax_peak.json` | used by `heat_at_flowering` |
+| `crops/rice/signals/panicle_init_day_length_h.json`, `common/attributes/photoperiod_sensitivity.json` | used by the photoperiod rule |
+| `crops/rice/signals/flowering_sunrise_ist_h.json`, `common/sources/solar.json` | sunrise and day length, used by the photoperiod rule |
+
+To bring one back, move its files to the same path without `parked/`, then restart the scoring server. A rule also needs an evidence card.
 
 ## 1. Sources (`sources/*.json`)
 
@@ -157,12 +207,12 @@ A source declares one dataset. Every variable has a **grain**:
 
 ```json
 {
-  "id": "era5_hourly_morning",
+  "id": "era5_anthesis",
   "loader": "csv_vector",
-  "grain": "vector", "kind": "climate",
-  "path": "era5/hourly_stage/morning_{year}_{duration}_{crop}_on{offset}.csv",
+  "grain": "vector", "kind": "anthesis temperature",
+  "path": "era5/anthesis_soi/anthesis_{year}_{duration}_{crop}_on{offset}.csv",
   "key": "ADM2_CODE",
-  "provides": { "s5_morning_temp_max_C": { "unit": "C", "description": "…" } }
+  "provides": { "s5_anthesis_tmax_C": { "unit": "C", "stage": "s5", "description": "…" } }
 }
 ```
 
@@ -180,7 +230,7 @@ A source declares one dataset. Every variable has a **grain**:
 - Districts are matched by `ADM2_CODE`, never by name (several names exist in two states).
 - Two sources may not provide the same variable name; that is a load error.
 
-Shipped: `era5_stage` and `solar` (`sN_day_length_h`, `sN_sunrise_ist_h` for every stage) in `common/`, because both take their stages from whichever crop config is being scored; `derived` (`pre_flowering_rainfall_mm` = s3 + s4 rainfall) in `crops/rice/`, because "s3 + s4 is the pre-flowering window" is a statement about rice.
+Shipped: `era5_stage` in `common/` (it takes its stages from whichever crop config is being scored); `era5_anthesis`, `era5_establishment`, `era5_flowering_nights` and `derived` (`pre_flowering_rainfall_mm`, `pre_flowering_soil_moisture`) in `crops/rice/`. Parked: `solar` (`sN_day_length_h`, `sN_sunrise_ist_h`).
 
 `GET /score/api/variables?crop=rice_short_kharif` lists every variable with its source, grain and unit.
 
@@ -199,7 +249,7 @@ Shipped: `era5_stage` and `solar` (`sN_day_length_h`, `sN_sunrise_ist_h` for eve
 - `type: "number"`: parsed as a number; `min` / `max` reject extraction errors.
 - A path that does not exist in the record yet is fine: the form shows an input for it, and it starts filling in by itself if extraction later adds the field.
 
-Shipped: `heat_class`, `drought_class`, `photoperiod_sensitivity` in `common/`; `stem_class` in `crops/rice/` (it reads a rice DUS characteristic).
+Shipped: `heat_class`, `drought_class` and `irrigation_class` in `common/`; `stem_class` in `crops/rice/` (it reads a rice DUS characteristic). Parked: `photoperiod_sensitivity`.
 
 ## 3. Signals (`signals/*.json`)
 
@@ -236,7 +286,7 @@ A variety signal reads attributes instead:
 
 `GET /score/api/signals?crop=rice_short_kharif` lists that crop's signals, what each reads and which rules use it.
 
-Shipped: seven in `crops/rice/` (the six that read stage variables, and `stem_is_tall`), one in `common/` (`drought_not_tolerant`).
+Shipped: thirteen in `crops/rice/` and one in `common/`, each used by at least one filter. Three are parked.
 
 ## 4. Rules (`definitions/*.json`)
 
@@ -276,6 +326,31 @@ Shipped: seven in `crops/rice/` (the six that read stage variables, and `stem_is
 
 A result carries `signals`: for each bound signal its value, status, rows used, the district it was measured on and the sources it read.
 
+**Plain text and farm answers (optional keys).** These are used by the District Scoring page and by the farmer app (`farmer_app/`):
+
+- `short_name`, `plain`: the check's title and one plain sentence in English.
+- `short_name_hi`, `plain_hi`: the same in Hindi. An attribute may also carry `label`, `question` and `label_hi`.
+- `farm_context`: `{"skip_when": {"<farmer variable>": [values]}, "reason": "...", "reason_hi": "..."}`.
+  - When the farmer's answer matches, the rule is `not_applicable` with `farm_skip` set and that reason, and nothing is measured.
+  - An unanswered question never skips a rule.
+  - The variable must be a farmer answer (group C) in `variables.json`, and the values must be from its `allowed` list. Both are checked at load.
+  - Shipped: `dry_before_flowering` and `heat_and_drought_together` skip on `water_regime: irrigated`; `transplant_shock` skips on `establishment_method: direct_seeded`.
+  - Pass the answers as `apply_rules(..., farm={...})`.
+- `farm`: a list of farmer answers (group-C ids in `variables.json`) the rule reads like variety attributes.
+  - The answer goes into the scope under its own name, lower-cased; an answer outside the variable's `allowed` list counts as unanswered.
+  - Listed in `requires`, a missing answer gives `not_applicable` with "farmer has not answered: …".
+  - `rule_metadata` reports these as `farm_inputs`. The District Scoring page leaves such rules out, because it never asks the farmer.
+- An attribute may carry `map` from a record value (any case) to an allowed value. For example, the parked `fertility_need` maps "Medium to High" to medium, the lower end of the range.
+
+**Two shipped checks compare a farmer answer with a variety trait.** They use no weather data and have no evidence card.
+
+| Rule | Reads | Flags when |
+|---|---|---|
+| `water_fit` | `irrigation_class` (record `irrigation`) + farm `water_regime` | field rainfed, variety registered for irrigated land |
+| `land_water_depth` | `stem_class` (DUS stem length) + farm `land_type` | water stands deep (low land, deep water) and the plant is too short |
+
+Among the 614 varieties the farmer app scores, 105 record irrigation and 601 a stem length. `fertility_fit` (94 record soil fertility) is parked.
+
 ### Expressions
 
 JSON nodes, interpreted by `engine.evaluate` — no `eval()`. A literal, a list, or a single-key operator:
@@ -303,31 +378,67 @@ provides, an attribute that is not declared, a name read before it is defined,
 the same variable provided by two sources. The API returns HTTP 500 with that
 message rather than misbehaving quietly.
 
-## Worked example: "above 37 °C in the morning at anthesis"
+## 5. Evidence cards (`evidence/*.json`)
 
-ERA5 daily aggregates hold only the daily maximum, so this needs a second dataset.
-
-1. **Build the data** (pipeline work, not done yet): export `ECMWF/ERA5_LAND/HOURLY`
-   `temperature_2m` for 06:00–11:00 IST over each flowering window, reduced per
-   district, to `era5/hourly_stage/morning_{year}_{duration}_{crop}_on{offset}.csv`
-   with columns `ADM2_CODE`, `s5_morning_temp_max_C`. The window dates come from
-   `monsoon_onset_week` and the crop config's stage days, exactly as the climate
-   features and the `solar` source date them.
-2. `crops/rice/sources/era5_hourly_morning.json` — the declaration shown in section 1.
-3. `crops/rice/signals/flowering_morning_exceed_share.json` — the signal in section 3 with
-   `s5_morning_temp_max_C` in place of `s5_temp_max_C`.
-4. `crops/rice/definitions/morning_heat_at_anthesis.json`:
+Adapted from the evidence cards in `SimilarProject/landscape-problem-diagnosis`. A rule names its card with `"card": "<id>"`.
 
 ```json
-{ "id": "morning_heat_at_anthesis", "name": "Warn: hot mornings at anthesis",
-  "uses": [ { "signal": "flowering_morning_exceed_share", "as": "hot_share", "with": { "threshold_c": 37 } } ],
-  "decision": { "when": { "ge": [{"var": "hot_share"}, 0.4] },
-                "effect": { "type": "flag", "reason": "above 37C on {hot_share:.0%} of flowering mornings" } } }
+{
+  "id": "rice__heat__anthesis_sterility__001",
+  "stress": "heat",
+  "pathway": "Heat while flowers are open causes spikelet sterility",
+  "context": { "crop_systems": ["kharif rice"] },
+  "diagnostic_signals": [ {
+      "signal_id": "sig_01",
+      "binding": "hot_morning_share",
+      "active_when": { "ge": [{"var": "hot_morning_share"}, {"var": "params.min_share_of_vectors"}] },
+      "severity": "high",
+      "direction": "confirms",
+      "threshold_confidence": "medium",
+      "context_sensitivity": "regional",
+      "explanation": "…",
+      "interaction_with": ["sig_02"]
+  } ],
+  "overall_reasoning_note": "…",
+  "confounders": [ { "confounder": "…", "how_to_distinguish": "…" } ],
+  "missing_variable_questions": [ { "missing_variable": "heat_class", "question_to_user": "…", "how_answer_updates_decision": "…" } ],
+  "sources": [ { "citation": "…", "relevance_note": "…" } ],
+  "metadata": { "reviewed_by_expert": false }
+}
 ```
 
-Steps 2–4 are JSON only. Until step 1 exists the rule reports `not_applicable`.
-`tools/rules/test_signals.py` (`TableSourceTests`) runs exactly this on a
-synthetic CSV, so the path is proven without shipping a rule that cannot fire.
+- `binding` is the alias of a signal in the rule's `uses`. `active_when` is a normal JSON expression over the rule's names.
+- `direction`: `confirms`, `suggests`, `rules_out` or `amplifies`. `severity`: `low`, `moderate`, `high` or `critical`. `threshold_confidence`: `high`, `medium`, `low` or `none`. `context_sensitivity`: `global`, `regional` or `local`.
+- `missing_variable` must be an id in the crop's `variables.json`.
+- **The card never changes a status.** Only the rule's `decision.when` decides. A test checks that removing the card leaves the result the same.
+
+A rule with a card adds an `evidence` block to each result:
+
+```json
+"evidence": {
+  "card": "rice__heat__anthesis_sterility__001",
+  "signals": [ { "signal_id": "sig_01", "direction": "confirms", "severity": "high", "threshold_confidence": "medium", "binding": "hot_morning_share", "value": 0.47, "active": true } ],
+  "summary": { "confirms": 1, "suggests": 0, "rules_out": 0, "amplifies": 0, "unknown": 0 },
+  "confounders": ["…"],
+  "questions": []
+}
+```
+
+`active` is `true`, `false` or `null` (unknown). `questions` holds the card's questions for variables that are missing on this row. `/api/rules` returns the whole card as `card`, and fills `evidence` and `caveats` from it, so the `/score` rule panel shows it with no HTML change.
+
+**What we did not copy from the similar project:** expressions as Python strings run through `eval`, and an LLM reasoning over the results. Ours are JSON expressions and a fixed decision, so the same input always gives the same answer.
+
+## A filter with its own dataset: `heat_at_anthesis`
+
+Daily and weekly ERA5 hold only the day's maximum, which comes around 13:00. Flowers open at about 10:10 and close at about 11:25 IST (medians, Deb's data), so this filter reads a separate dataset of the temperature in those hours.
+
+1. **Export** per district and day, seven readings from 07:30 to 13:30 IST (ERA5-Land hourly is instantaneous at the UTC hour, so :30 in IST):
+   `python -m tools.era5.export_morning --year 2024`, then `--check`, then `--year 2024 --download`. Output: `era5/morning_soi/ERA5_morning_{year}.csv`.
+2. **Build** the highest reading in the window across the flowering dates:
+   `python -m tools.era5.build_anthesis --years 2021 2022 2023 2024 2025`. Output: `era5/anthesis_soi/anthesis_{year}_{duration}_{crop}_on{offset}.csv`, plus `manifest.json` recording the window. Pass `--window t_0830 t_0930 t_1030` for a different one; no new export is needed.
+3. **JSON only from here:** `sources/era5_anthesis.json` (loader `csv_vector`), two signals, `definitions/heat_at_anthesis.json` and the evidence card.
+
+No morning data gives `not_applicable`; the filter does not fall back to the daily maximum, so a result never silently changes meaning. The daily value appears only as card signal `sig_02`, for context.
 
 ## Checking a signal on real data
 
@@ -366,6 +477,8 @@ python -m unittest discover -s tools/rules -t . -v
 ```
 
 - `test_engine.py` — operators, null propagation, `at_least`, rule validation, the shipped rules, fallback provenance, monotonicity (the set excluded for a *tolerant* variety ⊆ *moderate* ⊆ *sensitive*).
+- `test_evidence.py` — evidence card validation and load-time links, `active` true/false/unknown, the card not changing a status, `heat_at_anthesis` on a synthetic dataset (no fallback to daily data, flags narrowing with tolerance), and `build_anthesis` choosing the right hours and dates.
+- `test_filters.py` — the dry-spell, heat-and-drought, transplant-shock, rain-until-harvest, land-and-water-depth and fit filters, and the parked cold-nights filter, on synthetic data (flag, pass, not applicable, card context), and `build_establishment` choosing the right weeks.
 - `test_signals.py` — attributes, signals, frames, catalogue cross-checks, crop scopes (two crops using the same ids independently, no silent override of `common/`), the table loaders (the morning-heat example), the solar source, source-vs-target rules, `optional` signals with `at_least`.
 
 The move from inline rules to signals was checked against a snapshot of the
@@ -375,8 +488,8 @@ values and inputs.
 ## Known gaps
 
 - **Only rice has rules.** The layout is ready for other crops, but none has a crop config, stage features or a `crops/<crop>/` folder yet.
-- Scoring still reads the GAUL-era stage features. District positions for the `solar` source come from one function (`loaders/solar.py: district_latlon`) so they can move to the SOI shapes when scoring does.
 - No real land-type/flood flag → the dryness rule has no flood term.
+- The flowering-hours window comes from landrace observations, mostly at one Odisha farm.
 - Only the flowering stage has `temp_max_C`; a rule about another stage's max temperature needs the column added to that stage in `tools/era5/crops/*.json` and the stage CSVs regenerated.
 - Variety attributes arrive as `trait=` parameters from the browse page or the form. A dataset of traits keyed by variety name (e.g. flower opening times of landraces) has no loader yet.
 - Thresholds/shares are judgement calls recorded in each rule's and signal's `caveats`; none has been reviewed by an agronomist.

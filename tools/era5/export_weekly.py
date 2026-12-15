@@ -43,11 +43,30 @@ def _init_ee():
     return ee
 
 
-def _build_annual_fc(ee, year: int):
-    """Merge available monthly daily FCs and add derived daily columns."""
+# Months whose daily rows can carry one of the quarter's week numbers. The
+# daily "week" is ee.Date.getRelative("week", "year") + 1 — Monday-based weeks
+# that wrap across the year end: 1-3 Jan can be week 52/53 (so Q4 reads
+# January) and 29-31 Dec can be week 1 (so Q1 reads December). Scanned from
+# every era5_soi_daily asset, 2013-2025.
+QUARTER_MONTHS = {
+    1: [12, 1, 2, 3, 4],
+    2: [3, 4, 5, 6, 7],
+    3: [6, 7, 8, 9, 10],
+    4: [1, 9, 10, 11, 12],
+}
+
+
+def quarter_months(q: int) -> list[int]:
+    return QUARTER_MONTHS[q]
+
+
+def _build_annual_fc(ee, year: int, months: list[int] | None = None):
+    """Merge the monthly daily FCs (all 12, or just `months`) and add derived
+    daily columns. Every week/district filter downstream scans this whole
+    collection, so a quarter should pass only quarter_months(q)."""
     monthly = [
         ee.FeatureCollection(f"{daily_asset_id(year)}_{m:02d}")
-        for m in range(1, 13)
+        for m in (months or range(1, 13))
     ]
     annual_fc = ee.FeatureCollection(monthly).flatten()
 
@@ -145,8 +164,6 @@ def _build_quarter_fc(ee, annual_fc, district_list, year: int, week_nums: list[i
 
 def export_year(ee, year: int, quarters: list[int] | None = None,
                 district: str | None = None):
-    annual_fc = _build_annual_fc(ee, year)
-
     districts = districts_fc(ee)
     if district:
         districts = districts.filter(ee.Filter.eq("ADM2_NAME", district))
@@ -158,6 +175,7 @@ def export_year(ee, year: int, quarters: list[int] | None = None,
     print(f"\nSubmitting ERA5 weekly export tasks — {year}")
     for q in target_quarters:
         week_nums = QUARTER_WEEKS[q]
+        annual_fc = _build_annual_fc(ee, year, quarter_months(q))
         q_fc      = _build_quarter_fc(ee, annual_fc, district_list, year, week_nums)
         asset_id  = quarterly_weekly_asset_id(year, q)
         task_desc = f"{TASK_PREFIX}_weekly_{year}_q{q}"

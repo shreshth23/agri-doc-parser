@@ -1,0 +1,172 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>VARTA Seeds - How the rule engine applies a filter</title>
+<style>
+:root{color-scheme:light;--surface:#fcfcfb;--page:#f4f6f8;--ink:#0b0b0b;--ink2:#52514e;--ink3:#7b7a75;--navy:#1f3a5f;--line:#e3e6ea;--grid:#e8eaed;--s1:#2a78d6;--s2:#eb6834;--blue-soft:#e9f2fc;--blue-edge:#b1cff2}
+*{box-sizing:border-box}body{margin:0;background:var(--page);color:var(--ink);font:15px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif}
+.wrap{max-width:1120px;margin:auto;padding:0 22px}header{background:var(--navy);color:#fff;padding:36px 0 32px}h1{margin:0;font-size:30px;line-height:1.2}header p{margin:10px 0 0;max-width:780px;color:#d7e0ec}
+main{padding:20px 0 54px}section{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:22px 24px;margin:18px 0}
+h2{font-size:21px;margin:0 0 3px;color:var(--navy)}.sub{color:var(--ink2);margin:0 0 14px;max-width:860px}
+svg{display:block;width:100%;height:auto}svg text{font-family:system-ui,-apple-system,"Segoe UI",sans-serif}
+code{font:12.5px ui-monospace,SFMono-Regular,Consolas,monospace}
+.controls{display:flex;flex-wrap:wrap;gap:12px 18px;align-items:center;margin-bottom:14px}.controls label{font-size:13.5px;color:var(--ink2);display:flex;gap:8px;align-items:center}
+.controls input{padding:6px 10px;border:1px solid var(--line);border-radius:9px;font:14px system-ui,sans-serif;width:260px;background:#fff}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:9px;overflow:hidden;background:#fff}.seg button{border:0;background:none;padding:6px 13px;font:600 13.5px system-ui,sans-serif;color:var(--ink2);cursor:pointer}.seg button+button{border-left:1px solid var(--line)}.seg button[aria-pressed=true]{background:var(--navy);color:#fff}
+.steps{display:grid;gap:12px}.step{display:grid;grid-template-columns:34px 1fr;gap:12px;border:1px solid var(--line);border-radius:12px;padding:13px 15px;background:#fff}
+.num{width:30px;height:30px;border-radius:50%;background:var(--navy);color:#fff;display:grid;place-items:center;font-weight:700}
+.step h3{margin:0 0 3px;font-size:15.5px;color:var(--navy)}.step p{margin:0;font-size:14px;color:var(--ink2)}.step b{color:var(--ink)}
+.result{display:inline-block;padding:4px 12px;border-radius:99px;font-weight:700;font-size:14px;margin-top:4px;border:1.5px solid;white-space:nowrap}
+.r-flagged{background:#fff4dc;border-color:#e0b354;color:#6a4708}.r-passed{background:#e5f6ea;border-color:#8fd0a3;color:#14532d}.r-not_applicable{background:#eef0f3;border-color:#c8cdd3;color:#374151}
+table{border-collapse:collapse;width:100%}th,td{padding:9px 11px;border-top:1px solid var(--line);text-align:left;vertical-align:top;font-size:14px}th{font-size:12px;color:var(--ink2);text-transform:uppercase;letter-spacing:.04em;border-top:0}td.n{font-variant-numeric:tabular-nums;white-space:nowrap}
+.scroll{overflow-x:auto}.legend{display:flex;gap:16px;font-size:13px;color:var(--ink2);margin:0 0 6px}.legend i{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+.hit{fill:transparent}.hit:hover{fill:rgba(31,58,95,.07)}#tip{position:fixed;z-index:50;pointer-events:none;display:none;background:#fff;border:1px solid var(--line);border-radius:8px;padding:7px 10px;font-size:13px;box-shadow:0 4px 14px rgba(0,0,0,.14);max-width:300px}#tip b{display:block;font-size:15px}#tip span{color:var(--ink2)}
+details{margin-top:12px;font-size:14px}summary{cursor:pointer;color:var(--navy);font-weight:600}
+pre{background:#10192b;color:#e4e9f2;padding:14px 16px;border-radius:10px;overflow:auto;max-height:430px;white-space:pre-wrap;overflow-wrap:anywhere;font:12.5px/1.5 ui-monospace,SFMono-Regular,Consolas,monospace;margin:8px 0 0}
+.note{border-left:4px solid var(--navy);background:#f3f6fa;padding:10px 14px;border-radius:0 8px 8px 0;margin:12px 0 0;font-size:14px}
+ul.plain{margin:6px 0 0;padding-left:20px;font-size:14px}ul.plain li{margin:3px 0}.two{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+footer{font-size:13px;color:var(--ink2);margin-top:16px}@media(max-width:820px){.two{grid-template-columns:1fr}.controls input{width:100%}}
+</style>
+</head>
+<body>
+<header><div class="wrap"><h1>How the rule engine applies a filter</h1>
+<p>Filters are JSON files. One engine reads them, measures each district and reports a result with its evidence. The example here is the one filter built so far: heat in the hours rice flowers are open.</p></div></header>
+<main class="wrap">
+
+<section><h2>The whole flow</h2><p class="sub">Five steps, left to right. Adding a filter means adding JSON files; the engine itself doesn't change.</p><div id="flow"></div></section>
+
+<section><h2>Why this filter has its own dataset</h2>
+<p class="sub">Our daily data only knows the day's hottest moment, which comes after the flowers have closed. So the filter reads a separate file holding only the temperature in the flowering hours.</p>
+<div class="two"><div id="pipe"></div><div><div id="profile"></div><p class="sub" style="font-size:13px;margin:6px 0 0" id="profileNote"></p></div></div></section>
+
+<section><h2>Follow one district through the filter</h2><p class="sub">Pick a district, a rice duration and a variety's heat class. These are saved results from the real engine.</p>
+<div class="controls"><label>District <input id="dist" list="distList" aria-label="District"></label><datalist id="distList"></datalist>
+<label>Duration <span class="seg" id="durSeg"></span></label><label>Heat class <span class="seg" id="clsSeg"></span></label></div>
+<div class="steps" id="steps"></div></section>
+
+<section><h2>What the filter does across India</h2><p class="sub" id="indiaSub"></p>
+<div class="controls"><label>Duration <span class="seg" id="durSeg2"></span></label></div>
+<div class="legend"><span><i style="background:var(--s1)"></i>Flagged by this filter (flowering hours)</span><span><i style="background:var(--s2)"></i>Would be marked using the day's maximum</span></div>
+<div id="india"></div><p class="note" id="indiaNote"></p>
+<details><summary>Show flagged districts</summary><div class="scroll" id="flagged"></div></details></section>
+
+<section><h2>What the result can be</h2><p class="sub">Every district gets exactly one result for each filter. A missing value is never treated as a pass.</p>
+<div class="scroll"><table><thead><tr><th>Result</th><th>Meaning</th><th>In this filter</th></tr></thead><tbody>
+<tr><td><span class="result r-flagged">Flagged</span></td><td>A warning; the district stays in the list</td><td>Too hot in the flowering hours in enough seasons</td></tr>
+<tr><td><span class="result r-passed">Passed</span></td><td>Measured and no problem found</td><td>Under the limit often enough</td></tr>
+<tr><td><span class="result r-not_applicable">Not applicable</span></td><td>Couldn't be measured, and says why</td><td id="naEx"></td></tr>
+<tr><td><b>Excluded</b></td><td>Marked unsuitable</td><td>Not used by this filter</td></tr>
+<tr><td><b>Penalised</b></td><td>Score multiplied by a factor</td><td>Not used by this filter</td></tr>
+</tbody></table></div></section>
+
+<section><h2>What the evidence card adds</h2><p class="sub">The rule decides. The card explains why, how far to trust it, and what to ask. Removing the card leaves the result the same; a test checks this.</p>
+<div class="two"><div><h3 style="margin:0;font-size:15px;color:var(--navy)">Why it could be wrong</h3><ul class="plain" id="conf"></ul></div><div><h3 style="margin:0;font-size:15px;color:var(--navy)">Where the numbers come from</h3><ul class="plain" id="srcs"></ul></div></div></section>
+
+<section><h2>The files behind this filter</h2><p class="sub">The real JSON, under <code>tools/rules/crops/rice/</code>.</p><div class="seg" id="fileSeg"></div><div class="small" id="filePath" style="margin-top:8px;font-size:13px;color:var(--ink2)"></div><pre id="fileBody"></pre>
+<div class="note"><b>To add another filter:</b> if it needs new data, add a file and a source; then add a signal if no existing one measures it, a rule, and its evidence card. Restart the scoring server. The engine checks every link when it loads and names the broken file.</div></section>
+<footer>Built by docs/build_rule_engine_flow.py from the real engine and data for 2021–2025. Limits and the 40% share have not been reviewed by an agronomist. Authoring guide: docs/RULES.md.</footer>
+</main><div id="tip" role="status"></div>
+<script>
+const DATA = __DATA__;
+const $ = id => document.getElementById(id);
+const esc = s => String(s == null ? '' : s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+const INK='#0b0b0b',INK2='#52514e',NAVY='#1f3a5f',GRID='#e8eaed',S1='#2a78d6',S2='#eb6834';
+const T=(x,y,s,o={})=>`<text x="${x}" y="${y}" font-size="${o.size||12}" font-weight="${o.w||400}" fill="${o.fill||INK2}" text-anchor="${o.anchor||'start'}">${esc(s)}</text>`;
+const pct=x=>x==null?'unknown':Math.round(x*100)+'%';
+let dur='medium',cls='moderate',dur2='medium',district=DATA.example;
+function tips(root){root.querySelectorAll('[data-tip]').forEach(el=>{el.addEventListener('pointermove',e=>{const t=$('tip'),[a,b]=el.dataset.tip.split('|');t.textContent='';const s=document.createElement('b');s.textContent=a;t.appendChild(s);if(b){const p=document.createElement('span');p.textContent=b;t.appendChild(p);}t.style.display='block';t.style.left=Math.min(innerWidth-t.offsetWidth-8,e.clientX+14)+'px';t.style.top=(e.clientY+t.offsetHeight+22>innerHeight?e.clientY-t.offsetHeight-12:e.clientY+14)+'px';});el.addEventListener('pointerleave',()=>{$('tip').style.display='none';});});}
+function seg(el,items,get,set){el.innerHTML=items.map(([k,l])=>`<button type="button" data-k="${k}" aria-pressed="${k===get()}">${l}</button>`).join('');el.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;set(b.dataset.k);el.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x.dataset.k===get()));});}
+
+// ── Flow diagram ──
+const PAL={data:['#e9f2fc','#b1cff2','#2a78d6'],table:['#e5f6f0','#a4e0ca','#128a5f'],sig:['#f1ecfb','#cfc2f1','#6250d6'],rule:['#fdefe8','#f6c4ad','#c9501f'],res:['#fff4dc','#ecd08f','#8d6115'],plain:['#f1f3f5','#cfd4da','#52514e']};
+function card(x,y,w,h,p,n,title,lines){const[f,s,c]=PAL[p];let o=`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="12" fill="${f}" stroke="${s}" stroke-width="1.5"/>`;
+  if(n)o+=`<circle cx="${x+22}" cy="${y+24}" r="12" fill="${c}"/>`+T(x+22,y+28.5,n,{size:12.5,w:700,fill:'#fff',anchor:'middle'});
+  o+=T(x+(n?42:16),y+30,title,{size:15.5,w:700,fill:NAVY});lines.forEach((l,i)=>{o+=T(x+16,y+56+i*18,l,{size:13});});return o;}
+function arrow(d,ex,ey,a,dash){const L=9,W=4.5,bx=ex-L*Math.cos(a),by=ey-L*Math.sin(a);return `<path d="${d}" fill="none" stroke="#475569" stroke-width="1.7"${dash?' stroke-dasharray="6 5"':''}/><polygon points="${ex},${ey} ${bx+W*Math.sin(a)},${by-W*Math.cos(a)} ${bx-W*Math.sin(a)},${by+W*Math.cos(a)}" fill="#475569"/>`;}
+function flow(){const y=30,h=150,w=186,g=30,X=i=>i*(w+g);let s='';
+  s+=card(X(0),y,w,h,'data','1','Data files',['Stage climate','Morning temperature','Soil, day length','Each is separate']);
+  s+=card(X(1),y,w,h,'table','2','District table',['One row per year','and sowing case','with only the columns','a signal asks for']);
+  s+=card(X(2),y,w,h,'sig','3','Signal',['Measures one thing','and returns one value:','share of hot seasons','above a limit']);
+  s+=card(X(3),y,w,h,'rule','4','Rule',['Share at or above 40%?','Yes: apply the effect','No: passed','Unknown: not applicable']);
+  s+=card(X(4),y,w,h,'res','5','Result',['Status for this district','The reason in words','Signal values','Evidence block']);
+  for(let i=0;i<4;i++){const a=X(i)+w,b=X(i+1);s+=arrow(`M${a} ${y+h/2}H${b-9}`,b,y+h/2,0);}
+  const yy=y+h+58,vx=X(2),cx=X(3);
+  s+=card(vx,yy,w,104,'plain','','Variety trait',['Heat class from the record','picks the limit: 33, 36','or 39 °C']);
+  s+=card(cx,yy,w+w+g,104,'plain','','Evidence card',['Why the rule exists, how strong each signal is, what could','confound it, what to ask when something is missing, and','the sources. It explains the result and never changes it.']);
+  s+=arrow(`M${vx+w/2} ${yy}V${y+h+9}`,vx+w/2,y+h,-Math.PI/2);
+  s+=T(vx+w/2+8,y+h+34,'sets the limit',{size:12.5,w:600,fill:'#334155'});
+  s+=arrow(`M${X(4)+w/2} ${yy}V${y+h+9}`,X(4)+w/2,y+h,-Math.PI/2,true);
+  s+=T(X(4)+w/2+8,y+h+34,'explains',{size:12.5,w:600,fill:'#334155'});
+  s+=T(X(0),18,'The engine repeats this for every district and every filter',{size:13,w:600,fill:NAVY});
+  $('flow').innerHTML=`<svg viewBox="0 0 ${X(4)+w} ${yy+108}" role="img" aria-label="Data files feed a district table, signals measure it, a rule decides, and a result is reported. A variety trait sets the limit and an evidence card explains the result.">${s}</svg>`;}
+
+// ── Morning dataset ──
+function pipe(){const w=430,h=80,g=22;let s='';const it=[['data','1','ERA5-Land hourly',['Air temperature, about 9 km']],['table','2','Seven readings a day',['07:30 to 13:30 IST, each district']],['sig','3','Keep the flowering hours',['09:30, 10:30, 11:30 on flowering dates']],['res','4','One value per season',['The highest reading; rules read this file']]];
+  it.forEach(([p,n,t,l],i)=>{const y=i*(h+g);s+=card(0,y,w,h,p,n,t,l);if(i<3)s+=arrow(`M${w/2} ${y+h}V${y+h+g-9}`,w/2,y+h+g,Math.PI/2);});
+  $('pipe').innerHTML=`<svg viewBox="0 0 ${w} ${4*h+3*g}" role="img" aria-label="Morning dataset steps">${s}</svg>`;}
+function profile(){const P=DATA.profile,W=520,H=350,L=42,R=16,Tp=40,B=44,vals=P.map(p=>p.mean),lo=Math.floor(Math.min(...vals))-1,hi=Math.ceil(Math.max(...vals))+1,x=i=>L+(W-L-R)*i/(P.length-1),y=v=>Tp+(H-Tp-B)*(1-(v-lo)/(hi-lo));
+  const hour=l=>{const[a,b]=l.split(':').map(Number);return a+b/60-7.5;},Xt=t=>x(t);let s='';
+  s+=`<rect x="${x(2)}" y="${Tp}" width="${x(4)-x(2)}" height="${H-Tp-B}" fill="#e9f2fc"/>`+T((x(2)+x(4))/2,Tp-10,'Flowering hours used',{size:12,w:600,fill:NAVY,anchor:'middle'});
+  const step=hi-lo>8?2:1;for(let v=lo;v<=hi;v+=step){s+=`<line x1="${L}" x2="${W-R}" y1="${y(v)}" y2="${y(v)}" stroke="${GRID}"/>`+T(L-6,y(v)+4,v,{size:11,anchor:'end'});}
+  P.forEach((p,i)=>{s+=T(x(i),H-B+18,p.label,{size:11,anchor:'middle'});});s+=T((L+W-R)/2,H-6,'Time of day, IST',{size:11.5,anchor:'middle'});s+=T(4,Tp-10,'°C',{size:11.5});
+  s+=`<polyline points="${P.map((p,i)=>x(i)+','+y(p.mean)).join(' ')}" fill="none" stroke="${S1}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>`;
+  P.forEach((p,i)=>{s+=`<circle cx="${x(i)}" cy="${y(p.mean)}" r="4.5" fill="${S1}" stroke="#fff" stroke-width="2"/><rect class="hit" x="${x(i)-18}" y="${Tp}" width="36" height="${H-Tp-B}" data-tip="${p.mean} °C|${p.label} IST"/>`;});
+  const last=P[P.length-1];s+=T(x(P.length-1),y(last.mean)-11,last.mean+' °C',{size:12,w:700,fill:INK,anchor:'end'});
+  $('profile').innerHTML=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Mean temperature by hour in ${esc(DATA.example)}">${s}</svg>`;tips($('profile'));
+  $('profileNote').textContent=`${DATA.example}, average over the flowering dates of medium-duration rice, 2021–2025. Flowers open at about 10:10 and close at about 11:25 IST (medians from Deb's data, mostly one farm in Odisha).`;}
+
+// ── One district ──
+function dotplot(e,limit){const W=880,rows=e.cases.length,H=56+rows*0,vals=[...e.m,...e.d,limit].filter(v=>v!=null),lo=Math.floor(Math.min(...vals))-1,hi=Math.ceil(Math.max(...vals))+1,L=120,R=20,x=v=>L+(W-L-R)*(v-lo)/(hi-lo);
+  // Seasons often share a value (sowing cases overlap in time), so dots that would touch are stacked
+  // above and below the line instead of hiding each other.
+  const row=(ys,arr,label)=>{let s=T(L-12,ys+4,label,{size:12,w:600,fill:INK,anchor:'end'})+`<line x1="${L}" x2="${W-R}" y1="${ys}" y2="${ys}" stroke="${GRID}"/>`;const placed=[];
+    arr.map((v,i)=>[v,i]).filter(([v])=>v!=null).sort((a,b)=>a[0]-b[0]).forEach(([v,i])=>{const over=v>limit,c=e.cases[i],cx=x(v);
+      const dy=[0,-12,12,-24,24,-36,36].find(d=>placed.every(([px,py])=>Math.hypot(px-cx,py-d)>=12))??0;placed.push([cx,dy]);
+      s+=`<circle cx="${cx}" cy="${ys+dy}" r="5.5" fill="${over?S2:'#fff'}" stroke="${over?'#fff':'#6b7280'}" stroke-width="${over?2:1.5}" opacity=".95" data-tip="${v} °C|${c[0]}, sowing case ${c[1]+1}"/>`;});return s;};
+  let s=row(56,e.m,'Flowering hours')+row(150,e.d,"Day's maximum");
+  s+=`<line x1="${x(limit)}" x2="${x(limit)}" y1="16" y2="192" stroke="${INK}" stroke-width="1.5"/>`+T(x(limit),10,`limit ${limit} °C`,{size:12,w:700,fill:INK,anchor:'middle'});
+  for(let v=lo;v<=hi;v+=hi-lo>12?4:2){s+=T(x(v),210,v,{size:11,anchor:'middle'});}
+  return `<svg viewBox="0 0 ${W} 218" role="img" aria-label="Each season's temperature against the limit">${s}</svg>`;}
+function steps(){const D=DATA.districts[district];if(!D){$('steps').innerHTML='<p>Choose a district from the list.</p>';return;}
+  const e=D.by[dur],r=e.res[cls],limit=DATA.limits[cls];const known=e.m.filter(v=>v!=null),over=known.filter(v=>v>limit).length;
+  const lab={flagged:'Flagged',passed:'Passed',not_applicable:'Not applicable'}[r.status]||r.status;
+  const twoSay=r.a1===false&&r.a2===true?"The afternoon crosses the limit but the flowering hours don't. This is the heat escape the filter exists to recognise.":r.a1===true&&r.a2===true?'Both the flowering hours and the day cross the limit.':r.a1===false?'Neither crosses the limit often enough.':'Not enough data to say.';
+  $('steps').innerHTML=[
+   ['Variety trait sets the limit',`A <b>${cls}</b> variety gets a limit of <b>${limit} °C</b>.`],
+   ['District table',`${esc(district)}${D.state?', '+esc(D.state):''} has <b>${known.length}</b> seasons with flowering-hours data (5 years × 3 sowing cases, ${DATA.durations[dur].total}-day rice). Each dot is a season; orange dots are above the limit.<div style="margin-top:8px">${known.length?dotplot(e,limit):''}</div>`],
+   ['Signal measures it',known.length?`<b>${over} of ${known.length}</b> seasons are above ${limit} °C, so the share is <b>${pct(r.morning)}</b>.`:'No data, so the value is unknown.'],
+   ['Rule decides',r.morning==null?`The value is unknown, so the rule can't decide.`:`Is ${pct(r.morning)} at or above ${pct(DATA.minShare)}? <b>${r.morning>=DATA.minShare?'Yes':'No'}.</b>`],
+   ['Result',`<span class="result r-${r.status}">${lab}</span>${r.reason?`<br>${esc(r.reason)}`:''}`],
+   ['Evidence card adds context',`The day's maximum crosses the same limit in <b>${pct(r.day)}</b> of seasons. ${twoSay}`],
+  ].map(([t,b],i)=>`<div class="step"><div class="num">${i+1}</div><div><h3>${t}</h3><p>${b}</p></div></div>`).join('');tips($('steps'));}
+
+// ── India ──
+function india(){const D=DATA.durations[dur2],C=['sensitive','moderate','tolerant'],W=1040,H=270,L=40,R=10,Tp=26,B=38,all=DATA.districts,total=Object.keys(all).length;
+  const rows=C.map(c=>({c,lim:DATA.limits[c],m:D.counts[c].flagged||0,d:D.counts[c].day_active||0}));const max=Math.max(...rows.flatMap(r=>[r.m,r.d]),10),top=Math.ceil(max/100)*100||100,y=v=>Tp+(H-Tp-B)*(1-v/top),base=H-B;let s='';
+  for(let v=0;v<=top;v+=top<=200?50:100){s+=`<line x1="${L}" x2="${W-R}" y1="${y(v)}" y2="${y(v)}" stroke="${GRID}"/>`+T(L-6,y(v)+4,v,{size:11,anchor:'end'});}
+  const slot=(W-L-R)/3,bw=24;const bar=(cx,v,c,lab)=>{const t=y(v),r=Math.min(4,base-t);return (v>0?`<path d="M${cx} ${base}V${t+r}Q${cx} ${t} ${cx+r} ${t}H${cx+bw-r}Q${cx+bw} ${t} ${cx+bw} ${t+r}V${base}Z" fill="${c}"/>`:'')+T(cx+bw/2,t-6,v,{size:12.5,w:700,fill:INK,anchor:'middle'})+`<rect class="hit" x="${cx-8}" y="${Tp}" width="${bw+16}" height="${base-Tp}" data-tip="${v} districts|${lab}"/>`;};
+  rows.forEach((r,i)=>{const cx=L+slot*i+slot/2;s+=bar(cx-bw-1,r.m,S1,`${r.c}: flowering hours`)+bar(cx+1,r.d,S2,`${r.c}: day's maximum`);s+=T(cx,base+18,`${r.c[0].toUpperCase()+r.c.slice(1)} (limit ${r.lim} °C)`,{size:13,w:600,fill:INK,anchor:'middle'});});
+  $('india').innerHTML=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Districts flagged per heat class">${s}</svg>`;tips($('india'));
+  const na=D.counts.moderate.not_applicable||0,escS=D.counts.sensitive.escape||0,escM=D.counts.moderate.escape||0;
+  $('indiaSub').textContent=`Districts marked for each heat class, out of ${total}, using 2021–2025 data and the 40% rule.`;
+  $('indiaNote').innerHTML=`At this duration, <b>${escS}</b> districts for a sensitive variety and <b>${escM}</b> for a moderate one cross the limit on the day's maximum but not in the flowering hours. A daily-maximum rule would have marked them; this filter doesn't, because the heat comes after the flowers close. <b>${na}</b> districts report not applicable because they have no temperature data.`;
+  const rowsF=Object.entries(all).map(([n,v])=>({n,s:v.state,r:v.by[dur2]&&v.by[dur2].res})).filter(x=>x.r);const lists=C.map(c=>rowsF.filter(x=>x.r[c].status==='flagged').sort((a,b)=>b.r[c].morning-a.r[c].morning));
+  $('flagged').innerHTML=`<table style="min-width:640px"><thead><tr><th>Heat class</th><th>Flagged</th><th>Districts, hottest first</th></tr></thead><tbody>${C.map((c,i)=>`<tr><td>${c}</td><td class="n">${lists[i].length}</td><td>${lists[i].slice(0,60).map(x=>esc(x.n)).join(', ')||'None'}${lists[i].length>60?` and ${lists[i].length-60} more`:''}</td></tr>`).join('')}</tbody></table>`;}
+
+// ── Card, files ──
+function cardText(){$('conf').innerHTML=DATA.card.confounders.map(c=>`<li><b>${esc(c.confounder)}</b> ${esc(c.how_to_distinguish)}</li>`).join('');$('srcs').innerHTML=DATA.card.sources.map(c=>`<li><b>${esc(c.citation)}.</b> ${esc(c.relevance_note)}</li>`).join('');
+  $('naEx').innerHTML=`No heat class: “${esc(DATA.noTrait.reason)}”. It then asks: “${esc((DATA.noTrait.questions[0]||{}).question_to_user||'')}”`;}
+let file=Object.keys(DATA.files)[2];function showFile(){const[p,b]=DATA.files[file];$('filePath').textContent=p;$('fileBody').textContent=b;}
+
+flow();pipe();profile();cardText();
+$('distList').innerHTML=Object.keys(DATA.districts).sort().map(n=>`<option value="${esc(n)}">`).join('');
+$('dist').value=district;$('dist').addEventListener('input',e=>{if(DATA.districts[e.target.value]){district=e.target.value;steps();}});
+const DS=[['short','Short'],['medium','Medium'],['long','Long']];
+seg($('durSeg'),DS,()=>dur,k=>{dur=k;steps();});seg($('clsSeg'),[['sensitive','Sensitive'],['moderate','Moderate'],['tolerant','Tolerant']],()=>cls,k=>{cls=k;steps();});seg($('durSeg2'),DS,()=>dur2,k=>{dur2=k;india();});
+seg($('fileSeg'),Object.keys(DATA.files).map(k=>[k,k]),()=>file,k=>{file=k;showFile();});
+steps();india();showFile();
+</script>
+</body>
+</html>

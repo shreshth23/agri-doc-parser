@@ -1,0 +1,18 @@
+{
+  "id": "cold_class",
+  "name": "Cold tolerance class",
+  "label": "Cold tolerance",
+  "question": "How well does it cope with cold nights?",
+  "label_hi": "ठंड सहनशीलता",
+  "kind": "tolerance",
+  "type": "category",
+  "sources": [
+    "agronomic_attributes.tolerance_frost"
+  ],
+  "allowed": [
+    "tolerant",
+    "moderate",
+    "sensitive"
+  ],
+  "notes": "Read only from tolerance_frost. tolerance_temperature is not used as a fallback: the heat class already falls back to it, and one label cannot mean both hot and cold."
+}

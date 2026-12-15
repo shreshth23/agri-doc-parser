@@ -112,6 +112,21 @@ def all_districts(years: list[int], config: CropConfig) -> set[str]:
     return districts
 
 
+def district_codes(years: list[int], config: CropConfig) -> dict[str, int]:
+    """{district name: ADM2_CODE} from the stage-features CSVs of the given
+    years. Names are the dataset's own (state-qualified when ambiguous, e.g.
+    "Bilaspur (Chhattisgarh)"), so this is how a ranked row is joined to data
+    keyed by district code."""
+    codes: dict[str, int] = {}
+    for year in years:
+        for offset in ONSET_OFFSETS:
+            for name, row in load_stage_features(year, config, offset).items():
+                code = str(row.get("ADM2_CODE") or "").strip()
+                if code and name not in codes:
+                    codes[name] = int(float(code))
+    return codes
+
+
 def pairwise_detail(
     source_vectors: list[dict],
     target_vectors: list[dict],

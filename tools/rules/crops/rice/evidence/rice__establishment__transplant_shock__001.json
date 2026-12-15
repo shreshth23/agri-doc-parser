@@ -1,0 +1,64 @@
+{
+  "id": "rice__establishment__transplant_shock__001",
+  "stress": "heat and dry air",
+  "pathway": "Hot, dry air at transplanting lengthens transplant shock and raises seedling mortality",
+  "context": {
+    "crop_systems": [
+      "kharif rice"
+    ],
+    "applies_to_stage": "s1, establishment"
+  },
+  "diagnostic_signals": [
+    {
+      "signal_id": "sig_01",
+      "binding": "hot_dry_share",
+      "active_when": {
+        "ge": [
+          {
+            "var": "hot_dry_share"
+          },
+          {
+            "var": "params.min_share_of_vectors"
+          }
+        ]
+      },
+      "severity": "moderate",
+      "direction": "confirms",
+      "threshold_confidence": "low",
+      "context_sensitivity": "regional",
+      "explanation": "In too many recent seasons the establishment stage has a maximum above 36 C together with mean humidity below 45%.",
+      "interaction_with": []
+    }
+  ],
+  "overall_reasoning_note": "sig_01 alone decides the flag. Both conditions must hold in the same season; heat with humid air does not count. The filter needs no variety trait, so it gives a result for every variety. The cold-water half of the document's filter 9 needs the farmer's irrigation-water source and is not included.",
+  "confounders": [
+    {
+      "confounder": "Direct-seeded rice is not affected.",
+      "how_to_distinguish": "The filter is about transplanted seedlings. Ask whether the farmer transplants or sows directly."
+    },
+    {
+      "confounder": "Weekly data smooths short events.",
+      "how_to_distinguish": "The temperature is the weekly maximum and the humidity a weekly mean, so a single hot, dry day can be missed and a humid week can hide a dry afternoon."
+    },
+    {
+      "confounder": "Planting date follows monsoon onset here.",
+      "how_to_distinguish": "The establishment stage starts at the district's monsoon onset, when the air is usually humid, so few districts cross both limits. A farmer who transplants before the rains faces drier air than the filter sees."
+    },
+    {
+      "confounder": "Seedling handling causes shock too.",
+      "how_to_distinguish": "Over-aged or roughly handled seedlings show the same symptoms. Seedling age and nursery practice would separate the two."
+    }
+  ],
+  "missing_variable_questions": [],
+  "sources": [
+    {
+      "citation": "docs/paddy_biological_filters_complete.html, filter 9",
+      "relevance_note": "States the rule: maximum temperature above 36 C and relative humidity below 45% at transplanting gives a transplant-shock penalty. The original paper is still to be traced."
+    }
+  ],
+  "metadata": {
+    "created_by": "written by hand from docs/paddy_biological_filters_complete.html and research_papers/paper_relations_analysis.csv",
+    "reviewed_by_expert": false,
+    "review_notes": "The two limits come from the filters document without a traced primary source. The 40% share is our choice."
+  }
+}

@@ -1,0 +1,80 @@
+{
+  "id": "cold_nights_at_flowering",
+  "version": 1,
+  "enabled": true,
+  "name": "Flag districts with cold nights at flowering",
+  "short_name": "Cold nights at flowering",
+  "plain": "Warns where nights at flowering time often drop below 20 °C. Cold nights then mean fewer grains.",
+  "short_name_hi": "फूल आने पर ठंडी रातें",
+  "plain_hi": "जहाँ फूल आने के समय रातें अक्सर 20 °C से नीचे चली जाती हैं, वहाँ चेतावनी देता है। उस समय ठंडी रातों से दाने कम बनते हैं।",
+  "description": "Cold nights during the reproductive stage reduce seed set and yield. A variety that is not cold tolerant is flagged where the coldest night in the flowering stage falls below 20 C in too many recent seasons.",
+  "confidence": "low",
+  "card": "rice__cold__flowering_nights__001",
+  "applies_to": {
+    "crop": [
+      "rice"
+    ]
+  },
+  "variety": [
+    "cold_class"
+  ],
+  "requires": [
+    "cold_class"
+  ],
+  "params": {
+    "tmin_c": 20.0,
+    "min_share_of_vectors": 0.4
+  },
+  "uses": [
+    {
+      "signal": "cold_not_tolerant",
+      "as": "cold_at_risk"
+    },
+    {
+      "signal": "flowering_cold_night_share",
+      "as": "cold_night_share",
+      "with": {
+        "tmin_c": {
+          "var": "params.tmin_c"
+        }
+      }
+    },
+    {
+      "signal": "flowering_tmin_low",
+      "as": "coldest_night_c"
+    },
+    {
+      "signal": "flowering_cold_mean_share",
+      "as": "cold_mean_share",
+      "with": {
+        "tmin_c": {
+          "var": "params.tmin_c"
+        }
+      },
+      "optional": true
+    }
+  ],
+  "decision": {
+    "when": {
+      "and": [
+        {
+          "var": "cold_at_risk"
+        },
+        {
+          "ge": [
+            {
+              "var": "cold_night_share"
+            },
+            {
+              "var": "params.min_share_of_vectors"
+            }
+          ]
+        }
+      ]
+    },
+    "effect": {
+      "type": "flag",
+      "reason": "Cold nights at flowering ({cold_class} cold tolerance): a night below 20C in {cold_night_share:.0%} of recent year/sowing cases (coldest {coldest_night_c:.1f}C)"
+    }
+  }
+}

@@ -1,0 +1,43 @@
+{
+  "id": "water_fit",
+  "version": 1,
+  "enabled": true,
+  "name": "Flag varieties registered for irrigated land when the field is rainfed",
+  "short_name": "Needs irrigation",
+  "plain": "Warns when the variety was registered for irrigated fields and your field depends on rain.",
+  "short_name_hi": "सिंचाई चाहिए",
+  "plain_hi": "जब किस्म सिंचित खेतों के लिए दर्ज हो और आपका खेत बारिश पर निर्भर हो, तब चेतावनी देता है।",
+  "description": "Compares the land a variety is registered for (PPV&FRA irrigation field) with the farmer's answer. A variety registered for irrigated land is flagged on a rainfed field; a rainfed or 'both' variety is fine on either.",
+  "confidence": "low",
+  "applies_to": {
+    "crop": [
+      "rice"
+    ]
+  },
+  "variety": [
+    "irrigation_class"
+  ],
+  "farm": [
+    "water_regime"
+  ],
+  "requires": [
+    "irrigation_class",
+    "water_regime"
+  ],
+  "decision": {
+    "when": {
+      "and": [
+        {"eq": [{"var": "water_regime"}, "rainfed"]},
+        {"eq": [{"var": "irrigation_class"}, "irrigated"]}
+      ]
+    },
+    "effect": {
+      "type": "flag",
+      "reason": "Registered for irrigated fields; your field is rainfed"
+    }
+  },
+  "caveats": [
+    "The irrigation field is written by the applicant. It may describe where the variety was tested rather than what it needs.",
+    "Only 105 of the 614 scored varieties record it, so most varieties are not checked."
+  ]
+}

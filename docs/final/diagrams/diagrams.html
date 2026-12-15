@@ -1,0 +1,465 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Thesis Deck Diagrams</title>
+<!--
+  One figure per slide of docs/final/Thesis_Seed_Recommendation.pptx.
+  Open diagrams.html#<name> to see one figure; render_diagrams.ps1 screenshots each to png/<name>.png.
+  Style: line icons, thin tinted borders, square corners, sober navy / slate / brass palette.
+  The kit (T, ico, card, arrow, lane, ...) is adapted from docs/rule_engine_explainer.html.
+-->
+<style>
+  html, body { margin: 0; padding: 0; background: #fff; overflow: hidden; }
+  svg { display: block; font-family: Calibri, "Segoe UI", Arial, sans-serif; }
+  #all svg { margin: 30px; border: 1px dashed #ddd; }
+</style>
+</head>
+<body>
+<div id="out"></div>
+<script>
+// ── palette ──────────────────────────────────────────────────────────────────
+const C = {
+  navy: '#1f3a5f', ink: '#1b2533', sub: '#56627a', line: '#4a5568', mute: '#8c95a3',
+  slate: { f: '#f2f5f9', s: '#b6c3d3', i: '#1f3a5f', l: '#f7f9fb', ll: '#e9eef4' },
+  sage:  { f: '#f0f5f4', s: '#b5cbc6', i: '#3e6a64', l: '#f7faf9', ll: '#e6efed' },
+  brass: { f: '#f8f4ec', s: '#d8c6a5', i: '#8a6a3c', l: '#fbf8f3', ll: '#f1e9db' },
+  grey:  { f: '#f5f6f8', s: '#cdd3db', i: '#4a5568', l: '#f8f9fa', ll: '#eceff2' },
+  plain: { f: '#ffffff', s: '#b6c3d3', i: '#1f3a5f', l: '#ffffff', ll: '#f1f4f8' },
+  solid: { f: '#1f3a5f', s: '#1f3a5f', i: '#ffffff', l: '#1f3a5f', ll: '#1f3a5f' },
+};
+const RX = 3;
+
+const ICONS = {
+  bars: '<rect x="3" y="13" width="4.5" height="8" rx="1"/><rect x="9.75" y="8" width="4.5" height="13" rx="1"/><rect x="16.5" y="3" width="4.5" height="18" rx="1"/>',
+  columns: '<rect x="4" y="3" width="16" height="18" rx="1.5"/><path d="M12 3v18M4 9h8M4 15h8"/>',
+  table: '<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M3 15h18M10 3v18"/>',
+  database: '<ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5v14a9 3 0 0 0 18 0V5"/><path d="M3 12a9 3 0 0 0 18 0"/>',
+  sprout: '<path d="M7 20h10"/><path d="M10 20c5.5-2.5.8-6.4 3-10"/><path d="M9.5 9.4c1.1.8 1.8 2.2 2.3 3.7-2 .4-3.5.4-4.8-.3-1.2-.6-2.3-1.9-3-4.2 2.8-.5 4.4 0 5.5.8z"/><path d="M14.1 6a7 7 0 0 0-1.1 4c1.9-.1 3.3-.6 4.3-1.4 1-1 1.6-2.3 1.7-4.6-2.7.1-4 1-4.9 2z"/>',
+  check: '<path d="M20 6 9 17l-5-5"/>',
+  globe: '<circle cx="12" cy="12" r="10"/><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20"/><path d="M2 12h20"/>',
+  gear: '<circle cx="12" cy="12" r="3"/><circle cx="12" cy="12" r="7"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9 7 7M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1"/>',
+  window: '<rect x="2" y="4" width="20" height="16" rx="2"/><path d="M2 9h20"/><path d="M6 6.5h.01M9 6.5h.01"/><path d="M6 13h8M6 16h5"/>',
+  pin: '<path d="M20 10c0 5-5.5 10.2-7.4 11.8a1 1 0 0 1-1.2 0C9.5 20.2 4 15 4 10a8 8 0 0 1 16 0"/><circle cx="12" cy="10" r="3"/>',
+  map: '<path d="M14.1 6.3 9.9 4.2a2 2 0 0 0-1.8 0L3.6 6.5A1 1 0 0 0 3 7.4v12.1a1 1 0 0 0 1.4.9l3.7-1.9a2 2 0 0 1 1.8 0l4.2 2.1a2 2 0 0 0 1.8 0l4.5-2.3a1 1 0 0 0 .6-.9V5.3a1 1 0 0 0-1.4-.9l-3.7 1.9a2 2 0 0 1-1.8 0z"/><path d="M15 6.7v14M9 3.7v14"/>',
+  server: '<rect x="2" y="2" width="20" height="8" rx="2"/><rect x="2" y="14" width="20" height="8" rx="2"/><path d="M6 6h.01M6 18h.01M10 6h8M10 18h8"/>',
+  nodes: '<rect x="16" y="16" width="6" height="6" rx="1"/><rect x="2" y="16" width="6" height="6" rx="1"/><rect x="9" y="2" width="6" height="6" rx="1"/><path d="M5 16v-3a1 1 0 0 1 1-1h12a1 1 0 0 1 1 1v3"/><path d="M12 12V8"/>',
+  checklist: '<rect x="5" y="3" width="14" height="18" rx="2"/><path d="m8 8 1 1 2-2M8 13l1 1 2-2M13.5 8.5H16M13.5 13.5H16M8.5 17.5H16"/>',
+  folder: '<path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/>',
+  file: '<path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M8 13h8M8 17h5"/>',
+  doc2: '<path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M8 12h2M8 16h2M12 12h4M12 16h4"/>',
+  scissors: '<circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M20 4 8.1 15.9M14.5 14.5 20 20M8.1 8.1 12 12"/>',
+  brain: '<path d="M12 5a3 3 0 1 0-5.997.125 4 4 0 0 0-2.526 5.77 4 4 0 0 0 .556 6.588A4 4 0 1 0 12 18Z"/><path d="M12 5a3 3 0 1 1 5.997.125 4 4 0 0 1 2.526 5.77 4 4 0 0 1-.556 6.588A4 4 0 1 1 12 18Z"/><path d="M12 5v13"/>',
+  sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/>',
+  layers: '<path d="m12 2 9 5-9 5-9-5z"/><path d="m3 12 9 5 9-5"/><path d="m3 17 9 5 9-5"/>',
+  grid: '<rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/>',
+  scale: '<path d="m16 16 3-8 3 8c-.87.65-1.92 1-3 1s-2.13-.35-3-1Z"/><path d="m2 16 3-8 3 8c-.87.65-1.92 1-3 1s-2.13-.35-3-1Z"/><path d="M7 21h10"/><path d="M12 3v18"/><path d="M3 7h2c2 0 5-1 7-2 2 1 5 2 7 2h2"/>',
+  user: '<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>',
+  filter: '<path d="M3 4h18l-7 8.5V19l-4 2v-8.5z"/>',
+  calendar: '<rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/>',
+  play: '<circle cx="12" cy="12" r="10"/><path d="m10 8 6 4-6 4z"/>',
+  sigma: '<path d="M18 7V5a1 1 0 0 0-1-1H6.5a.5.5 0 0 0-.4.8l4.5 6a2 2 0 0 1 0 2.4l-4.5 6a.5.5 0 0 0 .4.8H17a1 1 0 0 0 1-1v-2"/>',
+  thermo: '<path d="M14 4v10.54a4 4 0 1 1-4 0V4a2 2 0 0 1 4 0Z"/><path d="M12 9v7"/>',
+  ruler: '<path d="M21.3 15.3a2.4 2.4 0 0 1 0 3.4l-2.6 2.6a2.4 2.4 0 0 1-3.4 0L2.7 8.7a2.4 2.4 0 0 1 0-3.4l2.6-2.6a2.4 2.4 0 0 1 3.4 0Z"/><path d="m14.5 12.5 2-2M11.5 9.5l2-2M8.5 6.5l2-2M17.5 15.5l2-2"/>',
+  drop: '<path d="M12 22a7 7 0 0 0 7-7c0-2-1-3.9-3-5.5s-3.5-4-4-6.5c-.5 2.5-2 4.9-4 6.5C6 11.1 5 13 5 15a7 7 0 0 0 7 7z"/>',
+  clock: '<circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/>',
+  tag: '<path d="M12.6 2.6A2 2 0 0 0 11.2 2H4a2 2 0 0 0-2 2v7.2a2 2 0 0 0 .6 1.4l8.7 8.7a2.4 2.4 0 0 0 3.4 0l6.6-6.6a2.4 2.4 0 0 0 0-3.4z"/><path d="M7.5 7.5h.01"/>',
+};
+
+// ── kit ──────────────────────────────────────────────────────────────────────
+const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+const r1 = n => Math.round(n * 10) / 10;
+
+function T(x, y, s, o = {}) {
+  const { size = 14, w = 400, fill = C.sub, anchor = 'start', italic = false, ls, family, maxw } = o;
+  return `<text x="${r1(x)}" y="${r1(y)}" font-size="${size}" font-weight="${w}" fill="${fill}" text-anchor="${anchor}"` +
+    `${italic ? ' font-style="italic"' : ''}${ls ? ` letter-spacing="${ls}"` : ''}${family ? ` font-family="${family}"` : ''}${maxw ? ` data-maxw="${maxw}"` : ''}>${esc(s)}</text>`;
+}
+function ico(name, x, y, size, color) {
+  const k = size / 24;
+  return `<g transform="translate(${r1(x)},${r1(y)}) scale(${k.toFixed(3)})" fill="none" stroke="${color}" stroke-width="${(1.8 / k * k).toFixed(2)}" stroke-linecap="round" stroke-linejoin="round">${ICONS[name]}</g>`;
+}
+function rect(x, y, w, h, c = 'plain', o = {}) {
+  const p = C[c];
+  return `<rect x="${r1(x)}" y="${r1(y)}" width="${r1(w)}" height="${r1(h)}" rx="${o.rx ?? RX}" fill="${o.fill || p.f}" ` +
+    `stroke="${o.stroke || (o.strong ? p.i : p.s)}" stroke-width="${o.sw || (o.strong ? 1.8 : 1.2)}"${o.dash ? ' stroke-dasharray="6 5"' : ''}/>`;
+}
+// card: icon on top ('v') or left ('h'), bold title, grey sub-lines
+function card(o) {
+  const { x, y, w, h, c = 'plain', title } = o;
+  const icon = null, lay = 'v';  // no decorative icons
+  const p = C[c], lines = [].concat(o.sub || []), n = lines.length;
+  const tc = c === 'solid' ? '#fff' : C.navy, sc = c === 'solid' ? '#d3dceb' : C.sub;
+  let s = rect(x, y, w, h, c, o);
+  const K = 1.3, ts = (o.titleSize || 17) * K, ss = (o.subSize || 13.5) * K, mw = w - 22;
+  if (lay === 'v') {
+    const isz = icon ? (o.iconSize || 30) : 0, gap = icon ? 10 : 0;
+    const total = isz + gap + ts * 0.8 + (n ? 8 + n * (ss + 4) : 0);
+    let top = y + (h - total) / 2;
+    if (icon) s += ico(icon, x + w / 2 - isz / 2, top, isz, c === 'solid' ? '#fff' : p.i);
+    const base = top + isz + gap + ts * 0.8;
+    s += T(x + w / 2, base, title, { size: ts, w: 700, fill: tc, anchor: 'middle', maxw: mw });
+    lines.forEach((l, i) => { s += T(x + w / 2, base + 8 + (i + 1) * (ss + 4) - 3, l, { size: ss, fill: sc, anchor: 'middle', maxw: mw }); });
+  } else {
+    const isz = icon ? (o.iconSize || 28) : 0, tx = x + (icon ? 18 + isz + 14 : 18);
+    const total = ts * 0.8 + (n ? 8 + n * (ss + 4) : 0);
+    const base = y + (h - total) / 2 + ts * 0.8;
+    if (icon) s += ico(icon, x + 18, y + (h - isz) / 2, isz, c === 'solid' ? '#fff' : p.i);
+    s += T(tx, base, title, { size: ts, w: 700, fill: tc });
+    lines.forEach((l, i) => { s += T(tx, base + 8 + (i + 1) * (ss + 4) - 3, l, { size: ss, fill: sc }); });
+  }
+  if (o.num != null) s += badge(x + 13, y + 13, String(o.num), C.navy, 10);
+  return s;
+}
+function badge(x, y, t, fill = C.navy, r = 11) {
+  return `<rect x="${x - r}" y="${y - r}" width="${2 * r}" height="${2 * r}" fill="${fill}"/>` +
+    T(x, y + 5, t, { size: 14, w: 700, fill: '#fff', anchor: 'middle' });
+}
+function arrow(pts, o = {}) {
+  const { color = C.line, dash = false, w = 1.6 } = o;
+  const n = pts.length, [x2, y2] = pts[n - 1], [x1, y1] = pts[n - 2];
+  const a = Math.atan2(y2 - y1, x2 - x1), L = 9, W = 4.5;
+  const bx = x2 - L * Math.cos(a), by = y2 - L * Math.sin(a);
+  const P = pts.slice(0, n - 1).concat([[bx, by]]).map(q => `${r1(q[0])},${r1(q[1])}`).join(' ');
+  return `<polyline points="${P}" fill="none" stroke="${color}" stroke-width="${w}" stroke-linejoin="round"${dash ? ' stroke-dasharray="5 4"' : ''}/>` +
+    `<polygon points="${x2},${y2} ${r1(bx + W * Math.sin(a))},${r1(by - W * Math.cos(a))} ${r1(bx - W * Math.sin(a))},${r1(by + W * Math.cos(a))}" fill="${color}"/>`;
+}
+const harrow = (x1, x2, y, o) => arrow([[x1 + 4, y], [x2 - 4, y]], o);
+const lab = (x, y, s, anchor = 'middle', o = {}) => T(x, y, s, Object.assign({ size: 15, w: 500, fill: '#3b4558', anchor }, o));
+function hdr(x, y, s, o = {}) { return T(x, y, s.toUpperCase(), Object.assign({ size: 15, w: 700, fill: C.navy, ls: '.8' }, o)); }
+function lane(x, y, w, h, c, icon, titles, lw = 112) {
+  const p = C[c];
+  let s = `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${RX}" fill="${p.l}" stroke="${p.s}" stroke-width="1"/>` +
+    `<rect x="${x}" y="${y}" width="${lw}" height="${h}" rx="${RX}" fill="${p.ll}"/>`;
+  const tl = [].concat(titles), total = tl.length * 22;
+  const ty = y + (h - total) / 2;
+  tl.forEach((t, i) => { s += T(x + lw / 2, ty + 17 + i * 22, t, { size: 18.5, w: 700, fill: C.navy, anchor: 'middle' }); });
+  return s;
+}
+function strip(x, y, w, h, s, o = {}) {
+  return rect(x, y, w, h, 'grey', { stroke: 'none' }) + T(x + w / 2, y + h / 2 + 5.5, s, Object.assign({ size: 19, fill: C.ink, anchor: 'middle' }, o));
+}
+function svg(w, h, body) {
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="-4 -4 ${w + 8} ${h + 8}">${body}</svg>`;
+}
+
+// ── figures (all 1180 wide = 11.8" on the slide) ─────────────────────────────
+const W = 1180;
+const FIG = {
+
+  // slide 2 — the two questions
+  formulation() {
+    const H = 285; let s = '';
+    const panels = [
+      ['1 · District → districts', 'slate', ['pin', 'Proven districts', ['where a variety', 'already does well']],
+       ['bars', 'All districts, ranked', ['by how closely their', 'environment matches']]],
+      ['2 · District → varieties', 'brass', ['user', 'One district', ['+ a few answers', 'from the farmer']],
+       ['checklist', 'Varieties, ranked', ['with a warning and', 'its reason']]],
+    ];
+    panels.forEach(([h, c, a, b], i) => {
+      const x = i * 605, pw = 575;
+      s += rect(x, 0, pw, 205, c, { fill: C[c].l });
+      s += hdr(x + 22, 34, h, { fill: C[c].i });
+      s += card({ x: x + 22, y: 54, w: 215, h: 130, c: 'plain', icon: a[0], title: a[1], sub: a[2] });
+      s += card({ x: x + pw - 237, y: 54, w: 215, h: 130, c: 'plain', icon: b[0], title: b[1], sub: b[2], strong: true });
+      s += harrow(x + 237, x + pw - 237, 119);
+      s += lab(x + pw / 2, 106, 'similarity');
+    });
+    s += strip(0, 225, W, 56, 'Both use one building block: a similarity score between two districts.');
+    return svg(W, H, s);
+  },
+
+  // slide 3 — architecture
+  arch() {
+    const H = 520; let s = '';
+    const LW = 900;
+    s += lane(0, 0, LW, 150, 'slate', 'file', ['Variety', 'data']);
+    s += lane(0, 168, LW, 352, 'sage', 'globe', ['Environment', 'data']);
+    // lane A
+    const ya = 32, ha = 86;
+    [[130, 'file', 'Journal PDFs', ['PPVFRA, monthly']], [320, 'doc2', 'PDF parsing', ['text + tables']],
+     [510, 'brain', 'LLM extraction', ['validate · geotag']]].forEach(([x, ic, t, sb]) => {
+      s += card({ x, y: ya, w: 165, h: ha, c: 'plain', icon: ic, title: t, sub: sb, lay: 'h', iconSize: 24, titleSize: 15.5, subSize: 12.5 });
+    });
+    s += card({ x: 700, y: ya, w: 180, h: ha, c: 'slate', icon: 'database', title: 'MongoDB', sub: ['variety records'], lay: 'h', iconSize: 24, titleSize: 15.5, subSize: 12.5, strong: true });
+    s += harrow(295, 320, ya + ha / 2) + harrow(485, 510, ya + ha / 2) + harrow(675, 700, ya + ha / 2);
+    // lane B
+    const ins = [['sun', 'Climate', 'ERA5-Land'], ['layers', 'Soil', 'SoilGrids'], ['map', 'Boundaries', 'Survey of India']];
+    ins.forEach(([ic, t, sb], i) => {
+      const y = 190 + i * 108;
+      s += card({ x: 130, y, w: 165, h: 92, c: 'plain', icon: ic, title: t, sub: [sb], lay: 'h', iconSize: 24, titleSize: 15.5, subSize: 12.5 });
+      s += harrow(295, 320, y + 46);
+    });
+    s += card({ x: 320, y: 190, w: 165, h: 308, c: 'sage', icon: 'globe', title: 'Earth Engine', sub: ['clip to districts', 'aggregate', 'simplify to tables'], iconSize: 32, titleSize: 16.5, subSize: 13 });
+    s += card({ x: 510, y: 205, w: 165, h: 115, c: 'plain', icon: 'bars', title: 'Climate features', sub: ['per crop stage'], iconSize: 26, titleSize: 15.5, subSize: 12.5 });
+    s += card({ x: 510, y: 368, w: 165, h: 115, c: 'plain', icon: 'grid', title: 'K-means', sub: ['soil types'], iconSize: 26, titleSize: 15.5, subSize: 12.5 });
+    s += harrow(485, 510, 262) + harrow(485, 510, 425);
+    s += card({ x: 700, y: 205, w: 180, h: 278, c: 'slate', icon: 'table', title: 'Feature tables', sub: ['climate vectors', 'soil vectors'], iconSize: 30, titleSize: 16, subSize: 13, strong: true });
+    s += harrow(675, 700, 262) + harrow(675, 700, 425);
+    // serving
+    s += hdr(935, 22, 'Serving');
+    s += card({ x: 935, y: 60, w: 245, h: 150, c: 'solid', icon: 'scale', title: 'Scoring + filters', sub: ['similarity', 'rule engine'], iconSize: 30 });
+    s += card({ x: 935, y: 330, w: 245, h: 150, c: 'solid', icon: 'window', title: 'Web UIs', sub: ['District Scoring', 'Farmer App'], iconSize: 30 });
+    s += arrow([[880, 75], [906, 75], [906, 110], [931, 110]]);
+    s += arrow([[880, 344], [918, 344], [918, 165], [931, 165]]);
+    s += arrow([[1057, 214], [1057, 326]]);
+    s += lab(1068, 275, 'results', 'start', { size: 15 });
+    return svg(W, H, s);
+  },
+
+  // slide 4 — PDF → JSON
+  pdf() {
+    const H = 306; let s = '';
+    const steps = [['file', 'Journal PDF', ['one issue']], ['doc2', 'Docling', ['PDF → Markdown', 'tables kept']],
+      ['scissors', 'Chunking', ['one chunk', 'per variety']], ['brain', 'Local LLM', ['5 passes', 'per chunk']],
+      ['checklist', 'Post-process', ['repair · validate', 'normalise']], ['pin', 'Geotag', ['names →', 'districts']],
+      ['database', 'MongoDB', ['upsert +', 'cloud sync']]];
+    const w = 148, g = (W - 7 * w) / 6;
+    steps.forEach(([ic, t, sb], i) => {
+      const x = i * (w + g), hl = i === 3;
+      s += card({ x, y: 0, w, h: 112, c: hl ? 'slate' : 'plain', icon: ic, title: t, sub: sb, strong: hl, iconSize: 28, titleSize: 16, subSize: 12.5 });
+      if (i < 6) s += harrow(x + w, x + w + g, 56);
+    });
+    const cx = 3 * (w + g) + w / 2;
+    s += arrow([[cx, 115], [cx, 146]], { dash: true });
+    s += rect(0, 148, W, 156, 'slate', { fill: C.slate.l });
+    s += T(W / 2, 177, 'Five focused passes instead of one long prompt — each fills one group of fields, so a small local model stays accurate',
+      { size: 16.5, w: 600, fill: C.navy, anchor: 'middle' });
+    const passes = [['Identity', ['name, crop, reg. no.']], ['Season & regions', ['states, districts']],
+      ['Applicant', ['who filed it']], ['Description tables', ['plant characteristics']], ['Traits', ['duration, tolerance']]];
+    const pw = 212, pg = (W - 40 - 5 * pw) / 4;
+    passes.forEach(([t, sb], i) => {
+      s += card({ x: 20 + i * (pw + pg), y: 192, w: pw, h: 100, c: 'plain', title: t, sub: sb, num: i + 1, titleSize: 16, subSize: 13 });
+    });
+    return svg(W, H, s);
+  },
+
+  // slide 5 — climate
+  climate() {
+    const H = 425; let s = '';
+    const steps = [['sun', 'Climate raster', ['hourly, ~9 km']], ['map', 'District average', ['in Earth Engine']],
+      ['calendar', 'Daily table', ['per district']], ['table', 'Weekly table', ['per district']], ['bars', 'Stage vectors', ['per district, year,', 'sowing date']]];
+    const w = 200, g = (W - 5 * w) / 4;
+    steps.forEach(([ic, t, sb], i) => {
+      const x = i * (w + g), hl = i === 4;
+      s += card({ x, y: 0, w, h: 92, c: hl ? 'slate' : 'plain', icon: ic, title: t, sub: sb, strong: hl, lay: 'h', iconSize: 26, titleSize: 16, subSize: 13 });
+      if (i < 4) s += harrow(x + w, x + w + g, 46);
+    });
+    s += hdr(0, 150, "One vector = one district's climate in one growing season");
+    const segs = 7, tw = W - 160;
+    for (let i = 0; i < segs; i++) {
+      const x = i * (tw / segs);
+      s += `<rect x="${r1(x)}" y="165" width="${r1(tw / segs - 4)}" height="56" fill="${C.navy}"/>`;
+      s += T(x + (tw / segs - 4) / 2, 200, `Stage ${i + 1}`, { size: 19, w: 700, fill: '#fff', anchor: 'middle' });
+    }
+    s += `<rect x="${tw}" y="165" width="160" height="56" fill="${C.line}"/>` + T(tw + 80, 200, 'Season totals', { size: 18, w: 700, fill: '#fff', anchor: 'middle' });
+    s += T(0, 248, 'Each stage holds a few summary values (rain, temperature, …) over its weeks.', { size: 16, italic: true, fill: C.mute });
+    const dec = [['sprout', 'Align by crop stage', ['compare stage 5 with stage 5,', 'not one calendar date']],
+      ['play', "Start at each district's sowing time", ['sowing dates differ', 'across India']],
+      ['layers', 'Keep 15 vectors per district', ['5 years × 3 sowing dates,', 'not one average']]];
+    const dw = 370, dg = (W - 3 * dw) / 2;
+    dec.forEach(([ic, t, sb], i) => {
+      s += card({ x: i * (dw + dg), y: 290, w: dw, h: 118, c: 'plain', icon: ic, title: t, sub: sb, iconSize: 30, titleSize: 17, subSize: 14 });
+    });
+    return svg(W, H, s);
+  },
+
+  // slide 6 — two seasons
+  match() {
+    const H = 440; let s = '';
+    const res = [1, 1, 0, 1, 1, 1, 0, 1], x0 = 170, cw = 118;
+    s += T(0, 70, 'Proven', { size: 19, w: 700, fill: C.navy }) + T(0, 92, 'district', { size: 19, w: 700, fill: C.navy });
+    s += T(0, 280, 'Candidate', { size: 19, w: 700, fill: C.navy }) + T(0, 302, 'district', { size: 19, w: 700, fill: C.navy });
+    res.forEach((m, i) => {
+      const x = x0 + i * cw;
+      s += rect(x, 40, cw - 14, 64, 'plain', { stroke: C.slate.s }) + T(x + (cw - 14) / 2, 79, `f${i + 1}`, { size: 21, fill: C.sub, anchor: 'middle' });
+      s += rect(x, 250, cw - 14, 64, 'plain', { stroke: C.slate.s }) + T(x + (cw - 14) / 2, 289, `f${i + 1}`, { size: 21, fill: C.sub, anchor: 'middle' });
+      const mx = x + (cw - 14) / 2;
+      s += `<line x1="${mx}" y1="104" x2="${mx}" y2="146" stroke="${C.mute}" stroke-width="1.2" stroke-dasharray="3 3"/>`;
+      s += `<line x1="${mx}" y1="208" x2="${mx}" y2="250" stroke="${C.mute}" stroke-width="1.2" stroke-dasharray="3 3"/>`;
+      if (m) s += `<rect x="${mx - 30}" y="148" width="60" height="58" fill="${C.navy}"/>` + ico('check', mx - 14, 163, 28, '#fff');
+      else s += `<rect x="${mx - 30}" y="148" width="60" height="58" fill="#fff" stroke="${C.brass.i}" stroke-width="1.6"/>` +
+        `<path d="M${mx - 11},${166} l22,22 M${mx + 11},${166} l-22,22" stroke="${C.brass.i}" stroke-width="2.4" stroke-linecap="round"/>`;
+    });
+    s += T(0, 180, 'within', { size: 16, fill: C.mute, italic: true }) + T(0, 200, 'tolerance?', { size: 16, fill: C.mute, italic: true });
+    s += rect(300, 352, 580, 76, 'slate', { fill: C.slate.f });
+    s += T(590, 401, 'match score = 6 / 8 = 75 %', { size: 30, w: 700, fill: C.navy, anchor: 'middle', family: 'Cambria, Georgia, serif' });
+    return svg(W, H, s);
+  },
+
+  // slide 7 — coverage
+  coverage() {
+    const H = 470; let s = '';
+    const cell = 58, gx = 130, gy = 70, M = new Set(['0,0', '0,3', '1,1', '3,2']);
+    s += T(gx + 3 * cell, 22, 'candidate district: recent vectors', { size: 17, w: 700, fill: C.line, anchor: 'middle' });
+    s += T(32, gy + 3 * cell - 10, 'proven', { size: 17, w: 700, fill: C.line, anchor: 'middle' });
+    s += T(32, gy + 3 * cell + 10, 'district', { size: 17, w: 700, fill: C.line, anchor: 'middle' });
+    for (let t = 0; t < 6; t++) {
+      const hit = [...M].some(k => +k.split(',')[1] === t), cx = gx + t * cell + cell / 2;
+      if (hit) s += ico('check', cx - 11, 34, 22, C.navy);
+      else s += `<path d="M${cx - 8},${38} l16,16 M${cx + 8},${38} l-16,16" stroke="${C.brass.i}" stroke-width="2.2" stroke-linecap="round"/>`;
+    }
+    for (let r = 0; r < 6; r++) for (let t = 0; t < 6; t++) {
+      const m = M.has(`${r},${t}`);
+      s += `<rect x="${gx + t * cell + 3}" y="${gy + r * cell + 3}" width="${cell - 6}" height="${cell - 6}" fill="${m ? C.navy : C.grey.f}" stroke="${m ? C.navy : C.grey.s}" stroke-width="1"/>`;
+    }
+    s += T(gx + 3 * cell, gy + 6 * cell + 30, 'filled = the two vectors match (shown 6 × 6)', { size: 15, italic: true, fill: C.mute, anchor: 'middle' });
+    const steps = [['Proven district: 15 vectors (5 good years', '× 3 sowing dates). Candidate: its last 15.'],
+      ['A candidate vector is covered if at least', 'one proven vector matches it.'],
+      ['District score = share of candidate', 'vectors covered.']];
+    steps.forEach(([a, b], i) => {
+      const y = 60 + i * 92;
+      s += badge(590, y + 14, String(i + 1), C.navy, 16);
+      s += T(625, y + 10, a, { size: 20, fill: C.ink }) + T(625, y + 36, b, { size: 20, fill: C.ink });
+    });
+    s += rect(574, 348, 606, 84, 'slate', { fill: C.slate.f });
+    s += T(877, 401, '4 of 6 covered  →  score 67 %', { size: 28, w: 700, fill: C.navy, anchor: 'middle', family: 'Cambria, Georgia, serif' });
+    return svg(W, H, s);
+  },
+
+  // slide 8 — soil flow (map stays a screenshot)
+  soilflow() {
+    const H = 98; let s = '';
+    const steps = [['layers', 'Soil raster', ['SoilGrids']], ['table', 'Soil properties', ['per location']],
+      ['grid', 'K-means', ['all of India at once']], ['map', '25 soil types', ['one label per location']]];
+    const w = 262, g = (W - 4 * w) / 3;
+    steps.forEach(([ic, t, sb], i) => {
+      const x = i * (w + g), hl = i === 3;
+      s += card({ x, y: 2, w, h: 92, c: hl ? 'slate' : 'plain', icon: ic, title: t, sub: sb, strong: hl, lay: 'h', iconSize: 28, titleSize: 17, subSize: 13.5 });
+      if (i < 3) s += harrow(x + w, x + w + g, 48);
+    });
+    return svg(W, H, s);
+  },
+
+  // slide 9 — soil vectors + soft cosine
+  soilvec() {
+    const H = 436; let s = '';
+    const bar = (y, name, parts) => {
+      let x = 120, out = T(0, y + 33, name, { size: 21, w: 700, fill: C.navy });
+      parts.forEach(([l, f, col]) => {
+        const w = 620 * f;
+        out += `<rect x="${r1(x)}" y="${y}" width="${r1(w - 3)}" height="50" fill="${col}"/>`;
+        if (f >= .1) out += T(x + (w - 3) / 2, y + 31, `${l}  ${Math.round(f * 100)} %`, { size: 16, w: 700, fill: '#fff', anchor: 'middle' });
+        x += w;
+      });
+      return out;
+    };
+    s += hdr(0, 18, 'Soil vector = share of each soil type in the district');
+    s += bar(40, 'Karnal', [['type 21', .94, C.navy], ['', .06, '#5b7190']]);
+    s += bar(108, 'Kota', [['type 13', .61, C.brass.i], ['type 3', .25, '#b39a72'], ['other', .14, C.mute]]);
+    s += T(120, 182, 'Karnal and Kota share almost no soil types — but type 13 is very close to type 21.', { size: 16, italic: true, fill: C.mute });
+    const rows = [['Plain cosine', 'counts only the soil types both districts share', '2 %', 'plain', C.mute],
+      ['Soft cosine', 'also credits soil types that are close to each other', '73 %', 'slate', C.navy]];
+    rows.forEach(([t, d, v, c, col], i) => {
+      const y = 222 + i * 112;
+      s += rect(0, y, 760, 96, c, { strong: i === 1 });
+      s += T(24, y + 40, t, { size: 21, w: 700, fill: C.navy }) + T(24, y + 70, d, { size: 17, fill: C.sub });
+      s += T(736, y + 64, v, { size: 40, w: 700, fill: col, anchor: 'end', family: 'Cambria, Georgia, serif' });
+    });
+    // how closeness is measured
+    s += rect(800, 40, 380, 374, 'grey', { fill: C.grey.l });
+    s += hdr(822, 72, 'How close are two types?');
+    const pts = [[880, 200, C.navy, '21'], [960, 236, C.brass.i, '13'], [1110, 140, C.mute, '10']];
+    s += `<line x1="880" y1="200" x2="960" y2="236" stroke="${C.navy}" stroke-width="1.6" stroke-dasharray="4 3"/>`;
+    s += `<line x1="880" y1="200" x2="1110" y2="140" stroke="${C.mute}" stroke-width="1.6" stroke-dasharray="4 3"/>`;
+    pts.forEach(([x, y, col, l]) => { s += `<circle cx="${x}" cy="${y}" r="16" fill="${col}"/>` + T(x, y + 5, l, { size: 14, w: 700, fill: '#fff', anchor: 'middle' }); });
+    s += T(920, 262, 'near → high credit', { size: 16, fill: C.navy, anchor: 'middle', w: 600 });
+    s += T(1000, 150, 'far → little', { size: 16, fill: C.mute, anchor: 'middle', w: 600 });
+    s += T(990, 330, 'cluster centres in soil-property space', { size: 15.5, fill: C.sub, anchor: 'middle', italic: true });
+    s += T(990, 388, 'credit = exp(−distance² / 2σ²)', { size: 19, fill: C.ink, anchor: 'middle', family: 'Cambria Math, Cambria, serif' });
+    return svg(W, H, s);
+  },
+
+  // slide 10 — geometric mean
+  gm() {
+    const H = 395; let s = '';
+    s += rect(0, 0, 520, 120, 'slate', { fill: C.slate.f });
+    s += T(260, 55, 'Combined = (1 + C)ᵃ · (1 + S)ᵇ − 1', { size: 27, fill: C.ink, anchor: 'middle', family: 'Cambria Math, Cambria, serif' });
+    s += T(260, 90, 'C = climate, S = soil, a + b = 1 (weights)', { size: 17, fill: C.sub, anchor: 'middle' });
+    const pts = ['The average hides a failure: great soil', 'makes up for an impossible climate.',
+      'The geometric mean is pulled to the weaker', 'score, so both have to be good.'];
+    [[0, 1], [2, 3]].forEach(([a, b], i) => {
+      const y = 175 + i * 92;
+      s += `<rect x="20" y="${y + 4}" width="10" height="10" fill="${C.navy}"/>`;
+      s += T(46, y + 14, pts[a], { size: 19, fill: C.ink }) + T(46, y + 40, pts[b], { size: 19, fill: C.ink });
+    });
+    s += hdr(600, 22, 'Example: climate 100 %, soil 0 %');
+    [['Average', 50, C.mute], ['Geometric mean', 9, C.navy]].forEach(([l, v, col], i) => {
+      const y = 70 + i * 150;
+      s += T(600, y + 18, l, { size: 19, w: 700, fill: C.ink });
+      s += `<rect x="600" y="${y + 34}" width="500" height="58" fill="${C.grey.f}" stroke="${C.grey.s}"/>`;
+      s += `<rect x="600" y="${y + 34}" width="${500 * v / 100}" height="58" fill="${col}"/>`;
+      s += T(600 + 500 * v / 100 + 14, y + 72, `${v} %`, { size: 26, w: 700, fill: col, family: 'Cambria, Georgia, serif' });
+    });
+    s += T(600, 375, 'Average puts this district mid-table; the geometric mean puts it near the bottom.', { size: 15.5, italic: true, fill: C.mute });
+    return svg(W, H, s);
+  },
+
+  // slide 11 — beyond similarity
+  traits() {
+    const H = 395; let s = '';
+    s += card({ x: 0, y: 0, w: 330, h: 112, c: 'plain', icon: 'map', title: 'Place similarity', sub: ['climate + soil score'], iconSize: 30, titleSize: 18 });
+    s += T(365, 70, '+', { size: 40, w: 300, fill: C.line, anchor: 'middle' });
+    s += card({ x: 400, y: 0, w: 330, h: 112, c: 'brass', icon: 'sprout', title: 'Variety fit', sub: ['traits from PPVFRA records', "+ farmer's answers"], iconSize: 30, titleSize: 18 });
+    s += harrow(730, 820, 56, { w: 2 });
+    s += card({ x: 820, y: 0, w: 360, h: 112, c: 'solid', icon: 'checklist', title: 'Recommendation', sub: ['ranked, with reasons'], iconSize: 30, titleSize: 18 });
+    s += hdr(0, 160, 'Traits used from the journal records');
+    [['clock', 'Crop duration'], ['ruler', 'Plant height'], ['thermo', 'Heat tolerance'], ['drop', 'Drought tolerance']].forEach(([ic, t], i) => {
+      const x = i * 300;
+      s += rect(x, 174, 280, 52, 'brass', { fill: C.brass.l });
+      s += T(x + 140, 207, t, { size: 19, w: 600, fill: C.ink, anchor: 'middle' });
+    });
+    s += hdr(0, 272, 'How a check runs: a rule engine driven by config files');
+    const steps = [['folder', 'Rule files', ['JSON, one folder per crop']], ['bars', 'Signals', ['measure one thing']],
+      ['scale', 'Rules', ['compare with a limit']], ['checklist', 'Result', ['warning · ok · not checked']]];
+    const w = 262, g = (W - 4 * w) / 3;
+    steps.forEach(([ic, t, sb], i) => {
+      const x = i * (w + g);
+      s += card({ x, y: 288, w, h: 96, c: 'plain', icon: ic, title: t, sub: sb, lay: 'h', iconSize: 26, titleSize: 17, subSize: 13.5 });
+      if (i < 3) s += harrow(x + w, x + w + g, 336);
+    });
+    return svg(W, H, s);
+  },
+
+  // slide 12 — funnel
+  funnel() {
+    const H = 470; let s = '';
+    const st = [['All districts', '731 in India', 640], ['Ranked by combined score', 'similar to the proven districts', 560],
+      ['Filters for this variety', 'warn about or hide risky districts', 480], ['Top districts', 'for this variety', 400]];
+    st.forEach(([t, sb, w], i) => {
+      const y = i * 112, x = (640 - w) / 2, last = i === 3, nw = st[i + 1] ? st[i + 1][2] : w - 60, nx = (640 - nw) / 2;
+      s += `<path d="M${x},${y} H${x + w} L${nx + nw},${y + 92} H${nx} Z" fill="${last ? C.navy : (i % 2 ? C.slate.f : '#fff')}" stroke="${last ? C.navy : C.slate.s}" stroke-width="1.2"/>`;
+      s += T(320, y + 40, t, { size: 21, w: 700, fill: last ? '#fff' : C.navy, anchor: 'middle' });
+      s += T(320, y + 68, sb, { size: 16.5, fill: last ? '#d3dceb' : C.sub, anchor: 'middle' });
+    });
+    s += hdr(700, 18, 'Filters built');
+    const f = [['thermo', 'Heat at flowering', 'variety trait'], ['drop', 'Dry spell before flowering', 'variety trait'],
+      ['sun', 'Heat and drought together', 'variety trait'], ['sprout', 'Transplant shock', 'weather only'],
+      ['calendar', 'Rain until harvest', 'farmer answer'], ['ruler', 'Land and water depth', 'farmer answer']];
+    f.forEach(([ic, t, k], i) => {
+      const y = 36 + i * 66;
+      const c = k === 'farmer answer' ? 'brass' : (k === 'weather only' ? 'sage' : 'slate');
+      s += rect(700, y, 480, 56, 'plain', { stroke: C.grey.s });
+      s += T(716, y + 35, t, { size: 18.5, w: 600, fill: C.ink });
+      const cw = k.length * 8 + 20;
+      s += `<rect x="${1166 - cw}" y="${y + 14}" width="${cw}" height="28" fill="${C[c].f}" stroke="${C[c].s}"/>` +
+        T(1166 - cw / 2, y + 33, k, { size: 14, w: 600, fill: C[c].i, anchor: 'middle' });
+    });
+    s += T(700, 452, 'Each warning shows the values it used and why.', { size: 15.5, italic: true, fill: C.mute });
+    return svg(W, H, s);
+  },
+};
+
+const name = location.hash.slice(1);
+const out = document.getElementById('out');
+if (name && FIG[name]) out.innerHTML = FIG[name]();
+else { out.id = 'all'; document.body.style.overflow = 'auto'; out.innerHTML = Object.keys(FIG).map(k => FIG[k]()).join(''); }
+// shrink any card text that would spill out of its box
+document.querySelectorAll('text[data-maxw]').forEach(t => {
+  const max = +t.dataset.maxw;
+  let fs = +t.getAttribute('font-size');
+  while (t.getComputedTextLength() > max && fs > 9) { fs -= 0.5; t.setAttribute('font-size', fs); }
+});
+</script>
+</body>
+</html>

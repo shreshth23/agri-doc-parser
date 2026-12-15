@@ -106,7 +106,7 @@ tr.result-row.rule-excluded td:not(.rules-cell) { opacity: 0.5; }
 
 /* Score map */
 #map-view { display: none; }
-#score-map { height: 560px; border-radius: var(--radius); border: 1px solid var(--border); background: var(--surface); }
+#score-map { height: 560px; border-radius: var(--radius); border: 1px solid var(--border); background: var(--bg); }
 .leaflet-interactive { cursor: pointer !important; }
 #map-legend { display: flex; align-items: center; gap: 8px; margin-top: 10px; font-size: 10.5px; color: var(--muted); }
 #map-legend .legend-bar { flex: 1; max-width: 240px; height: 10px; border-radius: 4px; background: linear-gradient(90deg, #0d366b, #cde2fb); }
@@ -124,6 +124,9 @@ table { width: 100%; border-collapse: collapse; background: var(--surface); bord
 th { background: var(--surface2); padding: 9px 12px; text-align: left; font-size: 10px; text-transform: uppercase; letter-spacing: 0.8px; color: var(--muted); border-bottom: 1px solid var(--border); cursor: pointer; user-select: none; white-space: nowrap; }
 th:hover { color: var(--accent); }
 th .arrow { opacity: 0.5; font-size: 9px; margin-left: 3px; }
+/* Numeric columns: header right-aligned like its values; the sort arrow goes on the left so the label's right edge stays in line with the numbers. */
+th.num { text-align: right; }
+th.num .arrow { margin-left: 0; margin-right: 3px; }
 td { padding: 8px 12px; border-bottom: 1px solid var(--border); font-size: 12.5px; }
 tr:last-child td { border-bottom: none; }
 tr:hover td { background: rgba(79,142,247,0.06); }
@@ -140,7 +143,7 @@ tr.result-row { cursor: pointer; }
 #detail-overlay {
   position: fixed; inset: 0; background: rgba(0,0,0,0.55);
   opacity: 0; pointer-events: none; transition: opacity 0.2s;
-  z-index: 40;
+  z-index: 1100;
 }
 #detail-overlay.open { opacity: 1; pointer-events: auto; }
 
@@ -149,7 +152,7 @@ tr.result-row { cursor: pointer; }
   background: var(--surface); border-left: 1px solid var(--border);
   box-shadow: -8px 0 32px rgba(0,0,0,0.5);
   transform: translateX(100%); transition: transform 0.22s ease;
-  z-index: 41; display: flex; flex-direction: column; overflow: hidden;
+  z-index: 1101; display: flex; flex-direction: column; overflow: hidden;
 }
 #detail-panel.open { transform: translateX(0); }
 
@@ -214,7 +217,7 @@ tr.result-row { cursor: pointer; }
 /* Custom tooltip */
 #hm-tooltip {
   position: fixed; pointer-events: none; background: #0b0d12; border: 1px solid var(--border2);
-  color: var(--text); font-size: 11px; padding: 6px 9px; border-radius: 6px; z-index: 50;
+  color: var(--text); font-size: 11px; padding: 6px 9px; border-radius: 6px; z-index: 1200;
   opacity: 0; transition: opacity 0.1s; white-space: nowrap; box-shadow: 0 4px 16px rgba(0,0,0,0.5);
 }
 #hm-tooltip.show { opacity: 1; }
@@ -225,6 +228,100 @@ tr.result-row { cursor: pointer; }
 #svc-nav a:hover { background: var(--surface2); color: var(--text); }
 #svc-nav a.active { background: var(--surface2); color: var(--accent); }
 #svc-nav .sep { color: var(--border2); }
+.weights-row { display: flex; gap: 8px; }
+.weights-row label { flex: 1; display: flex; flex-direction: column; gap: 4px; }
+.weights-row input[type=number] { width: 100%; }
+.soil-badge { font-size: 10.5px; color: var(--amber); margin-right: 4px; cursor: help; }
+.soil-note { font-size: 11px; color: var(--muted); margin-top: 8px; line-height: 1.5; }
+
+/* Detail panel: the three parts (climate, soil, rules) */
+.detail-h { font-size: 13px; font-weight: 700; color: var(--text); margin: 26px 0 4px; padding-top: 14px; border-top: 1px solid var(--border); }
+.detail-h.first { margin-top: 12px; }
+.detail-h .h-score { color: var(--accent); margin-left: 6px; }
+.detail-lede { font-size: 11.5px; color: var(--muted); line-height: 1.5; margin-bottom: 10px; }
+#detail-summary { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.sum-chip { background: var(--surface2); border: 1px solid var(--border2); border-radius: 6px; padding: 4px 9px; font-size: 11.5px; color: var(--muted); }
+.sum-chip b { color: var(--text); font-variant-numeric: tabular-nums; }
+.sum-chip.accent b { color: var(--accent); }
+
+/* Soil: cluster shares side by side */
+.sc-row { display: grid; grid-template-columns: 34px 1fr 1fr; gap: 6px; align-items: center; margin: 3px 0; font-size: 11px; }
+.sc-row .h { color: var(--muted); font-size: 10px; text-transform: uppercase; letter-spacing: .5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sc-row .t { position: relative; height: 14px; background: var(--surface2); border-radius: 3px; overflow: hidden; }
+.sc-row .t i { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 3px; }
+.sc-row .t span { position: absolute; right: 4px; top: 0; font-size: 10px; line-height: 14px; color: var(--text); text-shadow: 0 0 3px #000; font-variant-numeric: tabular-nums; }
+.sc-props { color: var(--muted); font-size: 10px; margin: -1px 0 5px 40px; }
+.sc-sw { display: inline-block; width: 8px; height: 8px; border-radius: 2px; margin-right: 3px; vertical-align: middle; }
+
+/* Soil: soft-cosine matrix (source clusters x target clusters) */
+.kx-wrap { overflow-x: auto; }
+table.kx { width: auto; border-collapse: separate; border-spacing: 2px; margin: 4px 0 0; border: 0; background: none; border-radius: 0; overflow: visible; }
+.kx th { font-size: 10px; color: var(--muted); font-weight: 600; text-align: center; padding: 0 2px; white-space: nowrap; background: none; border: 0; text-transform: none; letter-spacing: 0; cursor: default; }
+.kx th.rh { text-align: left; }
+.kx th .sh { display: block; font-weight: 400; font-size: 9.5px; }
+.kx td { width: 38px; min-width: 38px; height: 26px; padding: 0; text-align: center; font-size: 11px; font-variant-numeric: tabular-nums; border-radius: 4px; border: 0; cursor: default; }
+.kx td.same { outline: 1.5px solid #e2e6f0; outline-offset: -1.5px; font-weight: 700; }
+.kx td.big { box-shadow: inset 0 0 0 2px #ffd166; }
+.kx-key { color: var(--muted); font-size: 10.5px; margin-top: 6px; line-height: 1.6; }
+.kx-key i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; vertical-align: -1px; margin: 0 3px 0 8px; }
+.kx-key i:first-child { margin-left: 0; }
+.kx-calc { background: var(--bg); border: 1px solid var(--border2); border-radius: 8px; padding: 8px 10px; margin-top: 10px; font-size: 11.5px; line-height: 1.75; color: var(--muted); }
+.kx-calc b { color: var(--text); }
+.kfull { display: grid; gap: 1px; margin-top: 6px; }
+.kfull div { height: 13px; font-size: 7.5px; line-height: 13px; text-align: center; color: var(--muted); }
+.kfull div.c { border-radius: 2px; }
+.kfull div.on { outline: 1px solid #ffd166; outline-offset: -1px; }
+#detail-content details { margin-top: 10px; font-size: 11.5px; color: var(--muted); }
+#detail-content details summary { cursor: pointer; color: var(--text); }
+#hm-tooltip.wrap { white-space: normal; max-width: 320px; line-height: 1.5; }
+
+/* Rules in the detail panel */
+.rule-card { background: var(--surface2); border: 1px solid var(--border2); border-radius: 8px; padding: 11px 13px; margin-top: 10px; }
+.rule-card h4 { font-size: 12.5px; font-weight: 700; color: var(--text); display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.rule-card .meta { font-size: 10px; color: var(--muted); text-transform: uppercase; letter-spacing: .5px; margin-top: 3px; }
+.rule-card .reason { font-size: 12px; color: var(--text); margin-top: 8px; line-height: 1.5; }
+.rule-card .desc { font-size: 11.5px; color: var(--muted); margin-top: 6px; line-height: 1.55; }
+.rule-card table { margin-top: 6px; border: 0; background: none; border-radius: 0; }
+.rule-card th { background: none; padding: 4px 6px; font-size: 9.5px; cursor: default; }
+.rule-card th.num { text-align: right; }
+.rule-card td { padding: 4px 6px; font-size: 11px; background: none !important; }
+.rule-card ul { margin: 6px 0 0 16px; font-size: 11px; line-height: 1.55; color: var(--muted); }
+.rule-card code { font: 10.5px ui-monospace, SFMono-Regular, Consolas, monospace; color: var(--text); }
+.rule-badge.passed { background: rgba(52,211,153,0.12); color: var(--green); border: 1px solid rgba(52,211,153,0.4); }
+.rule-badge.not_applicable { background: var(--surface); color: var(--muted); border: 1px solid var(--border2); }
+
+/* Plain-language control panel: numbered steps, trait questions, check cards */
+.step-head { display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 700; color: var(--text); margin-bottom: -4px; }
+.step-num { width: 20px; height: 20px; border-radius: 50%; background: var(--accent); color: #fff; font-size: 11px; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; }
+.step-head .opt { font-size: 10px; font-weight: 500; color: var(--muted); border: 1px solid var(--border2); border-radius: 99px; padding: 0 7px; }
+#rules-field { gap: 8px; }
+.trait-q { background: var(--surface2); border: 1px solid var(--border2); border-radius: 8px; padding: 8px 10px; margin-top: 4px; }
+.trait-q .tq-label { font-size: 12.5px; font-weight: 600; color: var(--text); }
+.trait-q .tq-question { font-size: 11px; color: var(--muted); margin: 1px 0 6px; line-height: 1.4; }
+.trait-q select { width: 100%; }
+.trait-q .tq-used { font-size: 10.5px; color: var(--muted); margin-top: 5px; line-height: 1.4; }
+.trait-q.set { border-color: rgba(79,142,247,0.6); }
+.field label.check-card { text-transform: none; letter-spacing: 0; font-weight: 400; font-size: 12px; color: var(--text); }
+.check-card { display: flex; gap: 8px; align-items: flex-start; background: var(--surface2); border: 1px solid var(--border2); border-radius: 8px; padding: 8px 10px; margin-top: 4px; cursor: pointer; }
+.check-card input { accent-color: var(--accent); margin-top: 3px; flex-shrink: 0; }
+.check-card .cc-title { font-size: 12.5px; font-weight: 600; color: var(--text); }
+.check-card .cc-plain { font-size: 11px; color: var(--muted); line-height: 1.45; margin-top: 2px; }
+.check-card .cc-state { display: inline-block; font-size: 10.5px; margin-top: 5px; padding: 1px 7px; border-radius: 99px; }
+.cc-state.ready { color: var(--green); background: rgba(52,211,153,0.1); border: 1px solid rgba(52,211,153,0.35); }
+.cc-state.needs { color: var(--amber); background: rgba(251,191,36,0.08); border: 1px solid rgba(251,191,36,0.35); }
+.cc-state.off { color: var(--muted); border: 1px solid var(--border2); }
+.check-card.unchecked { opacity: 0.6; }
+#advanced { border-top: 1px solid var(--border); padding-top: 10px; }
+#advanced summary { cursor: pointer; font-size: 12px; font-weight: 600; color: var(--muted); }
+#advanced summary:hover { color: var(--text); }
+#advanced .adv-body { display: flex; flex-direction: column; gap: 14px; margin-top: 12px; }
+.how-list { text-align: left; max-width: 520px; margin: 0 auto; padding-left: 20px; line-height: 1.9; font-size: 13px; }
+#rules-legend { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 10px 14px; margin-bottom: 12px; font-size: 12px; line-height: 1.7; color: var(--muted); }
+#rules-legend b { color: var(--text); }
+#rules-legend .lg-row { display: flex; flex-wrap: wrap; gap: 4px 14px; margin-top: 4px; }
+.plain-status { font-size: 12px; line-height: 1.5; margin-top: 8px; padding: 8px 10px; border-radius: 6px; background: var(--bg); border: 1px solid var(--border2); }
+.plain-status.flagged { border-color: rgba(251,191,36,0.45); }
+.plain-status.passed { border-color: rgba(52,211,153,0.45); }
 </style>
 </head>
 <body>
@@ -240,31 +337,51 @@ tr.result-row { cursor: pointer; }
   <div class="logo-icon">🌾</div>
   <div>
     <div class="logo-text">District Suitability Scoring</div>
-    <div class="logo-sub">Tune climate-analog scoring parameters and see the full ranked table</div>
+    <div class="logo-sub">Find districts with weather and soil like a variety's home district, and see the weather risks to check</div>
   </div>
 </div>
 
 <div id="layout">
   <div id="controls">
+    <div class="step-head"><span class="step-num">1</span>Pick the crop</div>
     <div class="field">
-      <label for="crop-select">Crop</label>
+      <label for="crop-select">Crop and duration</label>
       <select id="crop-select"></select>
+      <div class="hint">Short, medium or long duration: how many days the variety takes from sowing to harvest.</div>
     </div>
 
+    <div class="step-head"><span class="step-num">2</span>Where does the variety already grow well?</div>
     <div class="field">
-      <label for="source-district">Source district</label>
-      <input list="district-list" id="source-district" type="text" placeholder="Start typing...">
+      <label for="source-district">Home district</label>
+      <input list="district-list" id="source-district" type="text" placeholder="Start typing a district name...">
       <datalist id="district-list"></datalist>
-      <div class="hint" id="district-hint"></div>
+      <div class="hint">A district where this variety is known to do well. We look for other districts with similar weather and soil. <span id="district-hint"></span></div>
     </div>
 
     <div class="field">
-      <label for="reference-year">Reference year</label>
+      <label for="reference-year">Year it did well</label>
       <input list="year-list" id="reference-year" type="number">
       <datalist id="year-list"></datalist>
-      <div class="hint">Anchor year for the source district's known-good climate (e.g. when the variety was filed).</div>
+      <div class="hint">We use the weather of the few years up to this one. The latest year is fine if you are unsure.</div>
     </div>
 
+    <div class="field" id="rules-field" style="display:none">
+      <div class="step-head"><span class="step-num">3</span>Tell us about the variety <span class="opt">optional</span></div>
+      <div class="hint">From the variety's release notes or your own trials. Leave "Don't know" if unsure; the warnings that need it are then skipped, never guessed.</div>
+      <div id="trait-inputs"></div>
+
+      <div class="step-head" style="margin-top:16px"><span class="step-num">4</span>Choose the risk checks</div>
+      <div class="hint">Each check looks at recent seasons in every district and warns where a risk shows up often (in 40% or more of seasons). A warning does not remove a district; it tells you what to check before recommending it.</div>
+      <div id="rules-list"></div>
+      <label class="radio-option" style="margin-top:8px;display:none"><input type="checkbox" id="hide-excluded"> Hide excluded districts</label>
+    </div>
+
+    <button id="run-btn">Find suitable districts</button>
+    <div id="error-box"></div>
+
+    <details id="advanced">
+      <summary>Advanced settings</summary>
+      <div class="adv-body">
     <div class="field">
       <label for="source-window">Source window (years before reference)</label>
       <input id="source-window" type="number" min="1" max="20" value="5">
@@ -295,6 +412,20 @@ tr.result-row { cursor: pointer; }
     </div>
 
     <div class="field">
+      <label>Soil similarity</label>
+      <div class="radio-group" id="soil-group">
+        <label class="radio-option"><input type="radio" name="soil" value="soft" checked> Soft cosine (similar clusters count)</label>
+        <label class="radio-option"><input type="radio" name="soil" value="cosine"> Cosine over cluster shares</label>
+        <label class="radio-option"><input type="radio" name="soil" value="off"> Off — climate only</label>
+      </div>
+      <div class="weights-row">
+        <label for="w-climate">Climate weight<input id="w-climate" type="number" min="0" max="10" step="0.5" value="1"></label>
+        <label for="w-soil">Soil weight<input id="w-soil" type="number" min="0" max="10" step="0.5" value="1"></label>
+      </div>
+      <div class="hint">Each district's soil = its share of the national soil clusters, compared with the source's. Combined % = weighted geometric mean of (1+climate) and (1+soil), minus 1: (1+C)<sup>w&#8321;/(w&#8321;+w&#8322;)</sup>&middot;(1+S)<sup>w&#8322;/(w&#8321;+w&#8322;)</sup> &minus; 1. It lies between the two scores, pulled towards the weaker one (50 and 38 give 44).</div>
+    </div>
+
+    <div class="field">
       <label for="min-score">Minimum result score shown</label>
       <div class="slider-row">
         <input id="min-score" type="range" min="0" max="100" step="1" value="0">
@@ -302,17 +433,8 @@ tr.result-row { cursor: pointer; }
       </div>
       <div class="hint">Display filter only, applied instantly to the last run — districts scoring at or below this are hidden from the table and map (0% districts are hidden by default).</div>
     </div>
-
-    <div class="field" id="rules-field" style="display:none">
-      <label>Variety trait filters</label>
-      <div class="hint">Optional. Each rule combines a variety's traits with a target district's flowering-window climate. Fill in what you know — a rule whose trait is missing is reported as not applicable, never as passed.</div>
-      <div id="rules-list"></div>
-      <div id="trait-inputs"></div>
-      <label class="radio-option" style="margin-top:8px"><input type="checkbox" id="hide-excluded"> Hide excluded districts</label>
-    </div>
-
-    <button id="run-btn">Run</button>
-    <div id="error-box"></div>
+      </div>
+    </details>
     <div id="status-line"></div>
   </div>
 
@@ -325,7 +447,16 @@ tr.result-row { cursor: pointer; }
         <button data-view="map">Map</button>
       </div>
     </div>
-    <div id="empty-state">Pick a crop and source district, then hit Run.</div>
+    <div id="rules-legend" style="display:none"></div>
+    <div id="empty-state">
+      <div style="font-size:15px;font-weight:600;color:var(--text);margin-bottom:10px">Find districts where a variety is likely to grow well</div>
+      <ol class="how-list">
+        <li>Pick the crop, and a district where the variety already does well.</li>
+        <li>If you know how the variety copes with heat, drought or cold, say so. Leave it blank if unsure.</li>
+        <li>Press <b>Find suitable districts</b>. Districts are ranked by how similar their weather and soil are, from 0% to 100%.</li>
+        <li>A yellow <span class="rule-badge flagged" style="cursor:default">⚑ warning</span> marks a weather risk for this variety. Click any district to see why.</li>
+      </ol>
+    </div>
     <div id="loading">Scoring against every candidate district…</div>
     <table id="results-table" style="display:none">
       <thead><tr id="table-head"></tr></thead>
@@ -334,9 +465,9 @@ tr.result-row { cursor: pointer; }
     <div id="map-view">
       <div id="score-map"></div>
       <div id="map-legend">
-        <span>0%</span>
+        <span id="map-legend-lo">0%</span>
         <div class="legend-bar"></div>
-        <span>100%</span>
+        <span id="map-legend-hi">100%</span>
         <span>&nbsp;·&nbsp; colored by <span class="legend-label" id="map-legend-label">score %</span> · higher = more suitable</span>
         <span>&nbsp;·&nbsp; <span class="legend-swatch"></span> source district</span>
       </div>
@@ -359,6 +490,10 @@ tr.result-row { cursor: pointer; }
     <div id="detail-error"></div>
     <div id="detail-content" style="display:none">
 
+      <div id="detail-summary"></div>
+
+      <div class="detail-h first" id="climate-h">Climate</div>
+      <div class="detail-lede">Each source season (year × sowing case) is compared with each target season, feature by feature. A pair of seasons matches when at least the threshold share of its features match.</div>
       <div class="detail-stats" id="detail-stats"></div>
 
       <div class="detail-section-title">Source vectors × target vectors</div>
@@ -375,39 +510,60 @@ tr.result-row { cursor: pointer; }
       <div class="detail-section-title">Feature match rate (across all pairs)</div>
       <div id="feature-rates"></div>
 
+      <div id="detail-soil"></div>
+
+      <div id="detail-rules"></div>
+
     </div>
   </div>
 </div>
 <div id="hm-tooltip"></div>
 
 <script>
-// Each method produces different result columns (see SCORE_FUNCS in
-// tools/era5/district_suitability.py) — one column list + cell renderer per
-// method, so renderTableHead/renderTableBody stay generic across all three.
-const RANK_COL   = { key: "rank", label: "#", render: (r, i) => `<td class="num rank">${i + 1}</td>` };
+// The table always has the same columns: climate score, soil similarity,
+// their combination, and rules. The climate cell shows the selected method's
+// score (rule-adjusted when a penalty rule fired); that method's own breakdown
+// (pairs / covered vectors / both directions) is in the cell's tooltip.
+// "#" is the district's rank by the headline score (Combined %, or Climate %
+// with soil off), whatever column the table is currently sorted on.
+let rankByTarget = new Map();
+const RANK_COL   = { key: "rank", label: "#", num: true, render: r => `<td class="num rank">${rankByTarget.get(r.target_district) ?? "—"}</td>` };
 const NAME_COL   = { key: "target_district", label: "Target district", render: r => `<td>${esc(r.target_district)}</td>` };
 
-const COLUMNS_BY_METHOD = {
-  count: [
-    RANK_COL, NAME_COL,
-    { key: "score_pct",     label: "Score %",       render: r => `<td class="num score">${r.score_pct}%</td>` },
-    { key: "matched_pairs", label: "Matched pairs", render: r => `<td class="num">${r.matched_pairs}</td>` },
-    { key: "total_pairs",   label: "Total pairs",   render: r => `<td class="num">${r.total_pairs}</td>` },
-  ],
-  coverage: [
-    RANK_COL, NAME_COL,
-    { key: "coverage_pct", label: "Coverage %", render: r => `<td class="num score">${r.coverage_pct}%</td>` },
-    { key: "covered_target_vectors", label: "Covered / Total", render: r => `<td class="num">${r.covered_target_vectors} / ${r.total_target_vectors}</td>` },
-  ],
-  symmetric: [
-    RANK_COL, NAME_COL,
-    { key: "combined_pct", label: "Combined %", render: r => `<td class="num score">${r.combined_pct}%</td>` },
-    { key: "forward_coverage_pct",  label: "Forward %",  render: r => `<td class="num">${r.forward_coverage_pct}%</td>` },
-    { key: "backward_coverage_pct", label: "Backward %", render: r => `<td class="num">${r.backward_coverage_pct}%</td>` },
-  ],
+const CLIMATE_BREAKDOWN = {
+  count:     r => `Total match count: ${r.score_pct}% (${r.matched_pairs} of ${r.total_pairs} vector pairs match)`,
+  coverage:  r => `Target coverage: ${r.coverage_pct}% (${r.covered_target_vectors} of ${r.total_target_vectors} target vectors covered)`,
+  symmetric: r => `Symmetric coverage: ${r.combined_pct}% (forward ${r.forward_coverage_pct}%, backward ${r.backward_coverage_pct}%)`,
+};
+const CLIMATE_COL = {
+  key: "climate_pct", label: "Climate %", num: true,
+  render: r => {
+    const adjusted = r.adjusted_score_pct != null
+      ? `\nRule-adjusted from ${r[DEFAULT_SORT_KEY[currentMethod]]}%` : "";
+    return `<td class="num" title="${esc(CLIMATE_BREAKDOWN[currentMethod](r) + adjusted)}">${r.adjusted_score_pct != null ? "↓ " : ""}${r.climate_pct}%</td>`;
+  },
 };
 
 const DEFAULT_SORT_KEY = { count: "score_pct", coverage: "coverage_pct", symmetric: "combined_pct" };
+
+// Soil (tools/soilgrids/soil_similarity.py). When the last run scored soil,
+// final_pct (climate and soil merged) leads the default sort, the minimum-score
+// filter and the map colouring; otherwise the method's own score does.
+let soilInfo = null;        // data.resolved.soil of the last run
+let boundaryMode = "gaul";  // data.resolved.boundaries — "soi" rows carry LGD codes (adm2_code)
+let sourceCode = null;      // data.resolved.source_code
+function soilActive() { return !!(soilInfo && soilInfo.available); }
+function headlineKey() { return soilActive() ? "final_pct" : "climate_pct"; }
+function headlineValue(r) { const v = r[headlineKey()]; return v == null ? null : v; }
+const SOIL_FLAG_TEXT = { no_soil: "no soil data for this district", low_pixels: "soil share from fewer than 100 pixels" };
+function soilBadge(flag) {
+  return flag ? `<span class="soil-badge" title="${esc(SOIL_FLAG_TEXT[flag] || flag)}">&#9888;</span>` : "";
+}
+// "—" in both while soil is not scored (status line says why).
+const SOIL_COL = { key: "soil_pct", label: "Soil %", num: true,
+  render: r => `<td class="num">${soilBadge(r.soil_flag)}${r.soil_pct == null ? "—" : r.soil_pct + "%"}</td>` };
+const COMBINED_COL = { key: "final_pct", label: "Combined %", num: true,
+  render: r => `<td class="num score">${r.final_pct == null ? "—" : r.final_pct + "%"}</td>` };
 
 // ── Variety-trait rules ───────────────────────────────────────────────────────
 // Rules are JSON files, discovered via /api/rules?crop=<config id>. They differ
@@ -438,17 +594,17 @@ function ruleTooltip(x) {
 }
 
 const RULES_COL = {
-  key: "rules", label: "Rules",
+  key: "rules", label: "Warnings",
   render: r => {
+    if (!lastRulesInfo) return `<td class="rules-cell" style="color:var(--muted)" title="No rules selected">—</td>`;
     const hits = (r.rule_results || []).filter(x => RULE_ICON[x.status]);
     return `<td class="rules-cell">${hits.map(x =>
-      `<span class="rule-badge ${x.status}" title="${esc(ruleTooltip(x))}">${RULE_ICON[x.status]} ${esc(ruleLabel(x.rule_id))}</span>`
+      `<span class="rule-badge ${x.status}" title="${esc(ruleTooltip(x))}">${RULE_ICON[x.status]} ${esc(ruleTitle(x.rule_id))}</span>`
     ).join("")}</td>`;
   },
 };
-function columnsForMethod() {
-  return lastRulesInfo ? [...COLUMNS_BY_METHOD[currentMethod], RULES_COL] : COLUMNS_BY_METHOD[currentMethod];
-}
+const TABLE_COLUMNS = [RANK_COL, NAME_COL, CLIMATE_COL, SOIL_COL, COMBINED_COL, RULES_COL];
+function columnsForMethod() { return TABLE_COLUMNS; }
 
 async function loadRules(cropId) {
   const species = (cropsById[cropId] || {}).crop || cropId;
@@ -456,7 +612,9 @@ async function loadRules(cropId) {
   try {
     const res = await fetch(`api/rules?crop=${encodeURIComponent(cropId)}`);
     if (!res.ok) return;
-    availableRules = await res.json();
+    // Rules that need a farmer's answer about the field (water_fit, fertility_fit)
+    // belong to the farmer app; this page never asks those questions.
+    availableRules = (await res.json()).filter(r => !(r.farm_inputs || []).length);
   } catch (e) { return; }
   rulesLoadedFor = species;
   lastRulesInfo = null;
@@ -466,26 +624,71 @@ async function loadRules(cropId) {
     document.getElementById("trait-inputs").innerHTML = "";
     return;
   }
+  // One question per variety attribute (heat_class, ...), not per record field:
+  // the answer is sent under the attribute's first source path, which the
+  // engine reads first. Attributes that decide a check come before those that
+  // are context only.
+  const traits = new Map(); // attribute -> {spec, rules: [short names], decides}
+  for (const r of availableRules)
+    for (const [name, spec] of Object.entries(r.variety_inputs || {})) {
+      if (!traits.has(name)) traits.set(name, { spec, rules: [], decides: false });
+      const t = traits.get(name);
+      t.rules.push(ruleTitle(r.id));
+      if ((r.requires || []).includes(name)) t.decides = true;
+    }
+  const ordered = [...traits].sort((a, b) => b[1].decides - a[1].decides);
+  document.getElementById("trait-inputs").innerHTML = ordered.map(([name, t]) => {
+    const { spec } = t;
+    const path = spec.sources[0];
+    const label = spec.label || name.replace(/_class$/, "").replace(/_/g, " ");
+    const allowed = spec.allowed || [];
+    const control = allowed.length
+      ? `<select class="trait-input" data-attr="${esc(name)}" data-path="${esc(path)}" data-paths="${esc(spec.sources.join(" "))}">
+           <option value="">Don't know</option>${allowed.map(a => `<option value="${esc(a)}">${esc(OPTION_TEXT[a] || a)}</option>`).join("")}</select>`
+      : `<input class="trait-input" data-attr="${esc(name)}" data-path="${esc(path)}" data-paths="${esc(spec.sources.join(" "))}" type="text">`;
+    return `<div class="trait-q" title="Read from the variety record field(s): ${esc(spec.sources.join(", "))}">
+      <div class="tq-label">${esc(label)}</div>
+      ${spec.question ? `<div class="tq-question">${esc(spec.question)}</div>` : ""}
+      ${control}
+      <div class="tq-used">${t.decides ? "Needed for" : "Extra detail for"}: ${esc([...new Set(t.rules)].join(", "))}</div>
+    </div>`;
+  }).join("");
+
   document.getElementById("rules-list").innerHTML = availableRules.map(r => `
-    <label class="rule-item" title="${esc((r.caveats || []).join("\n\n"))}">
+    <label class="check-card" title="${esc(r.description || "")}">
       <input type="checkbox" class="rule-toggle" value="${esc(r.id)}" ${r.enabled ? "checked" : ""}>
-      <span>${esc(r.name)}<div class="rule-meta">${esc(r.effect)} · ${esc(r.confidence || "?")} confidence · hover for caveats</div></span>
+      <span>
+        <div class="cc-title">${esc(ruleTitle(r.id))}</div>
+        <div class="cc-plain">${esc(r.plain || r.description || "")}</div>
+        <span class="cc-state" data-rule="${esc(r.id)}"></span>
+      </span>
     </label>`).join("");
 
-  const traits = new Map(); // variety-record path -> Set(allowed values)
-  for (const r of availableRules)
-    for (const spec of Object.values(r.variety_inputs || {}))
-      for (const src of spec.sources) {
-        if (!traits.has(src)) traits.set(src, new Set());
-        (spec.allowed || []).forEach(a => traits.get(src).add(a));
-      }
-  document.getElementById("trait-inputs").innerHTML = [...traits].map(([path, allowed]) => {
-    const label = path.split(".").pop().replace(/_/g, " ");
-    const control = allowed.size
-      ? `<select class="trait-input" data-path="${esc(path)}"><option value="">(unknown)</option>${[...allowed].map(a => `<option>${esc(a)}</option>`).join("")}</select>`
-      : `<input class="trait-input" data-path="${esc(path)}" type="text">`;
-    return `<div class="trait-row"><span title="${esc(path)}">${esc(label)}</span>${control}</div>`;
-  }).join("");
+  document.querySelectorAll(".trait-input, .rule-toggle").forEach(el => el.addEventListener("change", refreshCheckStates));
+  refreshCheckStates();
+}
+
+// tolerant / moderate / sensitive in words a farmer would use
+const OPTION_TEXT = { tolerant: "Tolerant: copes well", moderate: "Moderate: copes somewhat", sensitive: "Sensitive: easily harmed" };
+
+function ruleMeta(id) { return availableRules.find(r => r.id === id) || {}; }
+function ruleTitle(id) { const m = ruleMeta(id); return m.short_name || m.name || ruleLabel(id); }
+function attrLabel(rule, name) { const s = (rule.variety_inputs || {})[name] || {}; return (s.label || name.replace(/_class$/, "").replace(/_/g, " ")).toLowerCase(); }
+
+// Under each check: is it ready to run with what the user has filled in?
+function refreshCheckStates() {
+  const set = new Set([...document.querySelectorAll(".trait-input")].filter(el => el.value.trim()).map(el => el.dataset.attr));
+  document.querySelectorAll(".trait-input").forEach(el => el.closest(".trait-q").classList.toggle("set", !!el.value.trim()));
+  document.querySelectorAll(".check-card").forEach(card => {
+    const cb = card.querySelector(".rule-toggle");
+    const r = ruleMeta(cb.value);
+    const state = card.querySelector(".cc-state");
+    const missing = (r.requires || []).filter(n => !set.has(n));
+    card.classList.toggle("unchecked", !cb.checked);
+    if (!cb.checked) { state.className = "cc-state off"; state.textContent = "Off"; }
+    else if (missing.length) { state.className = "cc-state needs"; state.textContent = `Needs ${missing.map(n => attrLabel(r, n)).join(" and ")} (step 3), or it is skipped`; }
+    else { state.className = "cc-state ready"; state.textContent = (r.requires || []).length ? "Ready" : "Ready: works for every variety"; }
+  });
 }
 
 function selectedRuleIds() { return [...document.querySelectorAll(".rule-toggle:checked")].map(x => x.value); }
@@ -502,15 +705,34 @@ function rulesSummaryHtml(data) {
     const c = info.status_counts[id] || {};
     const total = data.count + info.hidden;
     const parts = [];
-    for (const [k, label] of [["excluded", "excluded"], ["flagged", "flagged"], ["penalized", "penalized"], ["passed", "passed"], ["not_applicable", "not applicable"]])
+    for (const [k, label] of [["excluded", "excluded"], ["flagged", "with a warning"], ["penalized", "score lowered"], ["passed", "no problem found"], ["not_applicable", "not checked"]])
       if (c[k]) parts.push(`${c[k]} ${label}`);
     let extra = "";
     if ((c.not_applicable || 0) === total && data.results.length) {
-      const rr = data.results[0].rule_results.find(x => x.rule_id === id);
-      extra = ` — <i>${esc(rr ? rr.reason : "")}</i>`;
+      const r = ruleMeta(id);
+      const missing = (r.requires || []).map(n => attrLabel(r, n));
+      extra = missing.length ? ` — <i>set ${esc(missing.join(" and "))} in step 3 to run this check</i>` : "";
     }
-    return `<br><b>${esc(ruleLabel(id))}:</b> ${parts.join(" · ") || "no districts"}${extra}`;
+    return `<br><b>${esc(ruleTitle(id))}:</b> ${parts.join(" · ") || "no districts"}${extra}`;
   }).join("");
+}
+
+// A short key above the table once checks were run: what the badges mean and
+// how many districts each check warned about.
+function renderRulesLegend(data) {
+  const box = document.getElementById("rules-legend");
+  if (!data.rules || !data.rules.applied.length) { box.style.display = "none"; return; }
+  const info = data.rules;
+  const rows = info.applied.map(id => {
+    const c = info.status_counts[id] || {};
+    const total = data.count + info.hidden;
+    if ((c.not_applicable || 0) === total) return `<span>${esc(ruleTitle(id))}: <i>not checked, variety detail missing</i></span>`;
+    return `<span>${esc(ruleTitle(id))}: <b>${c.flagged || 0}</b> warned</span>`;
+  }).join("");
+  box.innerHTML = `<span class="rule-badge flagged" style="cursor:default">⚑ warning</span> means this weather risk shows up in at least 40% of recent seasons in that district.
+    The district keeps its rank: a warning is something to check, not a rejection. Click a district to see the numbers.
+    <div class="lg-row">${rows}</div>`;
+  box.style.display = "";
 }
 
 const DETAIL_STATS_BY_METHOD = {
@@ -525,7 +747,7 @@ const DETAIL_STATS_BY_METHOD = {
     { label: "Fully covered", value: d.fully_covered ? "Yes" : "No" },
   ],
   symmetric: d => [
-    { label: "Combined", value: `${d.combined_pct}%`, accent: true },
+    { label: "Two-way coverage", value: `${d.combined_pct}%`, accent: true },
     { label: "Forward %", value: `${d.forward_coverage_pct}%` },
     { label: "Backward %", value: `${d.backward_coverage_pct}%` },
   ],
@@ -533,7 +755,7 @@ const DETAIL_STATS_BY_METHOD = {
 
 let currentResults = [];
 let currentMethod = "coverage";
-let sortKey = "coverage_pct";
+let sortKey = "climate_pct";
 let sortDir = -1; // -1 desc, 1 asc
 let lastParams = null; // params of the last successful /api/run — reused by the detail panel
 let minScoreThreshold = 0; // display-only filter over currentResults, applied client-side (see getDisplayResults)
@@ -550,7 +772,7 @@ async function loadCrops() {
   const crops = await res.json();
   const sel = document.getElementById("crop-select");
   sel.innerHTML = crops.map(c =>
-    `<option value="${esc(c.id)}">${esc(c.crop)} — ${esc(c.duration_class)} (${c.feature_count} features)</option>`
+    `<option value="${esc(c.id)}">${esc(c.crop.charAt(0).toUpperCase() + c.crop.slice(1))} · ${esc(c.duration_class)} duration · ${esc(c.season)}</option>`
   ).join("");
   cropsById = Object.fromEntries(crops.map(c => [c.id, c]));
   if (crops.length) await loadSources(crops[0].id);
@@ -566,7 +788,7 @@ async function loadSources(cropId) {
   document.getElementById("district-list").innerHTML =
     data.districts.map(d => `<option value="${esc(d)}">`).join("");
   document.getElementById("district-hint").textContent =
-    `${data.districts.length} districts with data`;
+    `(${data.districts.length} districts available)`;
 
   document.getElementById("year-list").innerHTML =
     data.years.map(y => `<option value="${y}">`).join("");
@@ -585,9 +807,11 @@ function showError(msg) {
 // without hiding genuinely low-but-nonzero scores). currentResults is already
 // sorted best-first by the backend, so filtering it preserves that order.
 function getDisplayResults() {
-  const key = DEFAULT_SORT_KEY[currentMethod];
   const hide = hideExcluded();
-  return currentResults.filter(r => r[key] > minScoreThreshold && !(hide && r.rules_summary && r.rules_summary.excluded));
+  return currentResults.filter(r => {
+    const v = headlineValue(r) ?? r.climate_pct;   // a row with no soil score is filtered on climate
+    return v > minScoreThreshold && !(hide && r.rules_summary && r.rules_summary.excluded);
+  });
 }
 
 function updateResultsMeta() {
@@ -604,13 +828,14 @@ function renderTableHead() {
   const tr = document.getElementById("table-head");
   tr.innerHTML = columns.map(c => {
     const arrow = sortKey === c.key ? `<span class="arrow">${sortDir === 1 ? "▲" : "▼"}</span>` : "";
-    return `<th data-key="${c.key}">${esc(c.label)}${arrow}</th>`;
+    return c.num ? `<th class="num" data-key="${c.key}">${arrow}${esc(c.label)}</th>`
+                 : `<th data-key="${c.key}">${esc(c.label)}${arrow}</th>`;
   }).join("");
   tr.querySelectorAll("th").forEach(th => {
     th.onclick = () => {
       const key = th.dataset.key;
       if (key === "rank" || key === "rules") return;
-      if (sortKey === key) sortDir *= -1; else { sortKey = key; sortDir = -1; }
+      if (sortKey === key) sortDir *= -1; else { sortKey = key; sortDir = key === "target_district" ? 1 : -1; }
       renderTableBody();
       renderTableHead();
     };
@@ -619,8 +844,13 @@ function renderTableHead() {
 
 function renderTableBody() {
   const columns = columnsForMethod();
+  const hk = headlineKey();
+  rankByTarget = new Map([...getDisplayResults()].filter(r => r[hk] != null)
+    .sort((a, b) => (b[hk] - a[hk]) || (b.climate_pct - a.climate_pct) || a.target_district.localeCompare(b.target_district))
+    .map((r, i) => [r.target_district, i + 1]));
   const sorted = [...getDisplayResults()].sort((a, b) => {
     const va = a[sortKey], vb = b[sortKey];
+    if (va == null || vb == null) return (va == null) - (vb == null);   // missing values last, either direction
     if (typeof va === "number") return (va - vb) * sortDir;
     return String(va).localeCompare(String(vb)) * sortDir;
   });
@@ -647,6 +877,9 @@ async function run() {
   const targetWindow = document.getElementById("target-window").value;
   const threshold = document.getElementById("threshold").value;
   const method = document.querySelector('input[name="method"]:checked').value;
+  const soilMethod = document.querySelector('input[name="soil"]:checked').value;
+  const wClimate = document.getElementById("w-climate").value || "1";
+  const wSoil = document.getElementById("w-soil").value || "1";
 
   if (!crop || !sourceDistrict || !referenceYear) {
     showError("Pick a crop, source district, and reference year first.");
@@ -664,6 +897,7 @@ async function run() {
   const params = new URLSearchParams({
     crop, source_district: sourceDistrict, reference_year: referenceYear,
     source_window: sourceWindow, target_window: targetWindow, threshold, method,
+    soil_method: soilMethod, w_climate: wClimate, w_soil: wSoil,
   });
   const ruleIds = selectedRuleIds();
   if (ruleIds.length) {
@@ -680,11 +914,21 @@ async function run() {
     // in -> "Shimoga" here if that's a known alias/rename) — reuse that going
     // forward so the map/detail lookups don't need to re-resolve it themselves.
     lastParams = { crop, source_district: data.params.source_district, reference_year: referenceYear,
-                    source_window: sourceWindow, target_window: targetWindow, threshold, method };
-    if (method !== currentMethod) { sortKey = DEFAULT_SORT_KEY[method]; sortDir = -1; }
+                    source_window: sourceWindow, target_window: targetWindow, threshold, method,
+                    soil_method: soilMethod };
     currentMethod = method;
+    soilInfo = data.resolved.soil || null;
+    boundaryMode = data.resolved.boundaries || "gaul";
+    sourceCode = data.resolved.source_code ?? null;
+    sortKey = headlineKey(); sortDir = -1;   // each run starts ranked by its headline score
     lastRulesInfo = data.rules || null;
+    renderRulesLegend(data);
     currentResults = data.results;
+    // climate_pct comes from the server only when soil was scored; otherwise
+    // it is the method's score, rule-adjusted when a penalty rule fired.
+    for (const r of currentResults) {
+      if (r.climate_pct == null) r.climate_pct = r.adjusted_score_pct ?? r[DEFAULT_SORT_KEY[method]];
+    }
     lastRunMeta = { count: data.count, elapsed_ms: data.elapsed_ms };
     const alias = data.resolved.source_district_alias;
     document.getElementById("results-title").textContent = `${data.params.source_district} → all candidate districts`;
@@ -694,6 +938,7 @@ async function run() {
       `<b>Target years:</b> ${data.resolved.target_years.join(", ")}<br>` +
       `<b>Source vectors:</b> ${data.resolved.source_vectors} / ${sourceWindow * 3}` +
       (alias ? `<br><b>Note:</b> "${esc(alias.requested)}" is known in the climate dataset as "${esc(alias.used)}" — used that instead.` : "") +
+      `<br><b>Soil:</b> ${soilStatusHtml(soilInfo, wClimate, wSoil)}` +
       (lastRulesInfo ? rulesSummaryHtml(data) : "");
 
     renderTableHead();
@@ -706,6 +951,13 @@ async function run() {
     document.getElementById("loading").style.display = "none";
     btn.disabled = false;
   }
+}
+
+function soilStatusHtml(soil, wClimate, wSoil) {
+  if (!soil) return "not used";
+  if (!soil.available) return `not used — ${esc(soil.reason || "unavailable")}`;
+  return `${soil.method === "soft" ? "soft cosine" : "cosine"} over ${soil.k} clusters · ` +
+    `weights climate ${esc(wClimate)} / soil ${esc(wSoil)} · ranked by Combined %`;
 }
 
 document.getElementById("crop-select").addEventListener("change", e => loadSources(e.target.value));
@@ -752,26 +1004,77 @@ document.querySelectorAll("#view-toggle button").forEach(btn => {
 });
 
 // ── Score map (Leaflet choropleth over district results) ──────────────────
-// District names here come from era5/district_suitability (FAO GAUL ADM2_NAME);
-// the boundary polygons served by api/geo come from a different pan-India
-// district file, joined by fuzzy name match server-side — a few names don't
-// resolve (see api/geo's `unmatched`), reported below the map rather than
-// hidden.
+// No tile basemap. With SOI climate data (rows carry LGD codes) every SOI
+// district is drawn once from api/geo_all as a quiet base map and each run
+// only recolours it: ranked districts on the score ramp, the source in gold,
+// the rest dark. With the old GAUL data, outlines come from api/geo for the
+// shown districts only, joined by fuzzy name match server-side — a few names
+// don't resolve (see api/geo's `unmatched`), reported below the map.
 let _scoreMap = null;
 let _scoreLayer = null;
 let _mapDataToken = null; // "names::method" of the last successfully rendered map, to skip redundant refetches
+let _baseLayer = null;     // all SOI districts (L.geoJSON), built once
+let _baseLoad = null;      // promise of _baseLayer
+const _baseByCode = new Map();
+let _mapState = { rowByCode: new Map(), sourceCode: null };   // what the base layer is coloured for
+const BASE_STYLE = { fillColor: "#252a35", fillOpacity: 1, color: "#373e4d", weight: 0.4, opacity: 1 };
+let _baseStyleFor = () => BASE_STYLE;
+let _baseFitted = false;   // India framed once, the first time the map is on screen
 
 function ensureScoreMap() {
   if (_scoreMap) return;
   const INDIA_BOUNDS = [[5.5, 67.5], [37.5, 98.5]];
   _scoreMap = L.map("score-map", {
-    zoomControl: true, maxBounds: INDIA_BOUNDS, maxBoundsViscosity: 1.0, minZoom: 4,
+    zoomControl: true, maxBounds: INDIA_BOUNDS, maxBoundsViscosity: 1.0, minZoom: 4, preferCanvas: true,
+    zoomSnap: 0.25,
   }).setView([22.5, 82.5], 5);
-  L.tileLayer("https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png", {
-    attribution: '© <a href="https://www.openstreetmap.org/copyright">OSM</a> © <a href="https://carto.com/">CARTO</a>',
-    subdomains: "abcd", maxZoom: 19,
-  }).addTo(_scoreMap);
+  _scoreMap.attributionControl.addAttribution("Survey of India districts");
   _scoreLayer = L.layerGroup().addTo(_scoreMap);
+}
+
+function baseTooltip(f) {
+  const { rowByCode, sourceCode: src } = _mapState;
+  const p = f.properties, code = p.ADM2_CODE, r = rowByCode.get(code);
+  if (code === src) return `<b>★ ${esc(p.ADM2_NAME)}</b>, ${esc(p.ADM1_NAME)}<br>source district`;
+  if (!r) return `<b>${esc(p.ADM2_NAME)}</b>, ${esc(p.ADM1_NAME)}<br><span style="color:var(--muted)">not among the shown results</span>`;
+  const pct = headlineValue(r);
+  const ruleNotes = (r.rule_results || []).filter(x => RULE_ICON[x.status])
+    .map(x => `<br>${RULE_ICON[x.status]} ${esc(x.reason)}`).join("");
+  const soilNote = soilActive()
+    ? `<br>climate ${r.climate_pct}% · soil ${r.soil_pct == null ? "—" : r.soil_pct + "%"}${r.soil_flag ? " · " + esc(SOIL_FLAG_TEXT[r.soil_flag] || r.soil_flag) : ""}`
+    : "";
+  return `<b>${esc(r.target_district)}</b> · <span class="mp-score">${pct == null ? "—" : pct + "%"}</span>${soilNote}${ruleNotes}`;
+}
+
+function restyleBase(lyr) {
+  const st = _baseStyleFor(lyr.feature);
+  lyr.setStyle(st);
+  if (st !== BASE_STYLE) lyr.bringToFront();
+}
+
+function ensureBaseLayer() {
+  if (_baseLoad) return _baseLoad;
+  _baseLoad = fetch("api/geo_all").then(r => {
+    if (!r.ok) throw new Error(`api/geo_all ${r.status}`);
+    return r.json();
+  }).then(geo => {
+    _baseLayer = L.geoJSON(geo, {
+      style: () => BASE_STYLE,
+      onEachFeature: (f, lyr) => {
+        const code = f.properties.ADM2_CODE;
+        _baseByCode.set(code, lyr);
+        lyr.bindTooltip(() => `<div class="map-popup">${baseTooltip(f)}</div>`, { sticky: true });
+        lyr.on("mouseover", () => {
+          if (_mapState.rowByCode.has(code) || code === _mapState.sourceCode) lyr.setStyle({ weight: 2.2, color: "#e2e6f0" });
+        });
+        lyr.on("mouseout", () => restyleBase(lyr));
+        lyr.on("click", () => { const r = _mapState.rowByCode.get(code); if (r) openDetail(r.target_district); });
+      },
+    }).addTo(_scoreMap);
+    return _baseLayer;
+  });
+  _baseLoad.catch(() => { _baseLoad = null; });   // allow a retry on the next render
+  return _baseLoad;
 }
 
 const MAP_LEGEND_LABEL = { count: "score %", coverage: "coverage %", symmetric: "combined %" };
@@ -782,25 +1085,77 @@ const MAP_LEGEND_LABEL = { count: "score %", coverage: "coverage %", symmetric: 
 // descending), so slicing the front keeps exactly the most-suitable districts.
 const MAX_MAP_DISTRICTS = 150;
 
+// SOI data: colour the all-India base layer instead of fetching outlines.
+async function renderSoiMap(mapResults, token, status) {
+  _scoreLayer.clearLayers();
+  if (!_baseLayer) status.textContent = "Loading India district map…";
+  try { await ensureBaseLayer(); }
+  catch (e) { status.textContent = "⚠ Failed to load district boundaries."; return; }
+  if (!_baseFitted) {   // sized now that the map view is visible
+    _scoreMap.invalidateSize();
+    _scoreMap.fitBounds(_baseLayer.getBounds(), { padding: [6, 6] });
+    _baseFitted = true;
+  }
+
+  const rowByCode = new Map(mapResults.filter(r => r.adm2_code != null).map(r => [r.adm2_code, r]));
+  _mapState = { rowByCode, sourceCode };
+  // With soil on, the ramp spans the shown districts' own range, so the best
+  // 150 (often close together) still separate in colour.
+  const shownValues = mapResults.map(headlineValue).filter(v => v != null);
+  const [lo, hi] = soilActive() && shownValues.length > 1
+    ? [Math.min(...shownValues), Math.max(...shownValues)] : [0, 100];
+  const rampPct = v => hi > lo ? 100 * (v - lo) / (hi - lo) : 100;
+  document.getElementById("map-legend-lo").textContent = `${+lo.toFixed(1)}%`;
+  document.getElementById("map-legend-hi").textContent = `${+hi.toFixed(1)}%`;
+
+  _baseStyleFor = f => {
+    const code = f.properties.ADM2_CODE;
+    if (code === sourceCode) return { fillColor: "#fbbf24", fillOpacity: 1, color: "#fff3c4", weight: 2, opacity: 1 };
+    const r = rowByCode.get(code);
+    if (!r) return BASE_STYLE;
+    const pct = headlineValue(r);
+    const excluded = !!(r.rules_summary && r.rules_summary.excluded);
+    return { fillColor: pct == null ? "#3a3f4b" : seqColor(rampPct(pct)), fillOpacity: 0.92,
+             color: excluded ? "#f87171" : "#0d0f14", weight: excluded ? 1.8 : 0.5, opacity: 1 };
+  };
+  _baseLayer.eachLayer(restyleBase);
+  _mapDataToken = token;
+
+  const shown = [...rowByCode.keys()].filter(c => _baseByCode.has(c)).length;
+  const aboveThreshold = getDisplayResults().length;
+  const capped = aboveThreshold > MAX_MAP_DISTRICTS;
+  const missing = mapResults.length - shown;
+  status.textContent = `${shown} of top ${mapResults.length}${capped ? ` (of ${aboveThreshold} above ${minScoreThreshold}% threshold)` : ""} districts highlighted` +
+    (sourceCode != null ? (_baseByCode.has(sourceCode) ? " · ★ source district in gold" : " · source district boundary not found") : "") +
+    (missing ? ` · ${missing} could not be matched to a boundary` : "");
+}
+
 async function loadScoreMap() {
   if (!currentResults.length) return;
   ensureScoreMap();
 
   const status = document.getElementById("map-status");
-  const scoreKey = DEFAULT_SORT_KEY[currentMethod];
-  document.getElementById("map-legend-label").textContent = MAP_LEGEND_LABEL[currentMethod];
+  document.getElementById("map-legend-label").textContent = soilActive() ? "combined %" : MAP_LEGEND_LABEL[currentMethod];
 
   const mapResults = getDisplayResults().slice(0, MAX_MAP_DISTRICTS);
-  const targetNames = mapResults.map(r => r.target_district);
+  // SOI climate rows carry LGD codes: outlines are then fetched and joined by
+  // exact code (geodata/SOI_district_india.geojson); GAUL rows by name, fuzzily.
+  const byCode = boundaryMode === "soi";
+  const keyOfRow = r => byCode ? r.adm2_code : r.target_district;
+  const keyOfFeature = f => byCode ? f.properties.adm2_code : f.properties.district;
   // Source district is never itself a candidate target (rank_targets excludes
   // it), so it's always a separate fetch/highlight, not part of the ranking.
   const sourceDistrict = lastParams ? lastParams.source_district : null;
-  const names = sourceDistrict ? [sourceDistrict, ...targetNames] : targetNames;
-  const token = `${sourceDistrict}::${targetNames.join("|")}::${currentMethod}::${minScoreThreshold}`;
+  const sourceKey = byCode ? sourceCode : sourceDistrict;
+  const targetKeys = mapResults.map(keyOfRow).filter(k => k != null);
+  const keys = sourceKey != null ? [sourceKey, ...targetKeys] : targetKeys;
+  const token = `${sourceKey}::${targetKeys.join("|")}::${currentMethod}::${headlineKey()}::${minScoreThreshold}`;
   if (_mapDataToken === token) return; // already showing this exact result set
 
+  if (byCode) { await renderSoiMap(mapResults, token, status); return; }
+
   _scoreLayer.clearLayers();
-  if (!names.length) {
+  if (!keys.length) {
     _mapDataToken = token;
     status.textContent = `No districts score above the ${minScoreThreshold}% threshold.`;
     return;
@@ -810,45 +1165,60 @@ async function loadScoreMap() {
 
   let data;
   try {
-    const res = await fetch(`api/geo?districts=${encodeURIComponent(names.join(","))}`);
+    const query = byCode ? `codes=${keys.join(",")}` : `districts=${encodeURIComponent(keys.join(","))}`;
+    const res = await fetch(`api/geo?${query}`);
     data = await res.json();
   } catch (e) {
     status.textContent = "⚠ Failed to load district boundaries.";
     return;
   }
 
-  const scoreByName = new Map(mapResults.map(r => [r.target_district, r]));
+  const rowByKey = new Map(mapResults.map(r => [keyOfRow(r), r]));
+  const isSource = f => sourceKey != null && keyOfFeature(f) === sourceKey;
+  // With soil on, the ramp spans the shown districts' own Combined % range, so
+  // the best 150 (often close together) still separate in colour.
+  const shownValues = mapResults.map(headlineValue).filter(v => v != null);
+  const [lo, hi] = soilActive() && shownValues.length > 1
+    ? [Math.min(...shownValues), Math.max(...shownValues)] : [0, 100];
+  const rampPct = v => hi > lo ? 100 * (v - lo) / (hi - lo) : 100;
+  document.getElementById("map-legend-lo").textContent = `${+lo.toFixed(1)}%`;
+  document.getElementById("map-legend-hi").textContent = `${+hi.toFixed(1)}%`;
 
   const layer = L.geoJSON(data, {
     style: feature => {
-      if (feature.properties.district === sourceDistrict) {
+      if (isSource(feature)) {
         return { fillColor: "#fbbf24", fillOpacity: 0.9, color: "#fff3c4", weight: 2.5 };
       }
-      const r = scoreByName.get(feature.properties.district);
-      const pct = r ? r[scoreKey] : 0;
+      const r = rowByKey.get(keyOfFeature(feature));
+      const pct = r ? headlineValue(r) : 0;
       const excluded = !!(r && r.rules_summary && r.rules_summary.excluded);
-      return { fillColor: seqColor(pct), fillOpacity: 0.75, color: excluded ? "#f87171" : "#0b1220", weight: excluded ? 2 : 0.6 };
+      return { fillColor: pct == null ? "#3a3f4b" : seqColor(rampPct(pct)), fillOpacity: 0.75,
+               color: excluded ? "#f87171" : "#0b1220", weight: excluded ? 2 : 0.6 };
     },
     onEachFeature: (feature, lyr) => {
-      if (feature.properties.district === sourceDistrict) {
+      if (isSource(feature)) {
         lyr.bindTooltip(
-          `<div class="map-popup"><b>★ ${esc(feature.properties.district)}</b><br>source district</div>`,
+          `<div class="map-popup"><b>★ ${esc(sourceDistrict)}</b><br>source district</div>`,
           { sticky: true }
         );
         lyr.on("mouseover", () => lyr.setStyle({ weight: 4 }));
         lyr.on("mouseout", () => lyr.setStyle({ weight: 2.5 }));
         return; // not a ranked candidate — no click-through to detail
       }
-      const r = scoreByName.get(feature.properties.district);
+      const r = rowByKey.get(keyOfFeature(feature));
       if (!r) return;
+      const pct = headlineValue(r);
       const excluded = !!(r.rules_summary && r.rules_summary.excluded);
       const ruleNotes = (r.rule_results || []).filter(x => RULE_ICON[x.status])
         .map(x => `<br>${RULE_ICON[x.status]} ${esc(x.reason)}`).join("");
+      const soilNote = soilActive()
+        ? `<br>climate ${r.climate_pct}% · soil ${r.soil_pct == null ? "—" : r.soil_pct + "%"}${r.soil_flag ? " · " + esc(SOIL_FLAG_TEXT[r.soil_flag] || r.soil_flag) : ""}`
+        : "";
       lyr.bindTooltip(
-        `<div class="map-popup"><b>${esc(feature.properties.district)}</b> · <span class="mp-score">${r[scoreKey]}%</span>${ruleNotes}</div>`,
+        `<div class="map-popup"><b>${esc(r.target_district)}</b> · <span class="mp-score">${pct == null ? "—" : pct + "%"}</span>${soilNote}${ruleNotes}</div>`,
         { sticky: true }
       );
-      lyr.on("click", () => openDetail(feature.properties.district));
+      lyr.on("click", () => openDetail(r.target_district));
       lyr.on("mouseover", () => lyr.setStyle({ weight: 2, color: "#e2e6f0" }));
       lyr.on("mouseout", () => lyr.setStyle({ weight: excluded ? 2 : 0.6, color: excluded ? "#f87171" : "#0b1220" }));
     },
@@ -858,12 +1228,12 @@ async function loadScoreMap() {
 
   if (layer.getBounds().isValid()) _scoreMap.fitBounds(layer.getBounds(), { padding: [16, 16] });
 
-  const sourceShown = !!sourceDistrict && data.features.some(f => f.properties.district === sourceDistrict);
+  const sourceShown = data.features.some(isSource);
   const targetShown = data.features.length - (sourceShown ? 1 : 0);
-  const unmatched = data.unmatched.length;
+  const unmatched = data.unmatched.length + (mapResults.length - targetKeys.length);
   const aboveThreshold = getDisplayResults().length;
   const capped = aboveThreshold > MAX_MAP_DISTRICTS;
-  status.textContent = `${targetShown} of top ${targetNames.length}${capped ? ` (of ${aboveThreshold} above ${minScoreThreshold}% threshold)` : ""} districts shown on map` +
+  status.textContent = `${targetShown} of top ${mapResults.length}${capped ? ` (of ${aboveThreshold} above ${minScoreThreshold}% threshold)` : ""} districts shown on map` +
     (sourceDistrict ? (sourceShown ? " · ★ source district highlighted" : " · source district boundary not found") : "") +
     (unmatched ? ` · ${unmatched} could not be matched to a boundary` : "");
 }
@@ -958,6 +1328,9 @@ async function openDetail(targetDistrict) {
   document.getElementById("detail-content").style.display = "none";
   document.getElementById("detail-error").style.display = "none";
   document.getElementById("detail-loading").style.display = "block";
+  document.getElementById("detail-soil").innerHTML = "";
+  document.getElementById("detail-rules").innerHTML = "";
+  document.getElementById("detail-summary").innerHTML = "";
 
   const params = new URLSearchParams({ ...lastParams, target_district: targetDistrict });
   try {
@@ -977,6 +1350,10 @@ async function openDetail(targetDistrict) {
     `).join("");
     renderHeatmap(data);
     renderFeatureRates(data.feature_rates);
+    const row = currentResults.find(r => r.target_district === targetDistrict);
+    renderDetailSummary(row);
+    renderSoilDetail(data.soil);
+    renderRuleDetail(row);
     document.getElementById("detail-content").style.display = "block";
   } catch (e) {
     document.getElementById("detail-error").textContent = "Failed to connect to server.";
@@ -984,6 +1361,165 @@ async function openDetail(targetDistrict) {
   } finally {
     document.getElementById("detail-loading").style.display = "none";
   }
+}
+
+// Top of the detail panel: the row's scores as in the table, and its rule badges.
+function renderDetailSummary(row) {
+  const box = document.getElementById("detail-summary");
+  document.getElementById("climate-h").innerHTML = row ? `Climate<span class="h-score">${row.climate_pct}%</span>` : "Climate";
+  if (!row) { box.innerHTML = ""; return; }
+  const chip = (label, v, accent) => `<span class="sum-chip${accent ? " accent" : ""}">${label} <b>${v == null ? "—" : v + "%"}</b></span>`;
+  const badges = (row.rule_results || []).filter(x => RULE_ICON[x.status])
+    .map(x => `<span class="rule-badge ${x.status}">${RULE_ICON[x.status]} ${esc(ruleLabel(x.rule_id))}</span>`).join("");
+  box.innerHTML = (soilActive() ? chip("Combined", row.final_pct, true) : "") + chip("Climate", row.climate_pct, !soilActive()) +
+    (soilActive() ? chip("Soil", row.soil_pct, false) : "") + badges;
+}
+
+// Soil section of the detail panel, in the same detail as the soil similarity
+// explorer: both measures, each district's whole cluster make-up side by side,
+// and the soft-cosine working (cluster similarity matrix S and the sums).
+const SOIL_MATRIX_MIN_SHARE = 0.01;   // clusters under 1% of a district are not drawn in the matrix (still in the score)
+const soilInk = v => v >= 0.55 ? "#0b1220" : "#e2e6f0";
+function renderSoilDetail(soil) {
+  const box = document.getElementById("detail-soil");
+  if (!soil) { box.innerHTML = ""; return; }
+  const used = soil.method === "soft" ? soil.soft_pct : soil.cosine_pct;
+  const title = `<div class="detail-h">Soil${soil.available ? `<span class="h-score">${used}%</span>` : ""}</div>`;
+  if (!soil.available) {
+    box.innerHTML = title + `<div class="soil-note">${esc(soil.reason || "Soil similarity not available.")}</div>`;
+    return;
+  }
+  const legend = Object.fromEntries(soil.legend.map(c => [c.id, c]));
+  const props = id => Object.entries((legend[id] || {}).props || {}).map(([k, v]) => `${k} ${v}`).join(" · ");
+  const sw = id => `<span class="sc-sw" style="background:#${(legend[id] || {}).color || "555"}"></span>`;
+  const tile = (label, value, accent) => `<div class="stat-tile${accent ? " accent" : ""}">
+      <div class="stat-label">${esc(label)}</div><div class="stat-value">${esc(value)}</div></div>`;
+  const src = soil.source, tgt = soil.target;
+  const share = (sd, id) => (sd.clusters.find(c => c.id === id) || {}).share_pct || 0;
+  const ids = [...new Set([...src.clusters, ...tgt.clusters].map(c => c.id))]
+    .filter(id => share(src, id) + share(tgt, id) >= 0.1)
+    .sort((a, b) => (share(src, b) + share(tgt, b)) - (share(src, a) + share(tgt, a)));
+  const bars = ids.map(id => {
+    const a = share(src, id), b = share(tgt, id), col = "#" + ((legend[id] || {}).color || "555");
+    return `<div class="sc-row"><span>c${id}</span>
+      <div class="t"><i style="width:${a}%;background:${col}"></i><span>${a ? a + "%" : ""}</span></div>
+      <div class="t"><i style="width:${b}%;background:${col}"></i><span>${b ? b + "%" : ""}</span></div></div>
+      <div class="sc-props">${esc(props(id))}</div>`;
+  }).join("");
+  const pixels = sd => `${(sd.pixels || 0).toLocaleString()} px${sd.flag ? " ⚠" : ""}`;
+
+  // Soft-cosine block: rows = source clusters, columns = target clusters.
+  const M = soil.matrix, pct = x => `${(100 * x).toFixed(1)}%`, f3 = x => x.toFixed(3);
+  const ri = M.rows.map((r, i) => i).filter(i => M.rows[i].share >= SOIL_MATRIX_MIN_SHARE);
+  const ci = M.cols.map((c, j) => j).filter(j => M.cols[j].share >= SOIL_MATRIX_MIN_SHARE);
+  const hidden = (M.rows.length - ri.length) + (M.cols.length - ci.length);
+  const head = `<tr><th class="rh">${esc(src.district)} ↓ · ${esc(tgt.district)} →</th>` +
+    ci.map(j => `<th>${sw(M.cols[j].id)}c${M.cols[j].id}<span class="sh">${pct(M.cols[j].share)}</span></th>`).join("") + "</tr>";
+  const body = ri.map(i => {
+    const r = M.rows[i];
+    return `<tr><th class="rh">${sw(r.id)}c${r.id} <span style="font-weight:400">${pct(r.share)}</span></th>` + ci.map(j => {
+      const c = M.cols[j], v = M.S[i][j], part = M.contrib[i][j], frac = M.pSq ? part / M.pSq : 0;
+      const cls = ["kx-cell", r.id === c.id ? "same" : "", frac >= 0.1 ? "big" : ""].join(" ");
+      return `<td class="${cls}" style="background:${seqColor(100 * v)};color:${soilInk(v)}" data-i="${r.id}" data-j="${c.id}" data-s="${v}" data-part="${part}" data-frac="${frac}">${v.toFixed(2)}</td>`;
+    }).join("") + "</tr>";
+  }).join("");
+  const k = M.S_full.length, srcIds = new Set(M.rows.map(r => r.id)), tgtIds = new Set(M.cols.map(c => c.id));
+  let cells = `<div></div>` + [...Array(k).keys()].map(j => `<div style="${tgtIds.has(j) ? "color:#ffd166" : ""}">${j}</div>`).join("");
+  for (let i = 0; i < k; i++) {
+    cells += `<div style="${srcIds.has(i) ? "color:#ffd166" : ""}">${i}</div>`;
+    for (let j = 0; j < k; j++) {
+      const v = M.S_full[i][j];
+      cells += `<div class="c${srcIds.has(i) && tgtIds.has(j) ? " on" : ""}" style="background:${seqColor(100 * v)}" data-i="${i}" data-j="${j}" data-s="${v}"></div>`;
+    }
+  }
+  const softP = M.pSp && M.qSq ? M.pSq / Math.sqrt(M.pSp * M.qSq) : 0;
+
+  box.innerHTML = title +
+    `<div class="detail-lede">Each district's soil is its share of pixels in each of the ${soil.k} national soil clusters. ` +
+    `<b>Cosine</b> compares the shares directly, so different clusters count as unrelated. <b>Soft cosine</b> also gives partial credit when two clusters have similar soil properties. ` +
+    (lastParams && lastParams.soil_method === "off" ? `Soil is switched off for this run, so it is shown here for reference only.</div>`
+      : `The table's Soil % uses <b>${soil.method === "soft" ? "soft cosine" : "cosine"}</b>.</div>`) +
+    `<div class="detail-stats">${tile("Soft cosine", `${soil.soft_pct}%`, soil.method === "soft")}` +
+    `${tile("Cosine", `${soil.cosine_pct}%`, soil.method === "cosine")}${tile("Clusters", soil.k, false)}</div>` +
+    `<div class="detail-section-title">Cluster shares</div>` +
+    `<div class="sc-row"><span></span><span class="h" title="${esc(src.district)}">${esc(src.district)} · ${pixels(src)}</span><span class="h" title="${esc(tgt.district)}">${esc(tgt.district)} · ${pixels(tgt)}</span></div>` +
+    (bars || `<div class="soil-note">No soil clusters.</div>`) +
+    `<div class="soil-note">Every cluster either district has, largest combined share first. ⚠ = fewer than 100 soil pixels.</div>` +
+    `<div class="detail-section-title">Soft cosine: cluster similarity matrix S</div>` +
+    `<div class="detail-lede">S<sub>ij</sub> = exp(−d<sub>ij</sub>² / 2σ²): how alike clusters i and j are, from the distance between their centroids in the normalised soil-property space (σ = ${M.sigma}). 1 = same cluster. Hover a cell for its values.</div>` +
+    `<div class="kx-wrap" id="kx-block"><table class="kx">${head}${body}</table></div>` +
+    `<div class="kx-key"><i style="outline:1.5px solid #e2e6f0;outline-offset:-1.5px"></i>same cluster (all plain cosine sees)<i style="box-shadow:inset 0 0 0 2px #ffd166"></i>≥ 10% of pᵀSq` +
+    `${hidden ? `<br>${hidden} cluster(s) under 1% of a district are not drawn but are included in the score.` : ""}</div>` +
+    `<div class="kx-calc">pᵀSq = Σ<sub>i</sub>Σ<sub>j</sub> p<sub>i</sub>S<sub>ij</sub>q<sub>j</sub> = <b>${f3(M.pSq)}</b> &nbsp;·&nbsp; pᵀSp = ${f3(M.pSp)} &nbsp;·&nbsp; qᵀSq = ${f3(M.qSq)}<br>` +
+    `soft cosine = ${f3(M.pSq)} / √(${f3(M.pSp)} × ${f3(M.qSq)}) = <b>${pct(softP)}</b><br>` +
+    `plain cosine (same cluster only, S = identity) = ${soil.cosine_pct}%</div>` +
+    `<details><summary>Full ${k} × ${k} matrix</summary><div class="kfull" id="kx-full" style="grid-template-columns: 14px repeat(${k}, 1fr)">${cells}</div>` +
+    `<div style="margin-top:4px">Gold rows and columns are the clusters ${esc(src.district)} and ${esc(tgt.district)} have; outlined cells are the block above.</div></details>`;
+
+  const clusterLine = id => `<span style="color:#${(legend[id] || {}).color || "888"}">■</span> <b>c${id}</b> <span style="color:var(--muted)">${esc(props(id))}</span>`;
+  box.querySelectorAll("#kx-block td[data-i], #kx-full [data-i]").forEach(el => {
+    el.addEventListener("mousemove", evt => {
+      const i = +el.dataset.i, j = +el.dataset.j;
+      let html = `<b>c${i} × c${j}: S = ${(+el.dataset.s).toFixed(3)}</b>${i === j ? " (same cluster)" : ""}<br>${clusterLine(i)}<br>${clusterLine(j)}`;
+      if (el.dataset.part != null) html += `<br>contribution p<sub>${i}</sub>·S·q<sub>${j}</sub> = <b>${(+el.dataset.part).toFixed(4)}</b> (${(100 * el.dataset.frac).toFixed(0)}% of pᵀSq)`;
+      tooltip.classList.add("wrap");
+      showTooltip(evt, html);
+    });
+    el.addEventListener("mouseleave", () => { tooltip.classList.remove("wrap"); hideTooltip(); });
+  });
+}
+
+// Rules section: for each rule applied in the last run, its result for this
+// district, what the rule is, what it read, and why it could be wrong (from the
+// rule file and its evidence card, via /api/rules).
+const STATUS_TEXT = { excluded: "Excluded", flagged: "Warning", penalized: "Score lowered", passed: "No problem found", not_applicable: "Not checked" };
+// One plain line under each check in the detail panel.
+function plainStatus(rr, meta) {
+  if (rr.status === "flagged") return "This risk shows up often here (in at least 40% of recent seasons). Check it before recommending the variety.";
+  if (rr.status === "passed") return "Checked: this risk does not show up often enough here to warn about.";
+  if (rr.status === "not_applicable") {
+    const missing = (meta.requires || []).filter(n => !((rr.inputs || {})[n] || {}).value).map(n => attrLabel(meta, n));
+    return missing.length ? `Not checked: the variety's ${missing.join(" and ")} is not known. Set it in step 3 to run this check.`
+                          : "Not checked: there is no weather data for this district.";
+  }
+  return "";
+}
+function fmtValue(v) {
+  if (v == null) return "unknown";
+  if (typeof v === "number") return String(+v.toFixed(3));
+  return esc(String(v));
+}
+function renderRuleDetail(row) {
+  const box = document.getElementById("detail-rules");
+  const results = (lastRulesInfo && row && row.rule_results) || [];
+  if (!results.length) { box.innerHTML = ""; return; }
+  box.innerHTML = `<div class="detail-h">Weather risk checks</div><div class="detail-lede">A warning does not change the district's rank or score. It points to a risk to check before recommending the variety here.</div>` +
+    results.map(rr => {
+      const meta = availableRules.find(r => r.id === rr.rule_id) || {};
+      const inputs = Object.entries(rr.inputs || {}).map(([name, x]) =>
+        `<code>${esc(name)}</code> = ${x.value == null ? "<i>missing</i>" : `<b>${esc(x.value)}</b>`}${x.from ? ` <span style="color:var(--muted)">from ${esc(x.from)}</span>` : ""}`).join("<br>");
+      const sigRows = (rr.signals || []).map(sg => `<tr><td><code>${esc(sg.as)}</code>${sg.optional ? ` <span style="color:var(--muted)">(optional)</span>` : ""}</td>
+        <td style="color:var(--muted)">${esc(sg.signal)}</td><td class="num">${sg.status === "ok" ? fmtValue(sg.value) : `unknown${sg.reason ? ` (${esc(sg.reason)})` : ""}`}</td>
+        <td class="num">${sg.on === "variety" ? "variety" : `${sg.used ?? "—"}/${sg.total ?? "—"} rows`}</td></tr>`).join("");
+      const ev = rr.evidence && rr.evidence.signals ? rr.evidence.signals.map(e => `<tr><td><b>${esc(e.signal_id)}</b></td><td><code>${esc(e.binding)}</code></td>
+        <td>${e.active === true ? "<b>yes</b>" : e.active === false ? "no" : "unknown"}</td><td>${esc(e.direction)}</td><td>${esc(e.severity)}</td></tr>`).join("") : "";
+      const list = items => items && items.length ? `<ul>${items.map(x => `<li>${esc(x)}</li>`).join("")}</ul>` : "";
+      return `<div class="rule-card">
+        <h4>${esc(ruleTitle(rr.rule_id))}<span class="rule-badge ${rr.status}">${RULE_ICON[rr.status] ? RULE_ICON[rr.status] + " " : ""}${STATUS_TEXT[rr.status] || esc(rr.status)}</span></h4>
+        ${meta.plain ? `<div class="desc">${esc(meta.plain)}</div>` : ""}
+        <div class="plain-status ${rr.status}">${esc(plainStatus(rr, meta))}${rr.reason && rr.status === "flagged" ? `<div style="color:var(--muted);margin-top:4px">${esc(rr.reason)}</div>` : ""}</div>
+        ${meta.caveats && meta.caveats.length ? `<details><summary>Why it could be wrong (${meta.caveats.length})</summary>${list(meta.caveats)}</details>` : ""}
+        <details><summary>Technical details</summary>
+        <div class="meta">${esc(rr.rule_id)} · effect: ${esc(meta.effect || "?")} · ${esc(meta.confidence || "?")} confidence</div>
+        ${rr.reason && rr.status !== "flagged" ? `<div class="reason">${esc(rr.reason)}</div>` : ""}
+        ${meta.description ? `<div class="desc">${esc(meta.description)}</div>` : ""}
+        ${inputs ? `<div class="detail-section-title" style="margin:12px 0 4px">Variety input</div><div style="font-size:11.5px;line-height:1.6">${inputs}</div>` : ""}
+        ${sigRows ? `<div class="detail-section-title" style="margin:12px 0 0">Signals measured on this district</div><table><thead><tr><th>Name</th><th>Signal</th><th class="num">Value</th><th class="num">Data</th></tr></thead><tbody>${sigRows}</tbody></table>` : ""}
+        ${ev ? `<div class="detail-section-title" style="margin:12px 0 0">Evidence card</div><table><thead><tr><th>Card signal</th><th>Reads</th><th>Active</th><th>Direction</th><th>Severity</th></tr></thead><tbody>${ev}</tbody></table>` : ""}
+        ${meta.evidence && meta.evidence.length ? `<details><summary>Sources (${meta.evidence.length})</summary>${list(meta.evidence)}</details>` : ""}
+        </details>
+      </div>`;
+    }).join("");
 }
 
 function closeDetail() {
@@ -1002,7 +1538,8 @@ document.addEventListener("keydown", e => { if (e.key === "Escape") closeDetail(
 // crop_name (free text, e.g. "Rice") + optional maturity ("Early"/"Medium"/
 // "Late") + season ("Kharif"/"Rabi"/...) to resolve one; source_district;
 // reference_year; and the usual run() knobs (source_window, target_window,
-// threshold, method, min_score) to override their defaults.
+// threshold, method, min_score, soil_method, w_climate, w_soil) to override
+// their defaults.
 function resolveCropId(crops, params) {
   const explicitId = params.get("crop");
   if (explicitId && crops.some(c => c.id === explicitId)) return explicitId;
@@ -1074,6 +1611,15 @@ async function applyUrlParams(crops) {
     document.querySelector(`input[name="method"][value="${method}"]`).checked = true;
   }
 
+  const soilMethod = params.get("soil_method");
+  if (["off", "cosine", "soft"].includes(soilMethod)) {
+    document.querySelector(`input[name="soil"][value="${soilMethod}"]`).checked = true;
+  }
+  for (const [param, id] of [["w_climate", "w-climate"], ["w_soil", "w-soil"]]) {
+    const v = params.get(param);
+    if (v !== null) document.getElementById(id).value = v;
+  }
+
   const minScore = params.get("min_score");
   if (minScore !== null) {
     minScoreThreshold = +minScore;
@@ -1087,7 +1633,7 @@ async function applyUrlParams(crops) {
   for (const item of params.getAll("trait")) {
     const i = item.indexOf(":");
     if (i < 1) continue;
-    const el = [...document.querySelectorAll(".trait-input")].find(x => x.dataset.path === item.slice(0, i));
+    const el = [...document.querySelectorAll(".trait-input")].find(x => (x.dataset.paths || x.dataset.path).split(" ").includes(item.slice(0, i)));
     if (!el) continue;
     const val = item.slice(i + 1).trim();
     if (el.tagName === "SELECT") {
@@ -1100,6 +1646,7 @@ async function applyUrlParams(crops) {
     const wanted = new Set(rulesParam.split(",").map(x => x.trim()).filter(Boolean));
     document.querySelectorAll(".rule-toggle").forEach(cb => { cb.checked = wanted.has(cb.value); });
   }
+  refreshCheckStates();
 
   // Auto-run once we have the same minimum inputs run() itself requires.
   if (cropId && sourceDistrict && referenceYear) run();

@@ -37,8 +37,7 @@ from typing import Optional
 
 from .crop_config import CropConfig, load_config, classify_duration
 from .aggregate import ERA5_DATA_DIR
-
-STAGE_FEATURES_DIR = ERA5_DATA_DIR / "stage_features"
+from .config import STAGE_FEATURES_DIR  # era5/stage_features_soi (SOI districts); era5/stage_features holds the old GAUL run
 CROP_VECTORS_DIR = ERA5_DATA_DIR / "crop_vectors"
 
 MONGO_URI = os.environ.get("MONGO_URI", "mongodb://localhost:27017")

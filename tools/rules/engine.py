@@ -245,6 +245,14 @@ def validate_attribute(raw: dict, source: str = "<attribute>") -> None:
         raise RuleError(f"{source}: 'type' must be one of {sorted(ATTRIBUTE_TYPES)}")
     if "allowed" in raw and not isinstance(raw["allowed"], list):
         raise RuleError(f"{source}: 'allowed' must be a list")
+    if "map" in raw:
+        # raw record value (any case) -> one allowed value, e.g. "Medium to High" -> "medium"
+        if not isinstance(raw["map"], dict) or not all(isinstance(k, str) and isinstance(v, str) for k, v in raw["map"].items()):
+            raise RuleError(f"{source}: 'map' must be an object of record value -> allowed value")
+        allowed = [str(a).lower() for a in raw.get("allowed", [])]
+        bad = [v for v in raw["map"].values() if allowed and v.lower() not in allowed]
+        if bad:
+            raise RuleError(f"{source}: 'map' gives value(s) {bad} that are not in 'allowed'")
     for bound in ("min", "max"):
         if bound in raw and not _is_num(raw[bound]):
             raise RuleError(f"{source}: '{bound}' must be a number")
@@ -270,6 +278,8 @@ def _attribute_value(spec: dict, raw: Any) -> Any:
         if ("min" in spec and num < spec["min"]) or ("max" in spec and num > spec["max"]):
             return None
         return num
+    mapping = {str(k).strip().lower(): str(m).lower() for k, m in (spec.get("map") or {}).items()}
+    v = mapping.get(v, v)
     allowed = spec.get("allowed")
     if allowed and v not in [str(a).lower() for a in allowed]:
         return None
@@ -410,6 +420,82 @@ def evaluate_signal(signal: dict, *, rows: Optional[list[dict]] = None, args: Op
     return out
 
 
+# ── Evidence cards ───────────────────────────────────────────────────────────
+# A card says why a rule exists: which measurements support it, how strongly,
+# what could confound it, what to ask when data is missing, and the sources.
+# It explains a decision and never changes one: only the rule's `when` decides.
+
+CARD_SEVERITIES = {"low", "moderate", "high", "critical"}
+CARD_DIRECTIONS = {"confirms", "suggests", "rules_out", "amplifies"}
+CARD_CONFIDENCE = {"high", "medium", "low", "none"}
+CARD_SENSITIVITY = {"global", "regional", "local"}
+
+
+def validate_card(raw: dict, source: str = "<card>") -> None:
+    """Structure of one evidence card. Whether its bindings match the rule that
+    uses it is checked by catalog.load_catalog."""
+    def fail(msg: str):
+        raise RuleError(f"{source}: {msg}")
+
+    _check_id(raw, source, "evidence card")
+    for key in ("stress", "pathway", "overall_reasoning_note"):
+        if not isinstance(raw.get(key), str) or not raw[key]:
+            fail(f"missing required text {key!r}")
+    signals = raw.get("diagnostic_signals")
+    if not isinstance(signals, list) or not signals:
+        fail("'diagnostic_signals' must be a non-empty list")
+    ids = [s.get("signal_id") for s in signals if isinstance(s, dict)]
+    if len(ids) != len(signals) or None in ids or len(set(ids)) != len(ids):
+        fail("every diagnostic signal needs its own 'signal_id'")
+    for s in signals:
+        where = f"signal {s['signal_id']}"
+        for key in ("binding", "active_when", "explanation"):
+            if key not in s:
+                fail(f"{where} needs {key!r}")
+        _validate_expr(s["active_when"], f"{source} {where}.active_when")
+        for key, allowed in (("severity", CARD_SEVERITIES), ("direction", CARD_DIRECTIONS),
+                             ("threshold_confidence", CARD_CONFIDENCE), ("context_sensitivity", CARD_SENSITIVITY)):
+            if s.get(key) not in allowed:
+                fail(f"{where}.{key} must be one of {sorted(allowed)}")
+        unknown = set(s.get("interaction_with", [])) - set(ids)
+        if unknown:
+            fail(f"{where}.interaction_with names unknown signal(s) {sorted(unknown)}")
+    confounders = raw.get("confounders")
+    if not isinstance(confounders, list) or not confounders or \
+            not all(isinstance(c, dict) and c.get("confounder") and c.get("how_to_distinguish") for c in confounders):
+        fail("'confounders' must list at least one item with 'confounder' and 'how_to_distinguish'")
+    for q in raw.get("missing_variable_questions", []):
+        if not (isinstance(q, dict) and q.get("missing_variable") and q.get("question_to_user")
+                and q.get("how_answer_updates_decision")):
+            fail("each missing_variable_questions item needs 'missing_variable', 'question_to_user' "
+                 "and 'how_answer_updates_decision'")
+    sources = raw.get("sources")
+    if not isinstance(sources, list) or not sources or \
+            not all(isinstance(c, dict) and c.get("citation") and c.get("relevance_note") for c in sources):
+        fail("'sources' must list at least one item with 'citation' and 'relevance_note'")
+
+
+def _evidence_block(card: dict, scope: dict, missing: list) -> dict:
+    """The card applied to one district: is each of its signals active? Unknown
+    stays unknown. Reported beside the rule's status; never used to set it."""
+    signals, summary = [], {d: 0 for d in sorted(CARD_DIRECTIONS)}
+    summary["unknown"] = 0
+    for s in card["diagnostic_signals"]:
+        active = evaluate(s["active_when"], scope)
+        active = None if active is None else bool(active)
+        if active is None:
+            summary["unknown"] += 1
+        elif active:
+            summary[s["direction"]] += 1
+        value = scope.get(s["binding"])
+        signals.append({"signal_id": s["signal_id"], "binding": s["binding"], "direction": s["direction"],
+                        "severity": s["severity"], "threshold_confidence": s["threshold_confidence"],
+                        "value": round(value, 4) if isinstance(value, float) else value, "active": active})
+    return {"card": card["id"], "signals": signals, "summary": summary,
+            "confounders": [c["confounder"] for c in card["confounders"]],
+            "questions": [q for q in card.get("missing_variable_questions", []) if q["missing_variable"] in missing]}
+
+
 # ── Rule loading / validation ────────────────────────────────────────────────
 
 def validate_rule(raw: dict, source: str = "<rule>") -> None:
@@ -429,10 +515,17 @@ def validate_rule(raw: dict, source: str = "<rule>") -> None:
         if key in raw:
             fail(f"{key!r} is no longer part of a rule — {where} (see docs/RULES.md)")
 
+    if "card" in raw and not isinstance(raw["card"], str):
+        fail("'card' must be an evidence card id")
     variety = raw.get("variety", [])
     if not isinstance(variety, list) or not all(isinstance(v, str) for v in variety):
         fail("'variety' must be a list of attribute ids")
-    names: set[str] = set(variety)
+    farm = raw.get("farm", [])
+    if not isinstance(farm, list) or not all(isinstance(v, str) and _ID_RE.fullmatch(v) for v in farm):
+        fail("'farm' must be a list of farmer-answer variable ids")
+    if set(farm) & set(variety):
+        fail(f"{sorted(set(farm) & set(variety))} listed under both 'variety' and 'farm'")
+    names: set[str] = set(variety) | set(farm)
     for i, d in enumerate(raw.get("derived", [])):
         if "name" not in d or "expr" not in d:
             fail(f"derived[{i}] needs 'name' and 'expr'")
@@ -500,18 +593,32 @@ def load_rules(directory: Path | str) -> dict[str, dict]:
 
 def rule_metadata(rule: dict, catalog) -> dict:
     """What /api/rules exposes — enough for a UI to render a toggle and the trait inputs.
-    `scope` is "common" or the crop whose folder the rule lives in."""
+    `scope` is "common" or the crop whose folder the rule lives in. A rule with
+    an evidence card takes its evidence and caveats from the card."""
+    card = catalog.cards.get(rule["card"]) if rule.get("card") else None
+    evidence, caveats = rule.get("evidence", []), rule.get("caveats", [])
+    if card:
+        evidence = [f"{s['citation']}: {s['relevance_note']}" for s in card["sources"]] + evidence
+        caveats = [f"{c['confounder']} {c['how_to_distinguish']}" for c in card["confounders"]] + caveats
     return {
         "id": rule["id"],
         "scope": catalog.scope_of("definitions", rule["id"]),
         "name": rule["name"],
+        "short_name": rule.get("short_name"),   # plain-language title for the portal
+        "plain": rule.get("plain"),             # one plain sentence for non-specialists
+        "short_name_hi": rule.get("short_name_hi"),
+        "plain_hi": rule.get("plain_hi"),
+        "farm_context": rule.get("farm_context"),
+        "farm_inputs": rule.get("farm", []),
         "description": rule.get("description"),
         "enabled": rule.get("enabled", True),
         "confidence": rule.get("confidence"),
         "effect": rule["decision"]["effect"]["type"],
         "applies_to": rule.get("applies_to", {}),
         "variety_inputs": {
-            name: {"sources": catalog.attributes[name]["sources"], "allowed": catalog.attributes[name].get("allowed")}
+            name: {"sources": catalog.attributes[name]["sources"], "allowed": catalog.attributes[name].get("allowed"),
+                   "label": catalog.attributes[name].get("label"), "question": catalog.attributes[name].get("question"),
+                   "label_hi": catalog.attributes[name].get("label_hi")}
             for name in rule.get("variety", []) if name in catalog.attributes
         },
         "signals": [
@@ -519,8 +626,9 @@ def rule_metadata(rule: dict, catalog) -> dict:
             for use in rule.get("uses", [])
         ],
         "requires": rule.get("requires", []),
-        "evidence": rule.get("evidence", []),
-        "caveats": rule.get("caveats", []),
+        "evidence": evidence,
+        "caveats": caveats,
+        "card": card,
     }
 
 
@@ -586,14 +694,41 @@ def _bind_signal(use: dict, signal: dict, scope: dict, frames: dict, catalog) ->
     return {**record, **res}
 
 
+def farm_inputs(rule: dict, farm: Optional[dict], farmer_vars: Optional[dict]) -> dict:
+    """The farmer answers a rule reads (its `farm` list), lower-cased. An
+    answer outside the variable's allowed values (variables.json) counts as
+    unanswered, never guessed."""
+    out = {}
+    for name in rule.get("farm", []):
+        v = _clean_trait((farm or {}).get(name))
+        allowed = [str(a).lower() for a in ((farmer_vars or {}).get(name) or [])]
+        out[name] = v if v is not None and (not allowed or v in allowed) else None
+    return out
+
+
+def farm_skip(rule: dict, farm: Optional[dict]) -> Optional[dict]:
+    """A rule's optional `farm_context.skip_when` against a farmer's answers
+    ({variable id: value}, ids from variables.json). Returns the matching
+    {variable: value} when the rule does not concern this field, else None.
+    An unanswered question never skips a rule."""
+    skip_when = ((rule.get("farm_context") or {}).get("skip_when")) or {}
+    for var, values in skip_when.items():
+        answer = (farm or {}).get(var)
+        if answer is not None and str(answer).lower() in [str(v).lower() for v in values]:
+            return {var: answer}
+    return None
+
+
 def evaluate_rule(rule: dict, *, crop: Optional[str], traits: dict, vectors, source_vectors=None,
-                  catalog=None, config=None) -> dict:
+                  catalog=None, config=None, farm: Optional[dict] = None) -> dict:
     """Evaluate one rule for one target district.
 
     `vectors` is the target district's frame — a frame.Frame, or a plain list of
     rows (dicts of column -> value, one per year x onset-offset) that is wrapped
     into one. `source_vectors` is the same for the source district; it is only
-    needed by rules that bind a signal with `"on": "source"`."""
+    needed by rules that bind a signal with `"on": "source"`. `farm` holds a
+    farmer's answers about the field; a rule whose `farm_context.skip_when`
+    matches them is not_applicable with `farm_skip` set, before anything is measured."""
     from .frame import as_frame
     if catalog is None:
         from .catalog import get_catalog
@@ -603,17 +738,35 @@ def evaluate_rule(rule: dict, *, crop: Optional[str], traits: dict, vectors, sou
     if applies and crop and crop.lower() not in [c.lower() for c in applies]:
         return _result(rule, "not_applicable", reason=f"rule applies to {applies}, not {crop!r}")
 
+    skipped = farm_skip(rule, farm)
+    if skipped:
+        ctx = rule["farm_context"]
+        return _result(rule, "not_applicable", farm_skip=skipped,
+                       reason=ctx.get("reason") or f"does not concern this field ({skipped})")
+
     attrs, provenance = resolve_attributes(catalog.attributes, rule.get("variety", []), traits)
-    scope: dict[str, Any] = {"params": rule.get("params", {}), "context": _context(config), **attrs}
+    answers = farm_inputs(rule, farm, getattr(catalog, "farmer_vars", None))
+    scope: dict[str, Any] = {"params": rule.get("params", {}), "context": _context(config), **attrs, **answers}
+    card = catalog.cards.get(rule["card"]) if rule.get("card") else None
+
+    def done(status: str, **extra) -> dict:
+        if card:
+            extra["evidence"] = _evidence_block(card, scope, extra.get("missing", []))
+        return _result(rule, status, **extra)
+
     for d in rule.get("derived", []):
         scope[d["name"]] = evaluate(d["expr"], scope)
 
     aliases = {use.get("as", use["signal"]) for use in rule.get("uses", [])}
     inputs = {k: {"value": attrs[k], "from": provenance[k]} for k in attrs}
+    inputs.update({k: {"value": v, "from": "farmer" if v is not None else None} for k, v in answers.items()})
     missing = [r for r in rule.get("requires", []) if r not in aliases and scope.get(r) is None]
     if missing:
-        return _result(rule, "not_applicable", missing=missing, inputs=inputs,
-                       reason="missing variety input(s): " + ", ".join(missing))
+        unanswered = [m for m in missing if m in answers]
+        unknown = [m for m in missing if m not in answers]
+        parts = ([f"missing variety input(s): {', '.join(unknown)}"] if unknown else []) + \
+                ([f"farmer has not answered: {', '.join(unanswered)}"] if unanswered else [])
+        return done("not_applicable", missing=missing, inputs=inputs, reason="; ".join(parts))
 
     frames = {"target": as_frame(vectors, config=config, catalog=catalog),
               "source": as_frame(source_vectors, config=config, catalog=catalog)}
@@ -629,32 +782,32 @@ def evaluate_rule(rule: dict, *, crop: Optional[str], traits: dict, vectors, sou
     if unusable:
         lacking = sorted({k for s in unusable for k in s.get("lacking", [])})
         what = "/".join(lacking) + " data" if lacking else "data"
-        return _result(rule, "not_applicable", inputs=inputs, signals=signals,
-                       reason=f"no usable {what} for this district")
+        return done("not_applicable", inputs=inputs, signals=signals,
+                    reason=f"no usable {what} for this district")
     missing = [r for r in rule.get("requires", []) if scope.get(r) is None]
     if missing:
-        return _result(rule, "not_applicable", missing=missing, inputs=inputs, signals=signals,
-                       reason="missing input(s): " + ", ".join(missing))
+        return done("not_applicable", missing=missing, inputs=inputs, signals=signals,
+                    reason="missing input(s): " + ", ".join(missing))
 
     verdict = evaluate(rule["decision"]["when"], scope)
     shown = {k: (round(v, 4) if isinstance(v, float) else v) for k, v in scope.items()
              if k not in ("params", "context") and not isinstance(v, (dict, list))}
     if verdict is None:
-        return _result(rule, "not_applicable", inputs=inputs, values=shown, signals=signals,
-                       reason="could not evaluate (a needed value is unknown)")
+        return done("not_applicable", inputs=inputs, values=shown, signals=signals,
+                    reason="could not evaluate (a needed value is unknown)")
     if not verdict:
-        return _result(rule, "passed", inputs=inputs, values=shown, signals=signals)
+        return done("passed", inputs=inputs, values=shown, signals=signals)
 
     eff = rule["decision"]["effect"]
-    out = _result(rule, STATUS_FOR_EFFECT[eff["type"]], inputs=inputs, values=shown, signals=signals,
-                  reason=_render(eff.get("reason", rule["name"]), scope))
+    out = done(STATUS_FOR_EFFECT[eff["type"]], inputs=inputs, values=shown, signals=signals,
+               reason=_render(eff.get("reason", rule["name"]), scope))
     if eff["type"] == "penalize":
         out["score_factor"] = eff["factor"]
     return out
 
 
 def apply_rules(rules: list[dict], *, crop: Optional[str], traits: dict, vectors, source_vectors=None,
-                catalog=None, config=None) -> list[dict]:
+                catalog=None, config=None, farm: Optional[dict] = None) -> list[dict]:
     """Every rule for one target district, sharing one frame (so a dataset is
     joined once and a signal bound the same way twice is measured once)."""
     from .frame import as_frame
@@ -664,7 +817,7 @@ def apply_rules(rules: list[dict], *, crop: Optional[str], traits: dict, vectors
     target = as_frame(vectors, config=config, catalog=catalog)
     source = as_frame(source_vectors, config=config, catalog=catalog)
     return [evaluate_rule(r, crop=crop, traits=traits, vectors=target, source_vectors=source,
-                          catalog=catalog, config=config) for r in rules]
+                          catalog=catalog, config=config, farm=farm) for r in rules]
 
 
 def summarize_row(results: list[dict]) -> dict:

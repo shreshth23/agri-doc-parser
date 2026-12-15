@@ -1,0 +1,19 @@
+{
+  "id": "grain_fill_rain_mean",
+  "name": "Average rain during grain filling",
+  "description": "Mean rainfall over the grain-filling stage across the district's year x onset-offset cases.",
+  "stage": "s6",
+  "kind": "drought",
+  "unit": "mm",
+  "needs": [
+    "s6_rainfall_mm"
+  ],
+  "aggregate": {
+    "op": "mean",
+    "of": "s6_rainfall_mm"
+  },
+  "min_vectors": 3,
+  "audit": [
+    {}
+  ]
+}

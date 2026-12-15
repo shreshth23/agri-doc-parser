@@ -1,0 +1,387 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Final Deck Diagrams (mid-term theme)</title>
+<!--
+  Figures for docs/final/mid/Final_MTP_Presentation.pptx (mid-term look: light grey slide, charcoal + cream).
+  Open diagrams.html#<name> to see one figure; render_diagrams.ps1 screenshots each to png/<name>.png
+  with a transparent background. Square corners, no icons, Arial to match the slide text.
+-->
+<style>
+  html, body { margin: 0; padding: 0; background: transparent; overflow: hidden; }
+  svg { display: block; font-family: Arial, Helvetica, sans-serif; }
+  #all { background: #f6f6f6; }
+  #all svg { margin: 30px; border: 1px dashed #ccc; }
+</style>
+</head>
+<body>
+<div id="out"></div>
+<script>
+// ── palette: charcoal / grey / cream, as in the mid-term deck ───────────────
+const C = {
+  navy: '#2d2d2d', ink: '#1f1f1f', sub: '#5a5a5a', line: '#4a4a4a', mute: '#8e8e8e', fail: '#8a8240',
+  slate: { f: '#f3f1dc', s: '#c9c38a', i: '#2d2d2d', l: '#fbfaf2', ll: '#efecd2' },
+  sage:  { f: '#f9f9f9', s: '#c8c8c8', i: '#3a3a3a', l: '#fcfcfc', ll: '#ececec' },
+  grey:  { f: '#ececec', s: '#cfcfcf', i: '#4a4a4a', l: '#fafafa', ll: '#eeeeee' },
+  plain: { f: '#ffffff', s: '#bdbdbd', i: '#2d2d2d', l: '#ffffff', ll: '#f2f2f2' },
+  solid: { f: '#2d2d2d', s: '#2d2d2d', i: '#ffffff', l: '#2d2d2d', ll: '#2d2d2d' },
+};
+const CREAM = '#e0ddaa', SERIF = 'Arial, Helvetica, sans-serif';
+
+// ── kit (adapted from ../diagrams/diagrams.html) ─────────────────────────────
+const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+const r1 = n => Math.round(n * 10) / 10;
+
+function T(x, y, s, o = {}) {
+  const { size = 14, w = 400, fill = C.sub, anchor = 'start', italic = false, ls, family, maxw } = o;
+  return `<text x="${r1(x)}" y="${r1(y)}" font-size="${size}" font-weight="${w}" fill="${fill}" text-anchor="${anchor}"` +
+    `${italic ? ' font-style="italic"' : ''}${ls ? ` letter-spacing="${ls}"` : ''}${family ? ` font-family="${family}"` : ''}${maxw ? ` data-maxw="${maxw}"` : ''}>${esc(s)}</text>`;
+}
+function rect(x, y, w, h, c = 'plain', o = {}) {
+  const p = C[c];
+  return `<rect x="${r1(x)}" y="${r1(y)}" width="${r1(w)}" height="${r1(h)}" fill="${o.fill || p.f}" ` +
+    `stroke="${o.stroke || (o.strong ? p.i : p.s)}" stroke-width="${o.sw || (o.strong ? 1.8 : 1.2)}"${o.dash ? ' stroke-dasharray="6 5"' : ''}/>`;
+}
+function tick(x, y, size, color) {   // a check mark, size = box it sits in
+  const k = size / 24;
+  return `<path transform="translate(${r1(x)},${r1(y)}) scale(${k.toFixed(3)})" d="M20 6 9 17l-5-5" fill="none" stroke="${color}" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>`;
+}
+function cross(cx, cy, r, color) {
+  return `<path d="M${cx - r},${cy - r} l${2 * r},${2 * r} M${cx + r},${cy - r} l${-2 * r},${2 * r}" stroke="${color}" stroke-width="2.4" stroke-linecap="round"/>`;
+}
+// card: bold title + grey sub-lines, centred
+function card(o) {
+  const { x, y, w, h, c = 'plain', title } = o;
+  const lines = [].concat(o.sub || []), n = lines.length;
+  const tc = c === 'solid' ? '#fff' : C.navy, sc = c === 'solid' ? CREAM : C.sub;
+  let s = rect(x, y, w, h, c, o);
+  const K = 1.22, ts = (o.titleSize || 17) * K, ss = (o.subSize || 13.5) * K, mw = w - 20;
+  const total = ts * 0.8 + (n ? 8 + n * (ss + 4) : 0);
+  const base = y + (h - total) / 2 + ts * 0.8;
+  s += T(x + w / 2, base, title, { size: ts, w: 700, fill: tc, anchor: 'middle', maxw: mw });
+  lines.forEach((l, i) => { s += T(x + w / 2, base + 8 + (i + 1) * (ss + 4) - 3, l, { size: ss, fill: sc, anchor: 'middle', maxw: mw }); });
+  if (o.num != null) s += badge(x + 13, y + 13, String(o.num), C.navy, 10);
+  return s;
+}
+function badge(x, y, t, fill = C.navy, r = 11) {
+  return `<rect x="${x - r}" y="${y - r}" width="${2 * r}" height="${2 * r}" fill="${fill}"/>` +
+    T(x, y + 5, t, { size: 14, w: 700, fill: '#fff', anchor: 'middle' });
+}
+function arrow(pts, o = {}) {
+  const { color = C.line, dash = false, w = 1.6 } = o;
+  const n = pts.length, [x2, y2] = pts[n - 1], [x1, y1] = pts[n - 2];
+  const a = Math.atan2(y2 - y1, x2 - x1), L = 9, W = 4.5;
+  const bx = x2 - L * Math.cos(a), by = y2 - L * Math.sin(a);
+  const P = pts.slice(0, n - 1).concat([[bx, by]]).map(q => `${r1(q[0])},${r1(q[1])}`).join(' ');
+  return `<polyline points="${P}" fill="none" stroke="${color}" stroke-width="${w}" stroke-linejoin="round"${dash ? ' stroke-dasharray="5 4"' : ''}/>` +
+    `<polygon points="${x2},${y2} ${r1(bx + W * Math.sin(a))},${r1(by - W * Math.cos(a))} ${r1(bx - W * Math.sin(a))},${r1(by + W * Math.cos(a))}" fill="${color}"/>`;
+}
+const harrow = (x1, x2, y, o) => arrow([[x1 + 4, y], [x2 - 4, y]], o);
+const lab = (x, y, s, anchor = 'middle', o = {}) => T(x, y, s, Object.assign({ size: 15, w: 400, fill: '#3d3d3d', anchor }, o));
+function hdr(x, y, s, o = {}) { return T(x, y, s.toUpperCase(), Object.assign({ size: 15, w: 700, fill: C.navy, ls: '.8' }, o)); }
+function lane(x, y, w, h, c, titles, lw = 112) {
+  const p = C[c];
+  let s = `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${p.l}" stroke="${p.s}" stroke-width="1"/>` +
+    `<rect x="${x}" y="${y}" width="${lw}" height="${h}" fill="${p.ll}"/>`;
+  const tl = [].concat(titles), total = tl.length * 22, ty = y + (h - total) / 2;
+  tl.forEach((t, i) => { s += T(x + lw / 2, ty + 17 + i * 22, t, { size: 17.5, w: 700, fill: C.navy, anchor: 'middle' }); });
+  return s;
+}
+function strip(x, y, w, h, s, o = {}) {
+  return rect(x, y, w, h, 'grey', { stroke: 'none' }) + T(x + w / 2, y + h / 2 + 6, s, Object.assign({ size: 19, fill: C.ink, anchor: 'middle' }, o));
+}
+function svg(w, h, body) {
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="-4 -4 ${w + 8} ${h + 8}">${body}</svg>`;
+}
+
+const W = 1180;
+const FIG = {
+
+  // slide 2 — the two questions
+  formulation() {
+    const H = 285; let s = '';
+    const panels = [
+      ['1 · District → districts', ['Proven districts', ['where a variety', 'already does well']],
+       ['All districts, ranked', ['by how closely their', 'environment matches']]],
+      ['2 · District → varieties', ['One district', ['chosen by', 'the user']],
+       ['Varieties, ranked', ['by how closely their', 'home districts match']]],
+    ];
+    panels.forEach(([h, a, b], i) => {
+      const x = i * 605, pw = 575;
+      s += rect(x, 0, pw, 205, 'grey', { fill: '#fff', stroke: C.grey.s });
+      s += hdr(x + 22, 34, h);
+      s += card({ x: x + 22, y: 54, w: 215, h: 130, title: a[0], sub: a[1] });
+      s += card({ x: x + pw - 237, y: 54, w: 215, h: 130, c: 'slate', title: b[0], sub: b[1], strong: true });
+      s += harrow(x + 237, x + pw - 237, 119);
+      s += lab(x + pw / 2, 106, 'similarity');
+    });
+    s += strip(0, 225, W, 56, 'Both use one building block: a similarity score between two districts.');
+    return svg(W, H, s);
+  },
+
+  // slide 3 — architecture
+  arch() {
+    const H = 520; let s = '';
+    const LW = 900;
+    s += lane(0, 0, LW, 150, 'sage', ['Variety', 'data']);
+    s += lane(0, 168, LW, 352, 'sage', ['Environment', 'data']);
+    const ya = 32, ha = 86, cs = { titleSize: 15.5, subSize: 12.5 };
+    [[130, 'Journal PDFs', ['PPVFRA, monthly']], [320, 'PDF parsing', ['text + tables']],
+     [510, 'LLM extraction', ['validate · geotag']]].forEach(([x, t, sb]) => {
+      s += card({ x, y: ya, w: 165, h: ha, title: t, sub: sb, ...cs });
+    });
+    s += card({ x: 700, y: ya, w: 180, h: ha, c: 'slate', title: 'MongoDB', sub: ['variety records'], strong: true, ...cs });
+    s += harrow(295, 320, ya + ha / 2) + harrow(485, 510, ya + ha / 2) + harrow(675, 700, ya + ha / 2);
+    [['Climate', 'ERA5-Land'], ['Soil', 'SoilGrids'], ['Boundaries', 'Survey of India']].forEach(([t, sb], i) => {
+      const y = 190 + i * 108;
+      s += card({ x: 130, y, w: 165, h: 92, title: t, sub: [sb], ...cs });
+      s += harrow(295, 320, y + 46);
+    });
+    s += card({ x: 320, y: 190, w: 165, h: 308, title: 'Earth Engine', sub: ['clip to districts', 'aggregate', 'simplify to tables'], titleSize: 16.5, subSize: 13 });
+    s += card({ x: 510, y: 205, w: 165, h: 115, title: 'Climate features', sub: ['per crop stage'], ...cs });
+    s += card({ x: 510, y: 368, w: 165, h: 115, title: 'K-means', sub: ['soil types'], ...cs });
+    s += harrow(485, 510, 262) + harrow(485, 510, 425);
+    s += card({ x: 700, y: 205, w: 180, h: 278, c: 'slate', title: 'Feature tables', sub: ['climate vectors', 'soil vectors'], strong: true, titleSize: 16, subSize: 13 });
+    s += harrow(675, 700, 262) + harrow(675, 700, 425);
+    s += hdr(935, 22, 'Serving');
+    s += card({ x: 935, y: 60, w: 245, h: 150, c: 'solid', title: 'Scoring', sub: ['climate similarity', 'soil similarity'] });
+    s += card({ x: 935, y: 330, w: 245, h: 150, c: 'solid', title: 'Web UI', sub: ['District Scoring', 'map + table'] });
+    s += arrow([[880, 75], [906, 75], [906, 110], [931, 110]]);
+    s += arrow([[880, 344], [918, 344], [918, 165], [931, 165]]);
+    s += arrow([[1057, 214], [1057, 326]]);
+    s += lab(1068, 275, 'results', 'start', { size: 15 });
+    return svg(W, H, s);
+  },
+
+  // slide 4 — PDF → JSON
+  pdf() {
+    const H = 306; let s = '';
+    const steps = [['Journal PDF', ['one issue']], ['Docling', ['PDF → Markdown', 'tables kept']],
+      ['Chunking', ['one chunk', 'per variety']], ['Local LLM', ['5 passes', 'per chunk']],
+      ['Post-process', ['repair · validate', 'normalise']], ['Geotag', ['names →', 'districts']],
+      ['MongoDB', ['upsert +', 'cloud sync']]];
+    const w = 148, g = (W - 7 * w) / 6;
+    steps.forEach(([t, sb], i) => {
+      const x = i * (w + g), hl = i === 3;
+      s += card({ x, y: 0, w, h: 112, c: hl ? 'slate' : 'plain', title: t, sub: sb, strong: hl, titleSize: 16, subSize: 12.5 });
+      if (i < 6) s += harrow(x + w, x + w + g, 56);
+    });
+    const cx = 3 * (w + g) + w / 2;
+    s += arrow([[cx, 115], [cx, 146]], { dash: true });
+    s += rect(0, 148, W, 156, 'grey', { fill: '#fff', stroke: C.grey.s });
+    s += T(W / 2, 177, 'Five focused passes instead of one long prompt: each fills one group of fields',
+      { size: 17, w: 700, fill: C.navy, anchor: 'middle' });
+    const passes = [['Identity', ['name, crop, reg. no.']], ['Season & regions', ['states, districts']],
+      ['Applicant', ['who filed it']], ['Description', ['plant characteristics']], ['Traits', ['duration, tolerance']]];
+    const pw = 212, pg = (W - 40 - 5 * pw) / 4;
+    passes.forEach(([t, sb], i) => {
+      s += card({ x: 20 + i * (pw + pg), y: 192, w: pw, h: 100, c: 'sage', title: t, sub: sb, num: i + 1, titleSize: 16, subSize: 13 });
+    });
+    return svg(W, H, s);
+  },
+
+  // slide 5 — climate
+  climate() {
+    const H = 425; let s = '';
+    const steps = [['Climate raster', ['hourly, ~9 km']], ['District average', ['in Earth Engine']],
+      ['Daily table', ['per district']], ['Weekly table', ['per district']], ['Stage vectors', ['per district, year,', 'sowing date']]];
+    const w = 200, g = (W - 5 * w) / 4;
+    steps.forEach(([t, sb], i) => {
+      const x = i * (w + g), hl = i === 4;
+      s += card({ x, y: 0, w, h: 92, c: hl ? 'slate' : 'plain', title: t, sub: sb, strong: hl, titleSize: 16, subSize: 13 });
+      if (i < 4) s += harrow(x + w, x + w + g, 46);
+    });
+    s += hdr(0, 150, "One vector = one district's climate in one growing season");
+    const segs = 7, tw = W - 160;
+    for (let i = 0; i < segs; i++) {
+      const x = i * (tw / segs);
+      s += `<rect x="${r1(x)}" y="165" width="${r1(tw / segs - 4)}" height="56" fill="${C.navy}"/>`;
+      s += T(x + (tw / segs - 4) / 2, 200, `Stage ${i + 1}`, { size: 18, w: 700, fill: '#fff', anchor: 'middle' });
+    }
+    s += `<rect x="${tw}" y="165" width="160" height="56" fill="${CREAM}"/>` + T(tw + 80, 200, 'Season totals', { size: 16.5, w: 700, fill: C.navy, anchor: 'middle' });
+    s += T(0, 248, 'Each stage holds a few summary values (rain, temperature, …) over its weeks.', { size: 16, italic: true, fill: C.mute });
+    const dec = [['Align by crop stage', ['compare stage 5 with stage 5,', 'not one calendar date']],
+      ["Start at each district's sowing time", ['sowing dates differ', 'across India']],
+      ['Keep 15 vectors per district', ['5 years × 3 sowing dates,', 'not one average']]];
+    const dw = 370, dg = (W - 3 * dw) / 2;
+    dec.forEach(([t, sb], i) => {
+      s += card({ x: i * (dw + dg), y: 290, w: dw, h: 118, title: t, sub: sb, titleSize: 16.5, subSize: 14 });
+    });
+    return svg(W, H, s);
+  },
+
+  // slide 6 — compare two vectors (left) + coverage score (right)
+  climsim() {
+    const H = 470; let s = '';
+    // left: two vectors
+    s += hdr(0, 18, '1 · Compare two vectors');
+    const res = [1, 1, 0, 1, 1, 1, 0, 1], x0 = 112, cw = 56;
+    s += T(0, 82, 'Proven', { size: 17, w: 700, fill: C.navy });
+    s += T(0, 238, 'Candidate', { size: 17, w: 700, fill: C.navy });
+    res.forEach((m, i) => {
+      const x = x0 + i * cw, bw = cw - 8, mx = x + bw / 2;
+      s += rect(x, 52, bw, 48) + T(mx, 83, `f${i + 1}`, { size: 17, fill: C.sub, anchor: 'middle' });
+      s += rect(x, 208, bw, 48) + T(mx, 239, `f${i + 1}`, { size: 17, fill: C.sub, anchor: 'middle' });
+      s += `<line x1="${mx}" y1="100" x2="${mx}" y2="128" stroke="${C.mute}" stroke-width="1.2" stroke-dasharray="3 3"/>`;
+      s += `<line x1="${mx}" y1="180" x2="${mx}" y2="208" stroke="${C.mute}" stroke-width="1.2" stroke-dasharray="3 3"/>`;
+      if (m) s += `<rect x="${mx - 22}" y="130" width="44" height="48" fill="${C.navy}"/>` + tick(mx - 12, 142, 24, '#fff');
+      else s += `<rect x="${mx - 22}" y="130" width="44" height="48" fill="#fff" stroke="${C.fail}" stroke-width="1.6"/>` + cross(mx, 154, 9, C.fail);
+    });
+    s += T(0, 160, 'within', { size: 14.5, fill: C.mute, italic: true }) + T(0, 178, 'tolerance?', { size: 14.5, fill: C.mute, italic: true });
+    s += T(0, 300, 'Each feature has its own tolerance, set per crop.', { size: 17, fill: C.ink });
+    s += T(0, 328, 'The vectors match if the score passes a threshold.', { size: 17, fill: C.ink });
+    s += rect(0, 385, 560, 80, 'slate');
+    s += T(280, 436, 'match score = 6 / 8 = 75 %', { size: 27, w: 700, fill: C.navy, anchor: 'middle' });
+    // right: coverage grid
+    const gx = 700, gy = 66, cell = 40, M = new Set(['0,0', '0,3', '1,1', '3,2']);
+    s += hdr(620, 18, '2 · District score by coverage');
+    s += T(gx + 3 * cell, 44, "candidate's recent vectors", { size: 14.5, fill: C.sub, anchor: 'middle' });
+    s += T(650, gy + 3 * cell - 4, 'proven', { size: 14.5, fill: C.sub, anchor: 'middle' });
+    s += T(650, gy + 3 * cell + 14, 'vectors', { size: 14.5, fill: C.sub, anchor: 'middle' });
+    for (let r = 0; r < 6; r++) for (let t = 0; t < 6; t++) {
+      const m = M.has(`${r},${t}`);
+      s += `<rect x="${gx + t * cell + 2}" y="${gy + r * cell + 2}" width="${cell - 4}" height="${cell - 4}" fill="${m ? C.navy : '#fff'}" stroke="${m ? C.navy : C.grey.s}" stroke-width="1"/>`;
+    }
+    for (let t = 0; t < 6; t++) {
+      const hit = [...M].some(k => +k.split(',')[1] === t), cx = gx + t * cell + cell / 2, cy = gy + 6 * cell + 22;
+      s += hit ? tick(cx - 11, cy - 11, 22, C.navy) : cross(cx, cy, 7, C.fail);
+    }
+    s += T(gx + 3 * cell, gy + 6 * cell + 56, 'filled = the two vectors match', { size: 14.5, italic: true, fill: C.mute, anchor: 'middle' });
+    [['A candidate vector is', 'covered if at least one', 'proven vector matches it.'], ['Score = share of', 'candidate vectors', 'covered.']]
+      .forEach((ls, i) => ls.forEach((l, j) => { s += T(965, 100 + i * 112 + j * 24, l, { size: 17, fill: C.ink }); }));
+    s += rect(620, 385, 560, 80, 'slate');
+    s += T(900, 436, '4 of 6 covered  →  score 67 %', { size: 27, w: 700, fill: C.navy, anchor: 'middle' });
+    return svg(W, H, s);
+  },
+
+  // slide 7 — soil flow (top strip)
+  soilflow() {
+    const H = 98; let s = '';
+    const steps = [['Soil raster', ['SoilGrids']], ['Soil properties', ['per location']],
+      ['K-means', ['all of India at once']], ['25 soil types', ['one label per location']]];
+    const w = 262, g = (W - 4 * w) / 3;
+    steps.forEach(([t, sb], i) => {
+      const x = i * (w + g), hl = i === 3;
+      s += card({ x, y: 2, w, h: 92, c: hl ? 'slate' : 'plain', title: t, sub: sb, strong: hl, titleSize: 17, subSize: 13.5 });
+      if (i < 3) s += harrow(x + w, x + w + g, 48);
+    });
+    return svg(W, H, s);
+  },
+
+  // slide 7 — soil vector + plain vs soft cosine (beside the soil map)
+  soilvec() {
+    const VW = 800, H = 452; let s = '';
+    const bar = (y, name, parts) => {
+      let x = 118, out = T(0, y + 32, name, { size: 19, w: 700, fill: C.navy });
+      parts.forEach(([l, f, col, tc]) => {
+        const w = (VW - 118) * f;
+        out += `<rect x="${r1(x)}" y="${y}" width="${r1(w - 3)}" height="48" fill="${col}"/>`;
+        if (f >= .1) out += T(x + (w - 3) / 2, y + 30, `${l}  ${Math.round(f * 100)} %`, { size: 15.5, w: 700, fill: tc || '#fff', anchor: 'middle' });
+        x += w;
+      });
+      return out;
+    };
+    s += hdr(0, 18, 'Soil vector = share of each soil type');
+    s += bar(38, 'Karnal', [['type 21', .94, C.navy], ['', .06, '#6a6a6a']]);
+    s += bar(102, 'Kota', [['type 13', .61, '#a39c55'], ['type 3', .25, CREAM, C.navy], ['other', .14, C.mute]]);
+    s += T(0, 182, 'Almost no shared types, but type 13 is very close to type 21.', { size: 16.5, italic: true, fill: C.mute });
+    const rows = [['Plain cosine', 'counts only the soil types both share', '2 %', 'plain', C.mute],
+      ['Soft cosine', 'also credits soil types close to each other', '73 %', 'slate', C.navy]];
+    rows.forEach(([t, d, v, c, col], i) => {
+      const y = 210 + i * 104;
+      s += rect(0, y, VW, 90, c, { strong: i === 1 });
+      s += T(22, y + 38, t, { size: 20, w: 700, fill: C.navy }) + T(22, y + 67, d, { size: 16.5, fill: C.sub });
+      s += T(VW - 22, y + 60, v, { size: 36, w: 700, fill: col, anchor: 'end' });
+    });
+    s += T(0, 444, 'Closeness of two types = distance between their K-means cluster centres.', { size: 16, fill: C.sub });
+    return svg(VW, H, s);
+  },
+
+  // slide 8 — combined score (left half, beside the result map)
+  gm() {
+    const VW = 640, H = 470; let s = '';
+    s += rect(0, 0, VW, 118, 'slate');
+    s += T(VW / 2, 54, 'Combined = (1 + C)ᵃ · (1 + S)ᵇ − 1', { size: 31, fill: C.ink, anchor: 'middle' });
+    s += T(VW / 2, 90, 'C = climate, S = soil, a + b = 1 (weights)', { size: 18.5, fill: C.sub, anchor: 'middle' });
+    s += T(0, 160, 'Geometric mean, not the average:', { size: 21, w: 700, fill: C.ink });
+    s += T(0, 190, 'a district must match on both climate and soil.', { size: 21, fill: C.ink });
+    s += hdr(0, 236, 'Example: climate 100 %, soil 0 %', { size: 17 });
+    [['Average', 50, C.mute], ['Geometric mean', 9, C.navy]].forEach(([l, v, col], i) => {
+      const y = 254 + i * 100;
+      s += T(0, y + 18, l, { size: 20, w: 700, fill: C.ink });
+      s += `<rect x="0" y="${y + 30}" width="500" height="50" fill="#fff" stroke="${C.grey.s}"/>`;
+      s += `<rect x="0" y="${y + 30}" width="${500 * v / 100}" height="50" fill="${col}"/>`;
+      s += T(500 * v / 100 + 14, y + 65, `${v} %`, { size: 28, w: 700, fill: col });
+    });
+    s += T(0, 466, 'The weak score pulls the district to the bottom.', { size: 18.5, italic: true, fill: C.mute });
+    return svg(VW, H, s);
+  },
+  // slide 8 — choosing K: inertia curve over the whole sweep
+  // data: soil_data/soi-data/rice_short_kharif_soi_k_sweep.csv (all 49,979,239 pixels), inertia / 1e8
+  kcurve() {
+    const H = 470; let s = '';
+    const SW = [[2, 5.509], [5, 3.349], [10, 2.025], [15, 1.596], [20, 1.353], [25, 1.240], [30, 1.108], [35, 1.032],
+      [40, 0.977], [45, 0.921], [50, 0.887], [55, 0.842], [60, 0.817], [65, 0.791], [70, 0.767], [75, 0.749],
+      [80, 0.730], [85, 0.711], [90, 0.692], [95, 0.684], [100, 0.666], [105, 0.653], [110, 0.640], [115, 0.629],
+      [120, 0.617], [125, 0.610], [130, 0.597], [135, 0.589], [140, 0.582], [145, 0.574], [150, 0.562]];
+    const x0 = 80, x1 = 1170, y0 = 46, y1 = 340;
+    const fx = k => x0 + (k / 150) * (x1 - x0), fy = v => y1 - (v / 6) * (y1 - y0);
+    s += hdr(0, 18, 'Inertia: spread of pixels inside their clusters (lower = tighter clusters)');
+    s += `<rect x="${r1(fx(20))}" y="${y0}" width="${r1(fx(30) - fx(20))}" height="${y1 - y0}" fill="${C.slate.f}"/>`;
+    [0, 2, 4, 6].forEach(v => {
+      s += `<line x1="${x0}" y1="${r1(fy(v))}" x2="${x1}" y2="${r1(fy(v))}" stroke="#e2e2e2" stroke-width="1"/>`;
+      s += T(x0 - 10, fy(v) + 5, v ? `${v}×10⁸` : '0', { size: 14.5, fill: C.sub, anchor: 'end' });
+    });
+    s += `<line x1="${x0}" y1="${y1}" x2="${x1}" y2="${y1}" stroke="${C.line}" stroke-width="1.2"/>`;
+    [0, 25, 50, 75, 100, 125, 150].forEach(k => { s += T(fx(k), y1 + 22, k, { size: 14.5, w: k === 25 ? 700 : 400, fill: k === 25 ? C.navy : C.sub, anchor: 'middle' }); });
+    s += T((x0 + x1) / 2, y1 + 48, 'K (number of soil types)', { size: 15.5, fill: C.sub, anchor: 'middle' });
+    s += `<polyline points="${SW.map(([k, v]) => `${r1(fx(k))},${r1(fy(v))}`).join(' ')}" fill="none" stroke="${C.navy}" stroke-width="2.4" stroke-linejoin="round"/>`;
+    SW.forEach(([k, v]) => { s += `<circle cx="${r1(fx(k))}" cy="${r1(fy(v))}" r="${k === 25 ? 7.5 : 4}" fill="${k === 25 ? C.navy : '#fff'}" stroke="${C.navy}" stroke-width="2"/>`; });
+    [20, 30].forEach(k => { s += `<line x1="${r1(fx(k))}" y1="${y0}" x2="${r1(fx(k))}" y2="${y1}" stroke="${C.mute}" stroke-width="1.3" stroke-dasharray="5 4"/>`; });
+    s += T(fx(20) - 6, y0 + 20, 'elbow 20', { size: 16, w: 700, fill: C.sub, anchor: 'end' });
+    s += T(fx(30) + 6, y0 + 20, 'saturation 30', { size: 16, w: 700, fill: C.sub });
+    s += T(fx(25) + 4, fy(1.24) - 16, 'K = 25', { size: 18, w: 700, fill: C.navy });
+    s += T(fx(150), fy(1.9), 'Beyond 30, each +5 K lowers inertia by', { size: 16, italic: true, fill: C.sub, anchor: 'end' });
+    s += T(fx(150), fy(1.9) + 22, 'less than 1 % of the total spread', { size: 16, italic: true, fill: C.sub, anchor: 'end' });
+    s += strip(0, 412, W, 56, 'K = 25: past the elbow, before the curve goes flat · 85 % of soil variation explained');
+    return svg(W, H, s);
+  },
+  // report — rule engine: JSON folders -> frame -> signals -> rule -> result
+  rulechain() {
+    const H = 390; let s = '';
+    const y = 120, h = 112, w = 196, g = (W - 5 * w) / 4;
+    const steps = [['Sources', ['a dataset and the', 'variables it provides']], ['Frame', ['one row per year', 'and sowing offset']],
+      ['Signals', ['one named measurement,', 'one value per district']], ['Rule', ['binds signals,', 'decides an effect']],
+      ['Result', ['status, reason,', 'inputs used']]];
+    steps.forEach(([t, sb], i) => {
+      const x = i * (w + g), hl = i === 3;
+      s += card({ x, y, w, h, c: hl ? 'slate' : (i === 4 ? 'solid' : 'plain'), title: t, sub: sb, strong: hl, titleSize: 17, subSize: 13.5 });
+      if (i < 4) s += harrow(x + w, x + w + g, y + h / 2);
+    });
+    const rx = 3 * (w + g), cx = rx + w / 2;
+    s += card({ x: rx - 20, y: 0, w: w + 40, h: 80, title: 'Variety attributes', sub: ['traits read from the PPVFRA record'], titleSize: 16, subSize: 13 });
+    s += arrow([[cx, 82], [cx, y - 2]]);
+    s += card({ x: rx - 20, y: 272, w: w + 40, h: 80, c: 'sage', dash: true, title: 'Evidence card', sub: ['pathway, confounders, sources'], titleSize: 16, subSize: 13 });
+    s += arrow([[cx, 270], [cx, y + h + 2]], { dash: true });
+    s += hdr(0, 30, 'One JSON file per item, in four folders:');
+    s += T(0, 58, 'sources/  attributes/  signals/  definitions/', { size: 17, fill: C.ink, family: 'Consolas, monospace' });
+    s += T(0, 84, 'common/ for every crop, crops/<crop>/ for one crop', { size: 15, fill: C.sub, italic: true });
+    s += strip(0, 362, rx - 40, 28, 'Result status: passed · flagged · excluded · penalized · not applicable', { size: 15.5 });
+    return svg(W, H, s);
+  },
+};
+
+const name = location.hash.slice(1);
+const out = document.getElementById('out');
+if (name && FIG[name]) out.innerHTML = FIG[name]();
+else { out.id = 'all'; document.body.style.overflow = 'auto'; out.innerHTML = Object.keys(FIG).map(k => FIG[k]()).join(''); }
+// shrink any card text that would spill out of its box
+document.querySelectorAll('text[data-maxw]').forEach(t => {
+  const max = +t.dataset.maxw;
+  let fs = +t.getAttribute('font-size');
+  while (t.getComputedTextLength() > max && fs > 9) { fs -= 0.5; t.setAttribute('font-size', fs); }
+});
+</script>
+</body>
+</html>

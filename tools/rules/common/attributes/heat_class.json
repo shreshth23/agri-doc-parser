@@ -1,6 +1,9 @@
 {
   "id": "heat_class",
   "name": "Heat tolerance class",
+  "label": "Heat tolerance",
+  "question": "How well does the variety cope with heat?",
+  "label_hi": "गर्मी सहनशीलता",
   "kind": "tolerance",
   "type": "category",
   "sources": ["agronomic_attributes.tolerance_heat", "agronomic_attributes.tolerance_temperature"],

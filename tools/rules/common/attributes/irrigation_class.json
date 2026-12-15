@@ -1,0 +1,11 @@
+{
+  "id": "irrigation_class",
+  "name": "Irrigated or rainfed (as registered)",
+  "label": "Water need (as registered)",
+  "label_hi": "पानी की ज़रूरत (दर्ज)",
+  "kind": "management",
+  "type": "category",
+  "sources": ["irrigation"],
+  "allowed": ["irrigated", "rainfed", "both"],
+  "notes": "The PPV&FRA record's irrigation field: the land the applicant describes the variety for. Applicant-reported; it can describe the trial conditions rather than a requirement."
+}

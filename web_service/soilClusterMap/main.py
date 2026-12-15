@@ -14,19 +14,17 @@ fit_global_full.py run on the all-attributes export (soilgrids_all_soi_NN.csv),
 and the outlines from tools/export_soi_boundaries.py — every one keyed by the
 LGD district code.
 
-Colours: each cluster gets one HSV hue. Clusters are ordered along the first
-principal component of their centroids, so similar soils get neighbouring
-hues; saturation/value alternate so adjacent hues stay distinguishable.
+Colours and legend values come from tools/soilgrids/soil_similarity.py
+cluster_legend() (one hue per cluster, ordered by soil similarity), which the
+district scoring page uses too, so a cluster has the same colour in both.
 """
 
-import colorsys
 import json
 import os
 import sys
 import time
 from pathlib import Path
 
-import numpy as np
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.middleware.gzip import GZipMiddleware
@@ -39,15 +37,13 @@ sys.path.append(str(REPO_ROOT))
 CROP_ID = "rice_short_kharif"
 CROP_CONFIG = REPO_ROOT / "tools" / "era5" / "crops" / f"{CROP_ID}.json"
 GLOBAL_DIR = REPO_ROOT / "soil" / "global_clusters"
-CENTROIDS_PATH = GLOBAL_DIR / f"{CROP_ID}_soi_centroids.json"
+CLUSTER_SET = f"{CROP_ID}_soi"   # file prefix in soil/global_clusters/
+CENTROIDS_PATH = GLOBAL_DIR / f"{CLUSTER_SET}_centroids.json"
 LABELS_PATH = GLOBAL_DIR / f"{CROP_ID}_soi_district_labels_full.json"
 NORM_STATS_PATH = GLOBAL_DIR / f"{CROP_ID}_soi_norm_stats.json"   # the stats the centroids were fitted on
 GEOJSON_PATH = REPO_ROOT / "geodata" / "SOI_district_india.geojson"
 TILE_TTL_S = 6 * 3600   # EE map tokens expire; refresh well before that
 
-# Features shown in the legend/hover, in real units (norm * IQR + median).
-SHOW = [("clay_0_5", "clay %"), ("sand_0_5", "sand %"), ("phh2o_0_5", "pH"),
-        ("soc_0_5", "SOC g/kg"), ("cec_0_5", "CEC")]
 
 app = FastAPI(title="National Soil Clusters Map", version="1.0.0")
 app.add_middleware(CORSMiddleware, allow_origins=["*"], allow_methods=["GET"], allow_headers=["*"])
@@ -62,32 +58,15 @@ def _load_clusters() -> dict:
     missing = [p.name for p in (CENTROIDS_PATH, NORM_STATS_PATH) if not p.exists()]
     if missing:
         raise HTTPException(status_code=503, detail=f"Missing in {GLOBAL_DIR}: {', '.join(missing)}")
+    from tools.soilgrids.soil_similarity import cluster_legend
+
     with open(CENTROIDS_PATH, encoding="utf-8") as f:
         cen = json.load(f)
     with open(NORM_STATS_PATH, encoding="utf-8") as f:
         stats = json.load(f)
-    cols = cen["feature_cols"]
-    C = np.array(cen["centroids"], dtype=float)
-    K = len(C)
-
-    # order along PC1 -> similar soils get neighbouring hues
-    Z = C - C.mean(0)
-    pc1 = np.linalg.svd(Z, full_matrices=False)[2][0]
-    rank = np.empty(K, dtype=int)
-    rank[np.argsort(Z @ pc1)] = np.arange(K)
-
-    clusters = []
-    for k in range(K):
-        hue = 300.0 * rank[k] / max(K - 1, 1) / 360.0          # 0..300 deg, skips the wrap back to red
-        s, v = (0.90, 0.95) if rank[k] % 2 == 0 else (0.60, 0.75)
-        r, g, b = colorsys.hsv_to_rgb(hue, s, v)
-        real = {c: float(C[k][i] * stats[c]["iqr"] + stats[c]["median"]) for i, c in enumerate(cols)}
-        clusters.append({
-            "id": k, "hue_deg": round(hue * 360, 1), "s": s, "v": v,
-            "color": "%02x%02x%02x" % (round(r * 255), round(g * 255), round(b * 255)),
-            "props": {label: round(real[c], 1) for c, label in SHOW if c in real},
-        })
-    _state.update(clusters=clusters, cols=cols, centroids=C.tolist(), K=K, stats=stats)
+    cols, C = cen["feature_cols"], cen["centroids"]
+    clusters, K = cluster_legend(CLUSTER_SET), len(C)
+    _state.update(clusters=clusters, cols=cols, centroids=C, K=K, stats=stats)
     return _state
 
 

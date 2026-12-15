@@ -1,0 +1,30 @@
+{
+  "window_columns": [
+    "t_0930",
+    "t_1030",
+    "t_1130"
+  ],
+  "stage": "s5",
+  "rows_with_value": {
+    "2021": {
+      "with_value": 6561,
+      "total": 6579
+    },
+    "2022": {
+      "with_value": 6561,
+      "total": 6579
+    },
+    "2023": {
+      "with_value": 6561,
+      "total": 6579
+    },
+    "2024": {
+      "with_value": 6552,
+      "total": 6579
+    },
+    "2025": {
+      "with_value": 6552,
+      "total": 6579
+    }
+  }
+}

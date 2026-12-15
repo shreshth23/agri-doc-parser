@@ -1,0 +1,280 @@
+SEED RECOMMENDATION - MTP THESIS PRESENTATION
+Speaker script  |  Target: 12-14 minutes  |  15 slides
+(Times in brackets are a guide. About 1,900 words at a normal speaking pace = roughly 13 minutes.
+ To land nearer 10 minutes, use the "if short on time" cuts at the end.
+ The same text is in each slide's speaker notes, so Presenter View shows it.)
+
+====================================================================
+SLIDE 1 - TITLE  [~30 sec]
+====================================================================
+Good morning everyone. I'm Shreshth Verma, and together with Khushi Deshmukh
+we did our MTP under Prof. Aaditeshwar Seth.
+
+Our thesis is called "Seed Recommendation". In one line: given a crop variety
+that already does well somewhere, we find the other districts in India where
+it is likely to do well too, and we explain why. I'll walk you through the
+problem, the data pipelines, how we score similarity, how we refine it with
+variety traits, and the two applications we built.
+
+====================================================================
+SLIDE 2 - THE PROBLEM  [~1 min]
+====================================================================
+Every month, new crop varieties are registered in India and published by
+PPVFRA. Each record lists the regions the variety is recommended for. But
+those regions are claims made by the applicant, usually whole states, and
+they are not linked to any climate or soil data.
+
+So if a variety does well in one district, there is no systematic way to find
+other districts with the same growing conditions.
+
+We framed this as two questions. First, district to districts: given the
+districts where a variety is proven, rank every district in India by how
+closely its environment matches. Second, the reverse, district to varieties:
+a farmer gives us their district and a few answers, and we rank the varieties
+that suit it, with warnings.
+
+The key point is the bottom line here: both questions rest on one building
+block, a similarity score between two districts. Most of this talk is about
+how we compute that score.
+
+====================================================================
+SLIDE 3 - SYSTEM ARCHITECTURE  [~1 min 15 sec]
+====================================================================
+This is the whole system. There are two data pipelines feeding one scoring
+layer.
+
+The top lane is variety data. We take the PPVFRA journal PDFs, parse them,
+use an LLM to extract structured fields, validate and geotag them, and store
+one record per variety in MongoDB.
+
+The bottom lane is environment data. We use three sources: ERA5-Land for
+climate, SoilGrids for soil, and Survey of India district boundaries. All of
+this goes into Google Earth Engine, where we clip the rasters to districts,
+aggregate them and simplify them into tables. From there we build climate
+features per crop stage, and we run K-means clustering to get soil types.
+Both end up as feature tables per district.
+
+On the right, the scoring layer combines similarity scoring with a rule
+engine, and serves two web apps.
+
+One design decision worth noting: all the heavy processing - rasters,
+clustering, extraction - runs once, offline. At request time, scoring only
+reads small pre-computed tables, so it stays fast.
+
+====================================================================
+SLIDE 4 - EXTRACTION: PDF TO JSON  [~1 min 15 sec]
+====================================================================
+Let me zoom into the first pipeline.
+
+A journal issue is a dense PDF with tables. We use Docling to convert it to
+Markdown while keeping the tables, then split it into one chunk per variety.
+
+Each chunk goes to a local LLM. Instead of one long prompt asking for every
+field, we run five focused passes: identity, season and regions, applicant,
+the description tables, and traits. Each pass fills one group of fields. We
+found that a small local model is much more accurate this way, and each pass
+is easy to check.
+
+After that, post-processing repairs and validates the JSON and normalises
+values, geotagging maps place names to official districts with fuzzy
+matching, and the record is upserted into MongoDB and synced to the cloud.
+
+Today the database has 64 journal issues from 2020 to 2026: 6,161 records
+across 139 crops, 2,064 of them rice, and 2,358 records with district-level
+regions - those are the ones we can use as "proven districts".
+
+====================================================================
+SLIDE 5 - CLIMATE TO FEATURE VECTORS  [~1 min 15 sec]
+====================================================================
+Now the environment side, starting with climate.
+
+We start from the ERA5-Land raster, which is hourly at about 9 km. In Earth
+Engine we average it over each district, then build daily and weekly tables,
+and finally stage vectors.
+
+A vector is one district's climate in one growing season. We split the season
+into seven crop stages, and for each stage we keep a few summary values like
+rainfall and temperature, plus some season totals.
+
+Three design choices here. First, we align by crop stage, not by calendar
+date, so stage 5 of one district is compared with stage 5 of another. Second,
+each district starts from its own sowing time, because sowing dates differ
+across India. Third, we keep 15 vectors per district - 5 years times 3 sowing
+dates - instead of averaging them into one, so we don't lose year-to-year
+variation.
+
+====================================================================
+SLIDE 6 - COMPARING TWO CLIMATE VECTORS  [~1 min]
+====================================================================
+How do we compare two vectors? On top is a vector from the proven district,
+below is a vector from the candidate district.
+
+We go feature by feature. Each feature has its own tolerance, set per crop.
+If the two values are within that tolerance, the feature matches; otherwise
+it doesn't. The match score is simply the share of features that match -
+here 6 out of 8, so 75 percent.
+
+We chose this over cosine or Euclidean distance because features have
+different units and scales, and a single distance lets one large feature
+dominate. With tolerances, every feature is judged in its own unit, missing
+values are just skipped, and the score is fully explainable: we can say
+exactly which features matched.
+
+====================================================================
+SLIDE 7 - FROM VECTOR MATCHES TO A DISTRICT SCORE  [~1 min]
+====================================================================
+That gives us a match between two vectors. Now we need one score per
+district.
+
+The proven district has 15 vectors, and the candidate district has its 15
+most recent ones. We compare every pair - that's this grid, shown 6 by 6 for
+clarity. A filled cell means those two vectors match.
+
+A candidate vector is "covered" if at least one proven vector matches it. The
+district score is the share of candidate vectors that are covered. Here 4 of
+6 are covered, so the score is 67 percent.
+
+The intuition: for every recent year of the candidate district, we ask - has
+the variety already done well in conditions like this? If yes for most
+years, the district is a good bet.
+
+====================================================================
+SLIDE 8 - SOIL TO SOIL TYPES  [~45 sec]
+====================================================================
+Next, soil. We take SoilGrids, get the soil properties at every location, and
+run K-means over all of India at once to get 25 soil types. Every location
+gets one soil-type label - that's this map.
+
+We cluster the whole country in one go so that a soil type means the same
+thing everywhere: type 21 in Punjab is the same soil as type 21 in Bihar. We
+picked 25 types where adding more stopped adding much. And this is done once,
+offline - later steps only read the map.
+
+====================================================================
+SLIDE 9 - SOIL SIMILARITY BETWEEN DISTRICTS  [~1 min]
+====================================================================
+Once every location has a soil type, each district becomes a soil vector:
+what share of its area falls in each soil type. Karnal is 94 percent type 21.
+Kota is mostly type 13, with some type 3.
+
+To compare two districts, the obvious choice is cosine similarity over these
+vectors. But plain cosine only credits soil types the two districts share.
+Karnal and Kota share almost none, so cosine gives 2 percent - even though
+type 13 is actually very close to type 21 in its properties.
+
+So we use soft cosine. It also gives credit to soil types that are close to
+each other, measured by the distance between cluster centres - near types get
+high credit, far ones get little. With soft cosine, Kota scores 73 percent,
+which matches what the soil actually looks like.
+
+====================================================================
+SLIDE 10 - COMBINING CLIMATE AND SOIL  [~45 sec]
+====================================================================
+Now we have a climate score and a soil score, and we combine them.
+
+The obvious way is the average, but it hides failures. Take a district with
+100 percent climate match and 0 percent soil match. The average says 50
+percent - mid-table. But a variety can't grow there.
+
+So we use a weighted geometric mean, which is pulled towards the weaker
+score. The same district gets 9 percent and drops to the bottom. A district
+has to match on both climate and soil to rank high, and the weights let the
+user lean towards one or the other.
+
+====================================================================
+SLIDE 11 - BEYOND SIMILARITY: VARIETY TRAITS  [~1 min]
+====================================================================
+So far we only know that a place is similar. But a similar place is not
+enough - the variety itself must fit.
+
+That's why we bring in the variety traits we extracted from the PPVFRA
+records: crop duration, plant height, heat tolerance and drought tolerance,
+together with a few answers from the farmer. Place similarity plus variety
+fit gives the final recommendation.
+
+To apply these traits we built a rule engine driven by config files. Each
+crop has a folder of JSON rule files. A signal measures one thing from the
+district's data, a rule compares it with a limit, and the result is a
+warning, OK, or "not checked" when data is missing. Adding a new check means
+adding JSON, not writing code, and no LLM is involved in the decision, so the
+same input always gives the same answer.
+
+====================================================================
+SLIDE 12 - FILTERS  [~1 min]
+====================================================================
+Here's how it comes together for one variety. We start with all 731
+districts, rank them by the combined score, then apply the filters for that
+variety, which warn about or hide risky districts. What's left are the top
+districts for that variety.
+
+On the right are the six filters we built. Three need a variety trait, like
+heat at flowering or a dry spell before flowering. Transplant shock needs
+only weather. And two use farmer answers - rain until harvest, and land and
+water depth.
+
+Every warning shows the values it used and the reason, so a user can see why
+a district was flagged rather than just trusting a score.
+
+====================================================================
+SLIDE 13 - APPLICATIONS  [~1 min]
+====================================================================
+We built two web apps on the same scoring and filters.
+
+On the left is District Scoring, which answers the first question. You pick
+a district where a variety does well, and you see every district ranked on a
+map and in a table, with warnings.
+
+On the right is the Farmer App, which answers the second question. A farmer
+taps their district, answers up to five simple questions, and gets rice
+varieties ranked for them, with reasons. It works in English and Hindi.
+
+[Optional: switch to a live demo here if time allows.]
+
+====================================================================
+SLIDE 14 - FUTURE SCOPE AND LIMITATIONS  [~1 min]
+====================================================================
+Looking ahead, the main next step is agentic extraction: an AI agent that can
+add new fields when we need them and take in more PDFs and other sources, so
+the variety data keeps growing. We also want to turn more traits into
+filters, extend to more crops - since rules and crop settings are config,
+new crops plug in - and refine the scoring with feature weights and softer
+matching.
+
+Two honest limitations. First, the filter thresholds come from research
+papers, and we are not fully sure of their reliability; they still need
+review by domain experts. Second, the rankings can't be verified yet, because
+there is no ground-truth dataset to check them against.
+
+====================================================================
+SLIDE 15 - THANK YOU  [~15 sec]
+====================================================================
+To sum up: we turned unstructured journal PDFs and raw climate and soil data
+into a district similarity score that is explainable, refined it with variety
+traits, and put it into two working apps.
+
+Thank you. We're happy to take questions.
+
+====================================================================
+IF SHORT ON TIME (to reach ~10 minutes)
+====================================================================
+- Slide 4: skip the five passes one by one; just say "five focused LLM passes".
+- Slide 5: mention only "align by crop stage" and "keep 15 vectors".
+- Slide 8: one sentence - "K-means over all of India gives 25 shared soil types".
+- Slide 13: skip the optional demo.
+
+====================================================================
+LIKELY QUESTIONS (short answers)
+====================================================================
+- Why not cosine for climate?  Features have different units; one large one
+  dominates. Tolerances judge each feature in its own unit and are explainable.
+- How are tolerances chosen?  Per crop, in a config file, from crop knowledge;
+  tuning them is part of the scoring refinements.
+- Why K = 25?  Variance explained flattens after about 20-30 clusters; 25 keeps
+  enough detail while districts still share types.
+- Why a local LLM?  No cost or data leaving the machine; small focused passes
+  keep it accurate.
+- How do you validate?  We can't fully yet - no ground truth. A sanity check:
+  for real varieties, the districts listed in the journal tend to rank high.
+
+(Splitting between two presenters: slides 1-7 and 8-15 is a natural break -
+data and climate scoring, then soil, combining, filters and apps.)

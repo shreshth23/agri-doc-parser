@@ -23,28 +23,34 @@ silently "not applicable" rule later.
 
 from __future__ import annotations
 
+import json
 from functools import lru_cache
 from pathlib import Path
 from typing import Optional
 
 from .engine import (RULES_DIR, RuleError, expr_vars, load_definitions, validate_attribute,
-                     validate_rule, validate_signal)
+                     validate_card, validate_rule, validate_signal)
 from .loaders import Source, load_sources
 
 COMMON = "common"
 CROPS_DIR = "crops"
-FOLDERS = ("sources", "attributes", "signals", "definitions")
+FOLDERS = ("sources", "attributes", "signals", "definitions", "evidence")
+REGISTRY_FILE = "variables.json"
 
 
 class Catalog:
     def __init__(self, sources: dict[str, Source], attributes: dict[str, dict], signals: dict[str, dict],
                  rules: dict[str, dict], *, crop: Optional[str] = None, files: Optional[dict] = None,
-                 scopes: Optional[dict] = None):
+                 scopes: Optional[dict] = None, cards: Optional[dict] = None, registry: Optional[set] = None,
+                 farmer_vars: Optional[dict] = None):
         self.crop = crop
         self.sources = sources
         self.attributes = attributes
         self.signals = signals
         self.rules = rules
+        self.cards = cards or {}
+        self.registry = registry     # variable ids from the crop's variables.json; None when it has none
+        self.farmer_vars = farmer_vars  # farmer-answer ids (group C) -> allowed values; None without variables.json
         self.files = files or {}     # {folder: {id: "crops/rice/signals/x.json"}}
         self.scopes = scopes or {}   # {folder: {id: "common" | "<crop>"}}
         self._variable_index: dict = {}
@@ -157,11 +163,59 @@ class Catalog:
                         raise RuleError(f"{where}: signal {signal['id']!r} reads attribute(s) {sorted(missing)} — "
                                         f"list them under 'variety'")
             self._check_rule_names(rule, where)
+            self._check_rule_card(rule, where)
+            self._check_farm_context(rule, where)
+
+    def _check_farm_context(self, rule: dict, where: str) -> None:
+        """`farm` and `farm_context.skip_when` may only name farmer-answer
+        variables (group C in variables.json), and skip_when only their allowed values."""
+        if rule.get("farm"):
+            if self.farmer_vars is None:
+                raise RuleError(f"{where}: 'farm' needs the crop's {REGISTRY_FILE}")
+            unknown = [v for v in rule["farm"] if v not in self.farmer_vars]
+            if unknown:
+                raise RuleError(f"{where}: 'farm' names {unknown}, which are not farmer answers in {REGISTRY_FILE}")
+        skip_when = (rule.get("farm_context") or {}).get("skip_when") or {}
+        if not skip_when:
+            return
+        if self.farmer_vars is None:
+            raise RuleError(f"{where}: farm_context needs the crop's {REGISTRY_FILE}")
+        for var, values in skip_when.items():
+            if var not in self.farmer_vars:
+                raise RuleError(f"{where}: farm_context names {var!r}, which is not a farmer answer in {REGISTRY_FILE}")
+            allowed = self.farmer_vars[var]
+            bad = [v for v in values if allowed and v not in allowed]
+            if not isinstance(values, list) or not values or bad:
+                raise RuleError(f"{where}: farm_context.skip_when.{var} must list values from {allowed}")
+
+    def _check_rule_card(self, rule: dict, where: str) -> None:
+        """A rule's card must exist and read only names the rule defines."""
+        if not rule.get("card"):
+            return
+        card = self.cards.get(rule["card"])
+        if card is None:
+            raise RuleError(f"{where}: names unknown evidence card {rule['card']!r}")
+        aliases = {use.get("as", use["signal"]) for use in rule.get("uses", [])}
+        known = aliases | set(rule.get("variety", [])) | set(rule.get("farm", [])) | {"params", "context"} | \
+            {d["name"] for d in rule.get("derived", [])}
+        card_where = self._where("evidence", card["id"])
+        for s in card["diagnostic_signals"]:
+            if s["binding"] not in aliases:
+                raise RuleError(f"{card_where}: signal {s['signal_id']} binds {s['binding']!r}, "
+                                f"which rule {rule['id']!r} does not use")
+            unknown = expr_vars(s["active_when"]) - known
+            if unknown:
+                raise RuleError(f"{card_where}: signal {s['signal_id']}.active_when uses unknown name(s) {sorted(unknown)}")
+        if self.registry is not None:
+            for q in card.get("missing_variable_questions", []):
+                if q["missing_variable"] not in self.registry:
+                    raise RuleError(f"{card_where}: question about {q['missing_variable']!r}, "
+                                    f"which is not in {REGISTRY_FILE}")
 
     @staticmethod
     def _check_rule_names(rule: dict, where: str) -> None:
         """Every name an expression reads must be defined before it is read."""
-        known = set(rule.get("variety", [])) | {"params", "context"}
+        known = set(rule.get("variety", [])) | set(rule.get("farm", [])) | {"params", "context"}
         for i, d in enumerate(rule.get("derived", [])):
             unknown = expr_vars(d["expr"]) - known
             if unknown:
@@ -211,7 +265,7 @@ def load_catalog(root: Path | str = RULES_DIR, crop: Optional[str] = None) -> Ca
         scopes.append((crop, f"{CROPS_DIR}/{crop}"))
 
     validators = {"attributes": (validate_attribute, "attribute"), "signals": (validate_signal, "signal"),
-                  "definitions": (validate_rule, "rule")}
+                  "definitions": (validate_rule, "rule"), "evidence": (validate_card, "evidence card")}
     merged: dict[str, dict] = {folder: {} for folder in FOLDERS}
     files: dict[str, dict] = {folder: {} for folder in FOLDERS}
     owner: dict[str, dict] = {folder: {} for folder in FOLDERS}
@@ -237,8 +291,15 @@ def load_catalog(root: Path | str = RULES_DIR, crop: Optional[str] = None) -> Ca
         if owner["definitions"][rule_id] != COMMON:
             rule.setdefault("applies_to", {}).setdefault("crop", [owner["definitions"][rule_id]])
 
+    registry = farmer_vars = None
+    if crop and (root / CROPS_DIR / crop / REGISTRY_FILE).exists():
+        reg = json.loads((root / CROPS_DIR / crop / REGISTRY_FILE).read_text(encoding="utf-8"))
+        # A variable may name the engine attribute that reads it ("attribute"), so a card can ask about either id.
+        registry = {v["id"] for v in reg["variables"]} | {v["attribute"] for v in reg["variables"] if v.get("attribute")}
+        farmer_vars = {v["id"]: v.get("allowed") or [] for v in reg["variables"] if v.get("group") == "C"}
     catalog = Catalog(merged["sources"], merged["attributes"], merged["signals"], merged["definitions"],
-                      crop=crop, files=files, scopes=owner)
+                      crop=crop, files=files, scopes=owner, cards=merged["evidence"], registry=registry,
+                      farmer_vars=farmer_vars)
     catalog.validate()
     return catalog
 

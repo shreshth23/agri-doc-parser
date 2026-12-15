@@ -1,0 +1,76 @@
+{
+  "id": "flowering_daymax_dry_share",
+  "name": "Share of seasons with a hot day's maximum and dry soil at flowering",
+  "description": "The same test on the day's maximum temperature. The filters document states the combined-stress rule this way (above 35 C).",
+  "stage": "s5",
+  "kind": "heat and water",
+  "unit": "share",
+  "needs": [
+    "s5_temp_max_C",
+    "s5_soil_moisture",
+    "duration_class"
+  ],
+  "args": {
+    "threshold_c": {
+      "type": "number",
+      "unit": "C",
+      "description": "Temperature that counts as hot"
+    },
+    "max_soil_moisture_by_duration": {
+      "type": "table",
+      "unit": "m3/m3",
+      "description": "Soil-moisture cut-off per duration class"
+    }
+  },
+  "per_vector": [
+    {
+      "name": "hot_and_dry",
+      "expr": {
+        "and": [
+          {
+            "gt": [
+              {
+                "var": "s5_temp_max_C"
+              },
+              {
+                "var": "threshold_c"
+              }
+            ]
+          },
+          {
+            "lt": [
+              {
+                "var": "s5_soil_moisture"
+              },
+              {
+                "lookup": [
+                  {
+                    "var": "max_soil_moisture_by_duration"
+                  },
+                  {
+                    "var": "duration_class"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ],
+  "aggregate": {
+    "op": "share_true",
+    "of": "hot_and_dry"
+  },
+  "min_vectors": 3,
+  "audit": [
+    {
+      "threshold_c": 35,
+      "max_soil_moisture_by_duration": {
+        "short": 0.359,
+        "medium": 0.347,
+        "long": 0.282
+      }
+    }
+  ]
+}

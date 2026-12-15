@@ -1,0 +1,46 @@
+{
+  "id": "grain_fill_deficit_share",
+  "name": "Share of seasons short of water at grain filling",
+  "description": "Of the district's year x onset-offset cases, the share whose grain-filling stage has less rain than the air can evaporate (stage water balance below max_wb_mm).",
+  "stage": "s6",
+  "kind": "drought",
+  "unit": "share",
+  "needs": [
+    "s6_water_balance_mm"
+  ],
+  "args": {
+    "max_wb_mm": {
+      "type": "number",
+      "unit": "mm",
+      "description": "Stage water balance (rain minus potential evaporation) below which the stage counts as short of water"
+    }
+  },
+  "per_vector": [
+    {
+      "name": "short",
+      "expr": {
+        "lt": [
+          {
+            "var": "s6_water_balance_mm"
+          },
+          {
+            "var": "max_wb_mm"
+          }
+        ]
+      }
+    }
+  ],
+  "aggregate": {
+    "op": "share_true",
+    "of": "short"
+  },
+  "min_vectors": 3,
+  "audit": [
+    {
+      "max_wb_mm": 0
+    }
+  ],
+  "caveats": [
+    "Water balance is ERA5 rain minus potential evaporation, summed over the grain-filling weeks. Water stored in the soil from the monsoon is not counted."
+  ]
+}

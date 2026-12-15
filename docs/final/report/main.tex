@@ -1,0 +1,548 @@
+\documentclass[11pt,a4paper]{report}
+
+\usepackage[a4paper,margin=1in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[utf8]{inputenc}
+\usepackage{graphicx}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{tabularx}
+\usepackage{xcolor}
+\usepackage{float}
+\usepackage{hyperref}
+
+\graphicspath{{figures/}}
+
+\newcommand{\projtitle}{Seed Recommendation: Matching Districts by Climate and Soil to Extend Proven Crop Varieties}
+
+\begin{document}
+
+% ── title page ──────────────────────────────────────────────────────────────
+\begin{titlepage}
+\centering
+\vspace*{0.6cm}
+\includegraphics[width=0.24\textwidth]{iitd_logo.png}\\[1.4cm]
+{\LARGE\bfseries Seed Recommendation: Matching Districts by Climate and Soil to Extend Proven Crop Varieties\par}
+\vspace{0.8cm}
+{\large Major Project Report\par}
+\vspace{0.4cm}
+{COD8092: Major Project Part 1\par}
+\vspace{2.2cm}
+Submitted by:\\
+Shreshth Verma (2025MCS2094)\\
+Khushi Deshmukh (2025MCS2104)\\[2cm]
+Under the guidance of:\\
+Prof. Aaditeshwar Seth\\
+\vfill
+Department of Computer Science and Engineering\\
+Indian Institute of Technology Delhi\\
+November 2026
+\end{titlepage}
+
+\pagenumbering{roman}
+
+% ── certificate ─────────────────────────────────────────────────────────────
+\chapter*{Certificate}
+\addcontentsline{toc}{section}{Certificate}
+This is to certify that the project report titled ``\projtitle'' submitted by Shreshth Verma (2025MCS2094)
+and Khushi Deshmukh (2025MCS2104) to the Indian Institute of Technology Delhi, for the award of the degree of
+Master of Technology in Computer Science and Engineering, is a record of bonafide research work carried out by them.
+
+\vspace{3cm}
+\begin{flushright}
+Prof. Aaditeshwar Seth\\
+Department of Computer Science and Engineering\\
+Indian Institute of Technology Delhi
+\end{flushright}
+
+% ── abstract ────────────────────────────────────────────────────────────────
+\chapter*{Abstract}
+\addcontentsline{toc}{section}{Abstract}
+New crop varieties are registered in India every month by the Protection of Plant Varieties and Farmers' Rights
+Authority (PPVFRA). Each registration names the regions a variety is meant for, but these are claims made by the
+applicant, usually whole states, and are not linked to any climate or soil data. This project builds a system
+that, given the districts where a variety is already proven, ranks every district in India by how closely its
+growing environment matches.
+
+Two data pipelines feed the system. The first extracts structured records from the PPVFRA journal PDFs using
+Docling and a local LLM run in focused passes, geotags them to districts and stores them in MongoDB; it currently
+holds 6,161 records across 139 crops. The second turns ERA5-Land climate and SoilGrids soil data into district
+features in Google Earth Engine. Climate is represented as crop-stage vectors per district, year and sowing date,
+compared feature by feature against per-crop tolerances and aggregated into a district score by coverage. Soil is
+represented as the share of 25 national soil types, found by K-means over 50 million pixels, and compared with
+soft cosine similarity. The two scores are merged with a weighted geometric mean so that a district must match on
+both.
+
+On top of the similarity score we built a configuration-driven rule engine that checks a variety's own traits,
+such as heat or drought tolerance, against a district's weather and reports a status with its reason. The ranking
+is served in a District Scoring web application that shows every district on a map and in a table, with each score
+traceable to the features behind it.
+
+% ── acknowledgements ────────────────────────────────────────────────────────
+\chapter*{Acknowledgements}
+\addcontentsline{toc}{section}{Acknowledgements}
+We would like to express our sincere gratitude to Prof. Aaditeshwar Seth for his invaluable guidance throughout
+this project. We also thank the Department of Computer Science and Engineering, IIT Delhi, for the computing
+resources used for the national soil clustering.
+
+\tableofcontents
+\clearpage
+\pagenumbering{arabic}
+\setcounter{page}{2}
+
+% ════════════════════════════════════════════════════════════════════════════
+\chapter{Introduction}
+
+\section{Background and Problem}
+PPVFRA publishes a monthly Plant Variety Journal of India. Every newly registered variety appears in it as a
+passport record: its denomination and crop, the applicant, the season, the states and districts it is recommended
+for, tables of distinctness, uniformity and stability (DUS) characteristics, and agronomic traits such as days to
+maturity, plant height and tolerance to heat, drought or pests. The journal is published only as PDF, mixes English
+and Hindi, and its layout changes between issues.
+
+The recommended regions in a record are the applicant's claims. They are often a whole state and are not tied to
+any climate or soil data. If a variety is known to perform well in a few districts, there is no systematic way to
+find the other districts where it is likely to perform well too.
+
+We frame the problem as two related questions (Figure~\ref{fig:formulation}): from the districts where a variety is
+proven to a ranking of all districts, and from one district to a ranking of the varieties whose home districts
+resemble it. Both rest on one building block, a similarity score between two districts computed from their climate
+and soil.
+
+\begin{figure}[!htbp]
+  \centering
+  \includegraphics[width=\textwidth]{formulation.png}
+  \caption{The two questions the system answers. Both use a similarity score between two districts.}
+  \label{fig:formulation}
+\end{figure}
+
+\section{Objectives and Scope}
+This semester's work aimed to:
+\begin{enumerate}
+  \item Turn PPVFRA journal PDFs into structured, geotagged variety records
+  \item Turn climate, soil and boundary data into per-district features
+  \item Design explainable climate and soil similarity scores and combine them so a district must match on both
+  \item Build a configuration-driven rule engine that checks a variety's traits against a district's weather
+  \item Serve the ranking in a web application
+\end{enumerate}
+The scoring is configured for kharif rice in three duration classes (short, medium and long) over the 730 districts
+of the Survey of India boundary set. Rice has the most records in the journal (2,064). The extraction pipeline itself
+is crop-independent and has processed records for 139 crops.
+
+% ════════════════════════════════════════════════════════════════════════════
+\chapter{System Architecture}
+
+\section{Overview}
+The system has two data pipelines that feed pre-computed feature tables, a scoring layer that reads them, and a web
+application (Figure~\ref{fig:arch}).
+\begin{itemize}
+  \item \textbf{Variety pipeline}: journal PDFs are parsed, an LLM extracts structured fields, and the records are
+        validated, geotagged and stored in MongoDB
+  \item \textbf{Environment pipeline}: climate, soil and district boundaries are clipped, aggregated and
+        simplified into per-district tables in Google Earth Engine
+  \item \textbf{Scoring}: climate similarity, soil similarity and their combination, plus the rule engine
+  \item \textbf{Web UI}: the District Scoring application, which ranks every district on a map and in a table
+\end{itemize}
+
+\begin{figure}[!htbp]
+  \centering
+  \includegraphics[width=\textwidth]{arch.png}
+  \caption{System architecture: two data pipelines feed pre-computed feature tables, which the scoring layer reads at request time.}
+  \label{fig:arch}
+\end{figure}
+
+\begin{table}[!htbp]
+\centering
+\begin{tabular}{@{}lll@{}}
+\toprule
+\textbf{Data} & \textbf{Source} & \textbf{Resolution / scope} \\
+\midrule
+Variety records & PPVFRA Plant Variety Journal (PDF) & 64 monthly issues, 2020--2026 \\
+Climate & ERA5-Land, via Google Earth Engine & hourly, $\sim$9\,km, 2013--2025 \\
+Soil & SoilGrids & 250\,m, 20 features \\
+District boundaries & Survey of India & 730 districts \\
+\bottomrule
+\end{tabular}
+\caption{Data sources used by the two pipelines.}
+\label{tab:sources}
+\end{table}
+
+\section{Design Decisions}
+\textbf{Heavy work runs once, offline.} Raster processing, clustering and LLM extraction are batch jobs. At request
+time the scoring layer reads only small pre-computed tables (stage-feature CSVs and soil-type counts per district),
+so a ranking of all districts needs neither Earth Engine nor a GPU.
+
+\textbf{Crop settings are configuration.} Stages, features, tolerances, weights, soil properties and rules are JSON
+files per crop and duration class. A new crop needs new files, not new code.
+
+\textbf{Every score is explainable.} Climate similarity counts features within tolerance instead of using a single
+distance, and every rule result carries the values it used.
+
+\textbf{Missing data is never filled in.} A missing feature is skipped in a comparison, a district without soil data
+gets no combined score, and a rule without its inputs reports ``not applicable'' rather than ``passed''.
+
+% ════════════════════════════════════════════════════════════════════════════
+\chapter{Variety Data Extraction}
+
+\section{Pipeline}
+Each journal issue goes through seven steps (Figure~\ref{fig:pdf}). Every step writes its output to disk, so any
+step can be inspected and re-run on its own.
+
+\begin{figure}[!htbp]
+  \centering
+  \includegraphics[width=\textwidth]{pdf.png}
+  \caption{PDF to JSON: one record per variety, built in small, checkable steps.}
+  \label{fig:pdf}
+\end{figure}
+
+\textbf{PDF to Markdown.} Docling converts each issue to Markdown and keeps tables as Markdown tables, which matters
+because most of a record (DUS characteristics, agronomic data) is tabular.
+
+\textbf{Chunking.} Each record opens with a numbered English paragraph beginning ``Application No.''. Its form varies
+between issues (inline number, Markdown heading or list item, different spacing), and one regular expression covering
+the observed variants splits an issue into one chunk per variety. The Hindi version of a record uses Devanagari and
+never matches.
+
+\textbf{LLM extraction in focused passes.} Each chunk goes to a local LLM (\texttt{qwen2.5:14b} via Ollama). Instead
+of one long prompt for every field, the record is filled in focused passes, each with its own prompt and output
+schema (Table~\ref{tab:passes}). A small group of related fields per pass suits a model of this size, each output
+can be checked on its own, and no data leaves the machine. Calls run at temperature 0 and are retried up to three
+times on malformed JSON; a record that still fails is marked so it can be re-run.
+
+\begin{table}[!htbp]
+\centering
+\begin{tabularx}{\textwidth}{@{}llX@{}}
+\toprule
+\textbf{Pass} & \textbf{Group} & \textbf{Fields} \\
+\midrule
+p1 & Identity & denomination, crop, registration number \\
+p2 & Season and regions & season, states, districts, dates, reference varieties \\
+p3 & Applicant & applicant name and address \\
+p4a / p4b & DUS & grouping characteristics; candidate and reference descriptions \\
+p5a / p5b & Traits & days to flowering and maturity, height, yield; tolerances and resistances \\
+\bottomrule
+\end{tabularx}
+\caption{Extraction passes (seven calls per variety).}
+\label{tab:passes}
+\end{table}
+
+\textbf{Post-processing.} Numeric fields are parsed, categorical fields are checked against allowed values (for
+example tolerance must be tolerant, moderate or sensitive) and other values dropped, generic words and abiotic
+stresses are removed from pest and disease lists, and DUS codes are stripped. Every correction is counted, so a rise
+in one kind points to a prompt that needs fixing.
+
+\textbf{Geotagging.} Place names are normalised to lower-case letters and resolved in order: an alias table (city
+names, renamed districts), an exact match within the state, a fuzzy match within the state, and a fuzzy match across
+all districts (similarity at least 0.78). Each match records its type and score for review.
+
+\section{Database Contents}
+Records are upserted into MongoDB and synced to a cloud copy (Table~\ref{tab:db}). The 2,358 records that name
+districts provide the ``proven districts'' used by the scoring.
+
+\begin{table}[!htbp]
+\centering
+\begin{tabular}{@{}lr@{}}
+\toprule
+\textbf{Database content} & \textbf{Count} \\
+\midrule
+Journal issues processed (2020--2026) & 64 \\
+Variety records / crops & 6,161 / 139 \\
+Rice records & 2,064 \\
+Records with at least one state & 5,193 \\
+Records with district-level regions & 2,358 \\
+\bottomrule
+\end{tabular}
+\caption{Contents of the variety database.}
+\label{tab:db}
+\end{table}
+
+% ════════════════════════════════════════════════════════════════════════════
+\chapter{District Similarity Scoring}
+
+\section{Climate Stage Vectors}
+ERA5-Land is averaged over each district polygon in Google Earth Engine and reduced to weekly tables for 2013--2025
+(rainfall, mean and maximum temperature, soil moisture, solar radiation, humidity, and derived water balance, growing
+degree days and heat-stress days).
+
+\textbf{Sowing anchor.} Kharif rice is sown with the monsoon, which reaches districts weeks apart. For every district
+and year the onset week is the first week in the monsoon window with at least 20\,mm of rain and 3 rainy days, with a
+state-level default date as fallback. Since farmers do not all sow in that week, three vectors are built per district
+and year, starting at the onset week, one week later and two weeks later.
+
+\textbf{Crop stages.} The season is split into seven stages with their own features (Table~\ref{tab:stages}) plus
+five season totals, 35 features for short-duration rice. A vector is one district's climate in one season, aligned by
+crop stage, so flowering in one district is always compared with flowering in another (Figure~\ref{fig:climate}). A
+district keeps all its vectors (5 years $\times$ 3 sowing dates = 15) instead of one average, which would make a
+district that alternates between drought and flood years look like one with steady rainfall.
+
+\begin{table}[!htbp]
+\centering
+\small
+\begin{tabularx}{\textwidth}{@{}clcX@{}}
+\toprule
+\textbf{Stage} & \textbf{Name} & \textbf{Days} & \textbf{Features} \\
+\midrule
+1 & Establishment & 0--11 & rainfall, soil moisture, mean temperature, water balance \\
+2 & Tillering & 11--33 & growing degree days, rainfall, soil moisture, water balance \\
+3 & Panicle initiation & 33--52 & rainfall, soil moisture, solar radiation, mean temperature, water balance \\
+4 & Booting & 52--60 & rainfall, soil moisture, mean temperature, water balance \\
+5 & Flowering & 60--71 & heat-stress days, rainfall, humidity, soil moisture, mean and max temperature, water balance \\
+6 & Grain filling & 71--86 & growing degree days, rainfall, solar radiation, mean temperature, water balance \\
+7 & Maturity & 86--90 & rainfall, mean temperature \\
+\bottomrule
+\end{tabularx}
+\caption{Crop stages and features for short-duration (90-day) kharif rice.}
+\label{tab:stages}
+\end{table}
+
+\begin{figure}[!htbp]
+  \centering
+  \includegraphics[width=0.92\textwidth]{climate.png}
+  \caption{From a global climate raster to fixed-length stage vectors per district.}
+  \label{fig:climate}
+\end{figure}
+
+\section{Climate Similarity}
+\textbf{Comparing two vectors.} A feature matches if the two values differ by no more than its tolerance (for
+example 1\,\textdegree C for a stage's mean temperature, 15\,mm for its rainfall). The match score is the weighted
+share of features that match, and two vectors \emph{match} if it reaches 70\%. Missing values are skipped. We chose
+this over cosine or Euclidean distance because the features have different units and scales, a tolerance has a direct
+meaning in the feature's own unit, and the result can list exactly which features matched.
+
+\textbf{District score by coverage.} The proven district contributes 15 vectors and the candidate district its 15
+most recent ones. A candidate vector is \emph{covered} if at least one proven vector matches it, and the district
+score is the share of candidate vectors covered (Figure~\ref{fig:climsim}): for each recent season of the candidate
+district, has the variety already done well in a season like it? A simpler share of all matching pairs is also
+available, but it lets one unusual candidate season count for little, whereas coverage judges every season.
+
+\begin{figure}[!htbp]
+  \centering
+  \includegraphics[width=\textwidth]{climsim.png}
+  \caption{Left: comparing two vectors feature by feature. Right: the coverage score for a district (shown $6\times6$ for clarity).}
+  \label{fig:climsim}
+\end{figure}
+
+\section{Soil Types}
+SoilGrids properties (clay, silt and sand fractions, pH, organic carbon, cation exchange capacity and others at
+0--5, 5--15 and 15--30\,cm; 20 features) are exported for every 250\,m pixel of India, normalised, and clustered with
+K-means over the whole country at once (Figure~\ref{fig:soilflow}). Clustering nationally gives a soil type the same
+meaning in every district. The run used all 49,979,239 pixels (MiniBatchKMeans, seed 42) and is done once, offline.
+
+\begin{figure}[!htbp]
+  \centering
+  \includegraphics[width=\textwidth]{soilflow.png}
+  \caption{Soil raster to national soil types.}
+  \label{fig:soilflow}
+\end{figure}
+
+\textbf{Choosing K.} We swept $K$ from 2 to 150 in steps of 5 and recorded the inertia
+$W(K)=\sum_p \lVert z_p - c_{k(p)} \rVert^2$, the spread of pixels around their cluster centres. The elbow is at
+$K=20$; beyond $K=30$ each step of 5 lowers the inertia by less than 1\% of the total spread. We chose $K=25$, between
+the two (Figure~\ref{fig:kcurve}). It explains 85.2\% of soil variation (going to $K=150$ adds 8 points), and keeps
+types broad enough that neighbouring districts share them (Figure~\ref{fig:soilmap}).
+
+\begin{figure}[!htbp]
+  \centering
+  \includegraphics[width=\textwidth]{kcurve.png}
+  \caption{Inertia against $K$ for the national soil clustering.}
+  \label{fig:kcurve}
+\end{figure}
+
+\begin{figure}[!htbp]
+  \centering
+  \includegraphics[width=0.48\textwidth]{soil_map.png}
+  \caption{The 25 national soil types; every location carries one label.}
+  \label{fig:soilmap}
+\end{figure}
+
+\section{Soil Similarity}
+Each district becomes a soil vector $p$ of length 25, the share of its pixels in each type; districts with fewer than
+100 pixels are flagged. Plain cosine treats types as unrelated, so districts with no shared type score zero however
+alike their soils are. Soft cosine also credits types whose cluster centres are close:
+\[
+  \mathrm{sim}(p,q) = \frac{p^\top S q}{\sqrt{p^\top S p}\,\sqrt{q^\top S q}}, \qquad
+  S_{ij} = \exp\!\left(-\frac{d_{ij}^2}{2\sigma^2}\right),
+\]
+where $d_{ij}$ is the distance between centroids $i$ and $j$ and $\sigma$ the median nearest-neighbour centroid
+distance, so a type's closest neighbour gets a credit of about 0.6. Karnal (94\% type 21) and Kota (mostly type 13)
+share almost no types: plain cosine gives 2\%, soft cosine 73\%, since type 13 lies close to type 21
+(Figure~\ref{fig:soilvec}).
+
+\begin{figure}[!htbp]
+  \centering
+  \includegraphics[width=0.62\textwidth]{soilvec.png}
+  \caption{Soil vectors of Karnal and Kota, and their plain and soft cosine similarity.}
+  \label{fig:soilvec}
+\end{figure}
+
+\section{Combined Score}
+The climate score $C$ and soil score $S$ (in percent) are merged with a weighted geometric mean,
+$\mathrm{Combined} = (1+C)^{a}(1+S)^{b} - 1$ with $a+b=1$. The result lies between the two scores, pulled towards the
+weaker one. With 100\% climate and 0\% soil the average gives 50\%, mid-table for a district where the variety
+cannot grow; the geometric mean gives 9\% (Figure~\ref{fig:gm}). A district must match on both to rank high, and the
+weights let a user lean towards climate or soil. A district without soil data gets no combined score, since falling
+back to climate alone would rank it above most districts.
+
+\begin{figure}[!htbp]
+  \centering
+  \includegraphics[width=0.45\textwidth]{gm.png}
+  \caption{Geometric mean versus average for a district with climate 100\% and soil 0\%.}
+  \label{fig:gm}
+\end{figure}
+
+% ════════════════════════════════════════════════════════════════════════════
+\chapter{Rule Engine for Variety Checks}
+
+\section{Motivation and Design}
+The similarity score does not use the variety's own traits. Two varieties from the same district can differ in
+duration, height or heat tolerance, and a district that is similar on average can still have a hot flowering period
+that one of them cannot tolerate. The rule engine combines a variety's traits from its PPVFRA record with
+measurements of a district's weather and returns, per rule and district, a status and its reason. The engine is
+built; which checks to show users, and with which limits, is still being decided (Section~\ref{sec:filters-future}).
+
+Everything a rule needs is JSON in four folders, interpreted by one Python module (Figure~\ref{fig:rules}):
+\textbf{sources} (a dataset and its variables), \textbf{attributes} (a variety trait, where to read it, allowed
+values), \textbf{signals} (one reusable measurement returning one value per district) and \textbf{definitions}
+(rules that bind signals and decide an effect). Each folder exists under \texttt{common/} for every crop and under
+\texttt{crops/<crop>/} for one crop.
+
+\begin{figure}[!htbp]
+  \centering
+  \includegraphics[width=\textwidth]{rulechain.png}
+  \caption{Rule engine: a rule combines variety attributes with signals measured on a district's frame.}
+  \label{fig:rules}
+\end{figure}
+
+A district's \emph{frame} holds its vector rows, one per year and sowing offset; variables a signal needs are joined
+on only when needed. A signal computes a value per row and aggregates the rows (share, count, mean, minimum or
+maximum) with a minimum row count, and the rule returns one of five statuses (Table~\ref{tab:status}). Expressions
+are JSON nodes evaluated by a small interpreter, never \texttt{eval}, and missing data propagates as ``unknown'', so
+a missing value is never counted as passing. This matters: of the 614 kharif rice varieties with a duration class
+and placeable home districts, 32 or fewer record heat or drought tolerance.
+
+\begin{table}[!htbp]
+\centering
+\begin{tabularx}{\textwidth}{@{}lX@{}}
+\toprule
+\textbf{Status} & \textbf{Meaning} \\
+\midrule
+passed & evaluated, and the condition did not hold \\
+flagged / excluded / penalized & the condition holds; warn, remove from the ranking, or reduce the score \\
+not applicable & a required trait or signal value is missing, and the result says which \\
+\bottomrule
+\end{tabularx}
+\caption{Rule statuses.}
+\label{tab:status}
+\end{table}
+
+\section{Example: Heat at Flowering}
+Rice flowers are damaged by heat while open, in the morning. The rule reads the variety's heat class, looks up a limit
+(33\,\textdegree C sensitive, 36\,\textdegree C moderate, 39\,\textdegree C tolerant) and flags a district where the
+highest temperature at 09:30--11:30 IST during flowering exceeds it in at least 40\% of recent year and sowing cases.
+The warning text is filled with the values used: limit, class, share of hot cases and peak temperature.
+
+\section{Evidence, Auditing and Testing}
+A rule can link to an \textbf{evidence card} recording the stress pathway, which signals confirm or only suggest it,
+threshold confidence, confounders (for heat at flowering: air temperature is not panicle temperature, a 9\,km
+district average hides field conditions, PPVFRA heat classes have no defined temperature), the question to ask when
+a trait is missing, and its literature. The card is returned with the result. An \textbf{audit tool} runs every
+signal over every district and reports coverage, value spread and whether it discriminates, before a threshold is
+trusted. The engine and rule files are covered by \textbf{104 unit tests}, all passing.
+
+\section{Current Rule Set}
+Seven rice rules are defined (Table~\ref{tab:rules}); five link to evidence cards. All produce warnings rather than
+exclusions, and most carry low confidence because their limits come from research papers and are not yet reviewed
+by domain experts.
+
+\begin{table}[!htbp]
+\centering
+\small
+\begin{tabularx}{\textwidth}{@{}lXl@{}}
+\toprule
+\textbf{Rule} & \textbf{Uses} & \textbf{Confidence} \\
+\midrule
+Heat at flowering & heat class; flowering-hours temperature & medium \\
+Dry spell before flowering & drought class, height; pre-flowering rain and soil moisture & low \\
+Heat and drought together & heat and drought class; hot, dry days at flowering & low \\
+Hot, dry air after planting & establishment temperature and humidity & low \\
+Rain may end before harvest & water regime; grain-filling rain and deficit & low \\
+Too short for deep water & plant height; land and water depth & low \\
+Needs irrigation & irrigation need; water regime & low \\
+\bottomrule
+\end{tabularx}
+\caption{Rice rules currently defined.}
+\label{tab:rules}
+\end{table}
+
+% ════════════════════════════════════════════════════════════════════════════
+\chapter{Results and Discussion}
+
+\section{District Scoring Application}
+The user picks a district where a variety is proven, the crop configuration and the climate and soil weights. Every
+district in India is then ranked by the combined score and shown on a map and in a table, with the climate and soil
+components and the features behind them (Figure~\ref{fig:app}).
+
+\begin{figure}[!htbp]
+  \centering
+  \includegraphics[width=0.85\textwidth]{scoring_map.jpg}
+  \caption{District Scoring application: districts ranked for a proven source district, darker = more similar.}
+  \label{fig:app}
+\end{figure}
+
+\section{Worked Results and Validation}
+In the climate example two vectors agree on 6 of 8 features (75\%, so they match) and 4 of 6 candidate vectors are
+covered, a climate score of 67\%. For soil, soft cosine raises Karnal--Kota from 2\% to 73\%. Combining 100\% climate
+with 0\% soil gives 9\% instead of the average's 50\%. $K=25$ explains 85.2\% of soil variation.
+
+There is no ground-truth data on where each variety performs well, so the rankings cannot yet be validated
+quantitatively. Instead every score is inspectable, down to the matching features, the shared and neighbouring soil
+types, and the values behind each rule. A planned check is whether, for registered varieties, the districts named in
+their journal records rank highly when scored from one another.
+
+\section{Limitations}
+\begin{itemize}
+  \item Climate tolerances and rule limits come from research papers and crop knowledge, not yet expert-reviewed
+  \item Rankings cannot be verified yet, as there is no ground-truth data
+  \item Only rice is configured, and 2,358 of 6,161 records name districts
+  \item Few records report heat or drought tolerance, so rules needing them are often not applicable
+  \item ERA5-Land is a $\sim$9\,km district average and cannot show conditions in an individual field
+\end{itemize}
+
+\section{Future Work}
+\label{sec:filters-future}
+\textbf{Variety-level filters.} Decide which checks to apply, whether each warns, penalises or excludes, and which
+limits to use, starting with checks whose inputs exist for most varieties (crop duration, plant height), and have the
+limits reviewed before showing them to users.
+
+\textbf{Agentic extraction.} An agent that adds new fields when needed and ingests more PDFs and other sources.
+
+\textbf{More crops and scoring refinements.} New crops need only configuration and rule files; the scoring can gain
+tuned feature weights and softer matching than a hard tolerance.
+
+% ════════════════════════════════════════════════════════════════════════════
+\chapter{Conclusion}
+This project built a system that carries a crop variety's proven success to other districts in India. Journal PDFs
+are turned into structured, geotagged variety records, and raw climate and soil data into per-district features.
+Climate is compared stage by stage against per-crop tolerances and scored by coverage, soil is compared with soft
+cosine similarity over 25 national soil types, and the two are combined with a geometric mean so that a district
+must match on both. A JSON-driven rule engine checks a variety's own traits against a district's weather and always
+reports why. The District Scoring application serves the ranking for every district, and every score can be traced
+to the features behind it. Deciding the variety-level checks, validating against field data and adding more crops
+are the next steps.
+
+% ── references ──────────────────────────────────────────────────────────────
+\renewcommand{\bibname}{References}
+\begin{thebibliography}{9}
+\addcontentsline{toc}{chapter}{References}
+\bibitem{ppvfra} Protection of Plant Varieties and Farmers' Rights Authority, \emph{Plant Variety Journal of India}, monthly issues, 2020--2026.
+\bibitem{era5} J.~Mu\~noz-Sabater et al., ``ERA5-Land: a state-of-the-art global reanalysis dataset for land applications,'' \emph{Earth System Science Data}, 13, 4349--4383, 2021.
+\bibitem{soilgrids} L.~Poggio et al., ``SoilGrids 2.0: producing soil information for the globe with quantified spatial uncertainty,'' \emph{SOIL}, 7, 217--240, 2021.
+\bibitem{gee} N.~Gorelick et al., ``Google Earth Engine: Planetary-scale geospatial analysis for everyone,'' \emph{Remote Sensing of Environment}, 202, 18--27, 2017.
+\bibitem{docling} C.~Auer et al., ``Docling Technical Report,'' arXiv:2408.09869, 2024.
+\bibitem{softcos} G.~Sidorov et al., ``Soft similarity and soft cosine measure,'' \emph{Computaci\'on y Sistemas}, 18(3), 491--504, 2014.
+\bibitem{kmeans} D.~Sculley, ``Web-scale k-means clustering,'' in \emph{Proceedings of the 19th International Conference on World Wide Web}, 1177--1178, 2010.
+\end{thebibliography}
+
+\end{document}

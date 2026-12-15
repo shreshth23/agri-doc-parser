@@ -11,9 +11,17 @@ No MongoDB — this is pure climate-vector scoring over the local
 era5/stage_features/*.csv files, via tools/era5/district_suitability.py in
 the sibling agri-doc-parser project tree (same repo, imported as a normal
 package — see sys.path setup below).
+
+Soil: each district's share of the national soil clusters is compared with
+the source district's (tools/soilgrids/soil_similarity.py, cosine or soft
+cosine) and merged with the climate score into final_pct, which then ranks
+the table. Soil is keyed by LGD district code (SOI districts), so it joins
+only once the climate stage features are the SOI ones too — see soil_context().
 """
 
 import difflib
+import gzip
+import json
 import os
 import sys
 import time
@@ -21,10 +29,12 @@ from pathlib import Path
 from typing import Annotated, Literal
 
 ScoringMethod = Literal["count", "coverage", "symmetric"]
+SoilMethod = Literal["off", "cosine", "soft"]
 
-from fastapi import FastAPI, HTTPException, Query
+from fastapi import FastAPI, HTTPException, Query, Request
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import FileResponse
+from fastapi.middleware.gzip import GZipMiddleware
+from fastapi.responses import FileResponse, Response
 
 HERE = Path(__file__).parent
 REPO_ROOT = HERE.parent.parent  # agri-doc-parser/
@@ -36,7 +46,9 @@ sys.path.append(str(REPO_ROOT))
 
 from tools.era5.crop_config import load_config  # noqa: E402
 from tools.era5.climate_similarity import discover_years  # noqa: E402
-from tools.era5.district_suitability import all_districts, collect_vectors, pairwise_detail, rank_targets  # noqa: E402
+from tools.era5.district_suitability import all_districts, collect_vectors, district_codes, pairwise_detail, rank_targets  # noqa: E402
+from tools.era5 import config as era5_config, suitability_vector  # noqa: E402
+from tools.soilgrids import soil_similarity  # noqa: E402
 from tools.pan_lookup import load_district_lookup, match_district  # noqa: E402
 from tools.district_aliases import resolve_alias  # noqa: E402
 from tools.rules.catalog import available_crops, get_catalog  # noqa: E402
@@ -44,6 +56,7 @@ from tools.rules.engine import RuleError, apply_rules, rule_metadata, summarize_
 from tools.rules.frame import build_frame  # noqa: E402
 
 CROPS_DIR = REPO_ROOT / "tools" / "era5" / "crops"
+SOI_GEOJSON_PATH = REPO_ROOT / "geodata" / "SOI_district_india.geojson"   # tools/export_soi_boundaries.py
 
 # Which result field carries each scoring method's headline percentage —
 # what a "penalize" rule effect scales into adjusted_score_pct. Mirrors
@@ -53,6 +66,7 @@ PORT = int(os.environ.get("PORT", 8002))
 
 app = FastAPI(title="District Suitability Scoring", version="1.0.0")
 app.add_middleware(CORSMiddleware, allow_origins=["*"], allow_methods=["GET"], allow_headers=["*"])
+app.add_middleware(GZipMiddleware, minimum_size=1024)   # the all-India outline file is ~19 MB raw
 
 # Loaded crop configs cache — {crop_id: CropConfig} — configs don't change
 # while the server runs, and load_config()/discover_years() both re-read the
@@ -157,6 +171,53 @@ def get_district_geo_lookup() -> dict[str, list[dict]]:
     if _district_geo_cache is None:
         _district_geo_cache = load_district_lookup()
     return _district_geo_cache
+
+
+def climate_on_soi() -> bool:
+    """True once the scoring reads the SOI stage features — their ADM2_CODE
+    is then the LGD code the soil clusters and SOI outlines are keyed by.
+    (The GAUL-era files carry GAUL codes, which must never be joined to them.)"""
+    return suitability_vector.STAGE_FEATURES_DIR.resolve() == era5_config.STAGE_FEATURES_DIR.resolve()
+
+
+def soil_context(config, soil_method: str) -> dict:
+    """Whether soil similarity can be scored for this crop right now, and why not."""
+    ctx = {"available": False, "method": soil_method, "cluster_set": None, "k": None, "reason": None}
+    if soil_method == "off":
+        ctx["reason"] = "soil similarity switched off"
+        return ctx
+    cluster_set = soil_similarity.cluster_set_for(config.crop)
+    if not cluster_set:
+        ctx["reason"] = f"no soil clusters fitted for {config.crop} yet"
+        return ctx
+    ctx["cluster_set"] = cluster_set
+    missing = soil_similarity.missing_files(cluster_set)
+    if missing:
+        ctx["reason"] = f"soil cluster files missing: {', '.join(missing)}"
+        return ctx
+    if not climate_on_soi():
+        ctx["reason"] = ("climate data is still on the old GAUL districts; soil (SOI districts) "
+                         "joins once the SOI climate stage features are switched in")
+        return ctx
+    ctx["k"] = soil_similarity.load_soil_vectors(cluster_set)[0]
+    ctx["available"] = True
+    return ctx
+
+
+def add_soil_scores(results: list[dict], ctx: dict, codes: dict[str, int], source_code: int | None,
+                    method: str, w_climate: float, w_soil: float) -> None:
+    """Adds soil_pct / soil_flag / climate_pct / final_pct to every row, in place.
+    The climate input is the rule-adjusted score when a penalty rule fired;
+    final_pct is None for a district with no soil data (see combine())."""
+    scores = soil_similarity.soil_scores(ctx["cluster_set"], source_code, ctx["method"])
+    for row in results:
+        code = codes.get(row["target_district"])
+        climate = row.get("adjusted_score_pct", row.get(SCORE_FIELD[method])) or 0.0
+        soil = scores.get(code) if code is not None else None
+        row["climate_pct"] = climate
+        row["soil_pct"] = soil
+        row["soil_flag"] = soil_similarity.soil_flag(ctx["cluster_set"], code)
+        row["final_pct"] = soil_similarity.combine(climate, soil, w_climate, w_soil)
 
 
 @app.get("/", include_in_schema=False)
@@ -271,6 +332,9 @@ def run_scoring(
     rules: Annotated[str | None, Query(description="Comma-separated rule ids from /api/rules; omit for plain scoring.")] = None,
     rule_action: Annotated[Literal["annotate", "hide"], Query()] = "annotate",
     trait: Annotated[list[str] | None, Query(description="Variety trait for rules, repeatable: trait=<dotted.path.in.variety.record>:<value>, e.g. trait=agronomic_attributes.tolerance_heat:sensitive. Which paths matter is defined by the rule files (see /api/rules).")] = None,
+    soil_method: Annotated[SoilMethod, Query(description="Soil similarity: soft cosine (default) or cosine over cluster shares, or off.")] = "soft",
+    w_climate: Annotated[float, Query(ge=0, le=10)] = 1.0,
+    w_soil: Annotated[float, Query(ge=0, le=10)] = 1.0,
 ) -> dict:
     config = get_config(crop)
     requested_source_district = source_district
@@ -278,13 +342,22 @@ def run_scoring(
     available_years = discover_years(config)
     target_years = available_years[-target_window:]
 
+    soil = soil_context(config, soil_method)
+    source_years = list(range(reference_year - source_window, reference_year))
+    code_years = sorted(set(target_years) | (set(source_years) & set(available_years)))
+    codes = district_codes(code_years, config) if climate_on_soi() else {}
+    source_code = codes.get(source_district)
+    if soil["available"] and soil_similarity.soil_flag(soil["cluster_set"], source_code) == "no_soil":
+        soil.update(available=False, reason=f"{source_district} has no soil data (no SoilGrids pixels)")
+
     start = time.perf_counter()
     try:
+        targets = sorted(all_districts(target_years, config))
         results = rank_targets(
             source_district, reference_year, config,
-            target_districts=sorted(all_districts(target_years, config)),
+            target_districts=targets,
             threshold=threshold, source_window=source_window,
-            target_years=target_years, top_n=top_n, method=method,
+            target_years=target_years, top_n=len(targets) if soil["available"] else top_n, method=method,
         )
     except ValueError as exc:
         raise HTTPException(status_code=404, detail=str(exc))
@@ -295,15 +368,22 @@ def run_scoring(
         results, rules_block = _apply_rules_to_results(
             results, config, target_years, set(available_years), method, rules, rule_action,
             traits=_parse_traits(trait), source_district=source_district,
-            source_years=list(range(reference_year - source_window, reference_year)),
+            source_years=source_years,
         )
 
-    source_years = list(range(reference_year - source_window, reference_year))
+    for row in results:
+        row["adm2_code"] = codes.get(row["target_district"])
+    if soil["available"]:
+        add_soil_scores(results, soil, codes, source_code, method, w_climate, w_soil)
+        # Rows without a soil score (final_pct None) go after every scored row.
+        results.sort(key=lambda r: (r["final_pct"] is not None, r["final_pct"] or 0.0, r["climate_pct"]), reverse=True)
+        results = results[:top_n]
+
     response = {
         "params": {
             "crop": crop, "source_district": source_district, "reference_year": reference_year,
             "source_window": source_window, "target_window": target_window, "threshold": threshold,
-            "method": method,
+            "method": method, "soil_method": soil_method, "w_climate": w_climate, "w_soil": w_soil,
         },
         "resolved": {
             "source_years": [y for y in source_years if y in available_years],
@@ -313,6 +393,9 @@ def run_scoring(
                 {"requested": requested_source_district, "used": source_district}
                 if source_district != requested_source_district else None
             ),
+            "source_code": source_code,
+            "boundaries": "soi" if climate_on_soi() else "gaul",
+            "soil": soil,
         },
         "elapsed_ms": elapsed_ms,
         "count": len(results),
@@ -390,6 +473,7 @@ def run_detail(
     target_window: Annotated[int, Query(ge=1, le=20)] = 5,
     threshold: Annotated[float, Query(ge=0, le=100)] = 50.0,
     method: Annotated[ScoringMethod, Query()] = "count",
+    soil_method: Annotated[SoilMethod, Query()] = "soft",
 ) -> dict:
     """Full pairwise breakdown for one source/target district pair — powers
     the click-through detail panel's heatmap and feature match-rate list.
@@ -415,14 +499,92 @@ def run_detail(
     return {
         "source_district": source_district,
         "target_district": target_district,
+        "soil": _soil_detail(config, soil_method, source_district, target_district,
+                             sorted(available_years & (set(source_years) | set(target_years)))),
         "source_vectors": [{"year": v["year"], "offset": v["offset"]} for v in source_vectors],
         "target_vectors": [{"year": v["year"], "offset": v["offset"]} for v in target_vectors],
         **detail,
     }
 
 
+def _soil_detail(config, soil_method: str, source_district: str, target_district: str, years: list[int]) -> dict:
+    """Soil for one pair, in full: both similarity measures, each side's whole
+    cluster make-up, and the soft-cosine working (the same numbers as the soil
+    similarity explorer's /api/pair): the source x target block of the cluster
+    similarity matrix S, each cell's contribution p_i * S_ij * q_j, and the
+    three quadratic forms."""
+    ctx = soil_context(config, "cosine" if soil_method == "off" else soil_method)
+    if not ctx["available"]:
+        return {"available": False, "reason": ctx["reason"]}
+    codes = district_codes(years, config)
+    cs = ctx["cluster_set"]
+    k, vectors, totals = soil_similarity.load_soil_vectors(cs)
+    sides = {}
+    for role, name in (("source", source_district), ("target", target_district)):
+        code = codes.get(name)
+        sides[role] = {"district": name, "adm2_code": code, "flag": soil_similarity.soil_flag(cs, code),
+                       "pixels": totals.get(code, 0) if code is not None else 0,
+                       "clusters": soil_similarity.top_clusters(cs, code, n=k) if code is not None else []}
+    if sides["source"]["flag"] == "no_soil" or sides["target"]["flag"] == "no_soil":
+        return {"available": False, "reason": "no soil data for one of the two districts", **sides}
+    p, q = vectors[sides["source"]["adm2_code"]], vectors[sides["target"]["adm2_code"]]
+    sigma, S = soil_similarity.kernel(cs)
+    rows = sorted((i for i in range(k) if p[i] > 0), key=lambda i: -p[i])
+    cols = sorted((j for j in range(k) if q[j] > 0), key=lambda j: -q[j])
+    psq, psp, qsq = soil_similarity._quad(p, S, q), soil_similarity._quad(p, S, p), soil_similarity._quad(q, S, q)
+    return {
+        "available": True, "k": ctx["k"], "method": ctx["method"],
+        "cosine_pct": round(100 * soil_similarity.similarity(p, q, "cosine"), 1),
+        "soft_pct": round(100 * soil_similarity.similarity(p, q, "soft", S), 1),
+        "legend": [{"id": c["id"], "color": c["color"], "props": c["props"]} for c in soil_similarity.cluster_legend(cs)],
+        "matrix": {
+            "sigma": round(sigma, 3),
+            "rows": [{"id": i, "share": p[i]} for i in rows],
+            "cols": [{"id": j, "share": q[j]} for j in cols],
+            "S": [[round(S[i][j], 3) for j in cols] for i in rows],
+            "contrib": [[p[i] * S[i][j] * q[j] for j in cols] for i in rows],
+            "pSq": psq, "pSp": psp, "qSq": qsq,
+            "S_full": [[round(x, 3) for x in row] for row in S],
+        },
+        **sides,
+    }
+
+
+_soi_geo_cache: dict[int, dict] | None = None
+
+
+def get_soi_geo() -> dict[int, dict]:
+    """SOI district outlines by LGD code (loaded once)."""
+    global _soi_geo_cache
+    if _soi_geo_cache is None:
+        with open(SOI_GEOJSON_PATH, encoding="utf-8") as f:
+            _soi_geo_cache = {feat["properties"]["ADM2_CODE"]: feat for feat in json.load(f)["features"]}
+    return _soi_geo_cache
+
+
+_soi_geo_bytes: dict[str, bytes] = {}
+
+
+@app.get("/api/geo_all")
+def get_geo_all(request: Request) -> Response:
+    """Every SOI district outline (geodata/SOI_district_india.geojson as is:
+    ADM1_NAME, ADM2_NAME, ADM2_CODE). The page draws it once as the base map
+    and recolours it per run, so no tile basemap is needed. Gzipped once and
+    kept (the middleware would spend ~4 s recompressing 19 MB per request;
+    it passes responses that already carry Content-Encoding through)."""
+    if not _soi_geo_bytes:
+        raw = SOI_GEOJSON_PATH.read_bytes()
+        _soi_geo_bytes.update(raw=raw, gzip=gzip.compress(raw, 6))
+    headers = {"Cache-Control": "public, max-age=86400", "Vary": "Accept-Encoding"}
+    if "gzip" in request.headers.get("accept-encoding", ""):
+        return Response(_soi_geo_bytes["gzip"], media_type="application/geo+json",
+                        headers={**headers, "Content-Encoding": "gzip"})
+    return Response(_soi_geo_bytes["raw"], media_type="application/geo+json", headers=headers)
+
+
 @app.get("/api/geo")
-def get_geo(districts: Annotated[str, Query()]) -> dict:
+def get_geo(districts: Annotated[str | None, Query()] = None,
+            codes: Annotated[str | None, Query(description="Comma-separated LGD codes — exact SOI outlines.")] = None) -> dict:
     """Boundary polygons for the given district names, for the results map.
 
     era5/district_suitability district names come from FAO GAUL (ADM2_NAME);
@@ -431,7 +593,20 @@ def get_geo(districts: Annotated[str, Query()]) -> dict:
     two datasets don't share IDs, so districts are joined by the same
     normalized/fuzzy name match already used there — not every name resolves
     (renamed/split districts, a few name collisions), so unmatched names are
-    reported back rather than silently dropped."""
+    reported back rather than silently dropped.
+
+    With `codes` (SOI climate data, whose rows carry LGD codes) the outlines
+    come from geodata/SOI_district_india.geojson by exact code instead."""
+    if codes:
+        geo = get_soi_geo()
+        wanted = [int(c) for c in codes.split(",") if c.strip()]
+        feats = [{"type": "Feature", "geometry": geo[c]["geometry"],
+                  "properties": {"adm2_code": c, "district": geo[c]["properties"]["ADM2_NAME"],
+                                 "state": geo[c]["properties"]["ADM1_NAME"], "match_type": "code"}}
+                 for c in wanted if c in geo]
+        return {"type": "FeatureCollection", "features": feats, "unmatched": [c for c in wanted if c not in geo]}
+    if not districts:
+        raise HTTPException(status_code=400, detail="Pass districts= or codes=.")
     names = [d.strip() for d in districts.split(",") if d.strip()]
     lookup = get_district_geo_lookup()
 

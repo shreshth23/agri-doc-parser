@@ -1,6 +1,9 @@
 {
   "id": "stem_class",
   "name": "Stem length class (DUS)",
+  "label": "Plant height",
+  "question": "How tall is the plant? Extra detail only; it does not change any warning.",
+  "label_hi": "पौधे की ऊँचाई",
   "kind": "morphology",
   "type": "category",
   "sources": [

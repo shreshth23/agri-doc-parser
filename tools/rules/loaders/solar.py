@@ -34,17 +34,17 @@ _centroids_error: Optional[str] = None
 def district_latlon(code: Optional[str]) -> Optional[tuple[float, float]]:
     """(latitude, longitude) of a district centroid by ADM2_CODE.
 
-    The one place that decides which boundary file positions come from — today
-    the FAO GAUL shapes the climate data was built on. Point this at the SOI
-    shapes when scoring moves to the SOI stage features."""
+    The one place that decides which boundary file positions come from — the
+    SOI shapes the climate stage features are built on (codes are LGD codes;
+    the old GAUL codes must never be looked up here)."""
     global _centroids, _centroids_error
     if code is None:
         return None
     if _centroids is None:
         _centroids = {}
         try:
-            from tools.pan_lookup import _geometry_stats, load_gaul_district_lookup
-            for adm2_code, entry in load_gaul_district_lookup().items():
+            from tools.pan_lookup import _geometry_stats, load_soi_district_lookup
+            for adm2_code, entry in load_soi_district_lookup().items():
                 point, _bbox = _geometry_stats(entry["geometry"])
                 lon, lat = point["coordinates"]
                 _centroids[str(adm2_code)] = (lat, lon)

@@ -8,6 +8,7 @@ from pathlib import Path
 
 from tools.rules import engine as E
 from tools.rules.catalog import get_catalog
+from tools.rules.test_signals import parked_catalog
 
 
 def hot_vectors(tmax, n=6):
@@ -115,19 +116,24 @@ class ValidationTests(unittest.TestCase):
             self.assertIn("duplicate", str(cm.exception))
 
 
-class ShippedRuleTests(unittest.TestCase):
+class ParkedRuleTests(unittest.TestCase):
+    """The three earlier rules, kept in tools/rules/parked/ and not loaded by the
+    engine. Tested so they still work if they are brought back."""
+
     @classmethod
     def setUpClass(cls):
-        cls.rules = get_catalog("rice").rules
+        cls.cat = parked_catalog()
+        cls.rules = cls.cat.rules
 
     def run_rule(self, rid, traits, vectors, crop="rice"):
-        return E.evaluate_rule(self.rules[rid], crop=crop, traits=traits, vectors=vectors)
+        return E.evaluate_rule(self.rules[rid], crop=crop, traits=traits, vectors=vectors, catalog=self.cat)
 
-    def test_shipped_rules_load(self):
-        self.assertEqual(set(self.rules), {"heat_at_flowering", "pre_flowering_dryness", "photoperiod_day_length_shift"})
-        # enabled = ticked by default in the UI; the demonstration rule is not
-        self.assertEqual({rid for rid, r in self.rules.items() if r["enabled"]},
-                         {"heat_at_flowering", "pre_flowering_dryness"})
+    def test_parked_rules_load_beside_the_shipped_ones(self):
+        shipped = {"heat_at_anthesis", "dry_before_flowering", "heat_and_drought_together", "transplant_shock",
+                   "water_fit", "rain_until_harvest", "land_water_depth"}
+        self.assertEqual(set(get_catalog("rice").rules), shipped)
+        self.assertEqual(set(self.rules), shipped | {"heat_at_flowering", "pre_flowering_dryness", "photoperiod_day_length_shift",
+                                                    "cold_nights_at_flowering", "fertility_fit"})
 
     # ── Rule 01 ──
     def test_heat_excludes_sensitive_in_hot_district(self):
@@ -228,9 +234,10 @@ class EffectTests(unittest.TestCase):
         self.assertEqual(E.summarize_row([]), {"excluded": False, "flagged": 0, "score_factor": 1.0})
 
     def test_evaluation_does_not_mutate_the_rule(self):
-        rules = get_catalog("rice").rules
+        cat = parked_catalog()
+        rules = cat.rules
         before = copy.deepcopy(rules)
-        E.evaluate_rule(rules["heat_at_flowering"], crop="rice", traits={"agronomic_attributes.tolerance_heat": "sensitive"}, vectors=hot_vectors(40))
+        E.evaluate_rule(rules["heat_at_flowering"], crop="rice", traits={"agronomic_attributes.tolerance_heat": "sensitive"}, vectors=hot_vectors(40), catalog=cat)
         self.assertEqual(rules, before)
 
 

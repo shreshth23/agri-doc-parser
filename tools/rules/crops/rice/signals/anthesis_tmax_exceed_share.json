@@ -1,0 +1,17 @@
+{
+  "id": "anthesis_tmax_exceed_share",
+  "name": "Share of seasons where flowering-hours temperature exceeds a limit",
+  "description": "Of the district's year x onset-offset cases, the share whose highest temperature in the flowering hours of the flowering stage is above threshold_c.",
+  "stage": "s5",
+  "kind": "heat",
+  "unit": "share",
+  "needs": ["s5_anthesis_tmax_C"],
+  "args": {
+    "threshold_c": {"type": "number", "unit": "C", "description": "Temperature that counts as damaging at anthesis"}
+  },
+  "per_vector": [{"name": "exceeds", "expr": {"gt": [{"var": "s5_anthesis_tmax_C"}, {"var": "threshold_c"}]}}],
+  "aggregate": {"op": "share_true", "of": "exceeds"},
+  "min_vectors": 3,
+  "audit": [{"threshold_c": 33}, {"threshold_c": 36}, {"threshold_c": 39}],
+  "caveats": ["A district mean at about 9 km, sampled once an hour, so short or local peaks are smoothed."]
+}

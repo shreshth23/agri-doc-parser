@@ -1,7 +1,7 @@
 {
   "id": "pre_flowering_dryness",
   "version": 2,
-  "enabled": true,
+  "enabled": false,
   "name": "Warn: tall, drought-sensitive variety in a dry pre-flowering window",
   "description": "Tall landraces with poor drought tolerance are most exposed to water deficit in the weeks before flowering. Warn (do not exclude) when a target district is often in the driest fifth of pre-flowering rainfall.",
   "confidence": "moderate",

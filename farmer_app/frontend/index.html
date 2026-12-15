@@ -1,0 +1,704 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Rice Variety Advisor</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans:wght@400;500;600;700&family=Noto+Sans+Devanagari:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<style>
+:root {
+  --bg: #f6f7f2;
+  --card: #ffffff;
+  --ink: #1f2a1f;
+  --muted: #5f6b5f;
+  --line: #e2e6dc;
+  --green: #2f7d32;
+  --green-dark: #23602a;
+  --green-soft: #e8f3e6;
+  --amber: #a35c00;
+  --amber-soft: #fff4e0;
+  --amber-line: #f0c27a;
+  --grey-soft: #f0f1ee;
+  --blue: #1f5fae;
+  --radius: 12px;
+  --shadow: 0 4px 18px rgba(20, 40, 20, 0.16);
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { height: 100%; }
+body { font-family: 'Noto Sans', 'Noto Sans Devanagari', system-ui, sans-serif; background: var(--bg); color: var(--ink); font-size: 15px; line-height: 1.5; }
+button, select, input { font: inherit; color: inherit; }
+
+/* ── Layout: header, then map + list ── */
+header { background: var(--green); color: #fff; padding: 10px 16px; display: flex; align-items: center; justify-content: space-between; gap: 12px; height: 56px; }
+header h1 { font-size: 17px; font-weight: 700; line-height: 1.25; }
+#lang-btn { background: rgba(255,255,255,0.16); border: 1px solid rgba(255,255,255,0.5); color: #fff; border-radius: 99px; padding: 5px 14px; cursor: pointer; white-space: nowrap; font-weight: 600; }
+#lang-btn:hover { background: rgba(255,255,255,0.26); }
+
+#app { display: grid; grid-template-columns: minmax(0, 1fr) 430px; height: calc(100vh - 56px); }
+#map-wrap { position: relative; min-height: 0; }
+#map { position: absolute; inset: 0; background: #dfe8ee; }
+#panel { overflow-y: auto; border-left: 1px solid var(--line); background: var(--bg); padding: 14px; }
+@media (max-width: 899px) {
+  /* Phone: nothing floats over the map. Search, then the map, then the question, then the list. */
+  header { height: auto; min-height: 50px; }
+  header h1 { font-size: 15.5px; }
+  #app { display: block; height: auto; }
+  #map-wrap { display: flex; flex-direction: column; gap: 10px; padding: 10px 10px 0; }
+  #map { position: relative; inset: auto; height: 52vh; border-radius: var(--radius); order: 2; }
+  #map-wrap .float { position: static; width: auto; box-shadow: none; border: 1px solid var(--line); }
+  #map-wrap #search-card { order: 1; }
+  #map-wrap #qbox { order: 3; }
+  #panel { border-left: 0; padding: 10px; }
+}
+
+/* ── Floating boxes over the map ── */
+.float { position: absolute; z-index: 500; background: var(--card); border-radius: var(--radius); box-shadow: var(--shadow); }
+#search-card { top: 12px; left: 12px; width: min(380px, calc(100% - 24px)); padding: 12px; }
+#search-card label { font-size: 13px; font-weight: 600; color: var(--muted); display: block; margin-bottom: 4px; }
+#search { width: 100%; padding: 9px 12px; border: 1px solid var(--line); border-radius: 8px; font-size: 15px; background: #fff; }
+#search:focus { outline: 2px solid var(--green); outline-offset: 1px; }
+#search-hint { font-size: 12.5px; color: var(--muted); margin-top: 6px; }
+#picked { margin-top: 8px; font-size: 14px; display: none; }
+#picked b { color: var(--green-dark); }
+.chips { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 8px; }
+.chip { border: 1px solid var(--line); background: #fff; border-radius: 99px; padding: 4px 10px; font-size: 12.5px; cursor: pointer; }
+.chip.on { background: var(--green); border-color: var(--green); color: #fff; }
+
+#qbox { left: 12px; bottom: 24px; width: min(360px, calc(100% - 24px)); padding: 14px; display: none; }
+#qbox.show { display: block; animation: pop .18s ease-out; }
+@keyframes pop { from { transform: translateY(8px); opacity: 0; } to { transform: none; opacity: 1; } }
+.q-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 12.5px; color: var(--muted); }
+.dots { display: flex; gap: 4px; }
+.dots i { width: 8px; height: 8px; border-radius: 50%; background: var(--line); display: block; }
+.dots i.done { background: var(--green); }
+.dots i.now { background: var(--green); box-shadow: 0 0 0 3px var(--green-soft); }
+.q-title { font-size: 15.5px; font-weight: 700; margin-top: 6px; line-height: 1.35; }
+.q-why { font-size: 12.5px; color: var(--muted); margin-top: 3px; }
+.q-opts { display: flex; flex-direction: column; gap: 6px; margin-top: 10px; }
+.q-opt { text-align: left; border: 1px solid var(--line); background: #fff; border-radius: 8px; padding: 9px 12px; cursor: pointer; font-size: 14.5px; }
+.q-opt:hover { border-color: var(--green); }
+.q-opt.on { background: var(--green-soft); border-color: var(--green); color: var(--green-dark); font-weight: 600; }
+.q-foot { display: flex; justify-content: space-between; margin-top: 10px; gap: 8px; }
+.link-btn { background: none; border: 0; color: var(--blue); cursor: pointer; font-size: 13.5px; padding: 4px 2px; }
+.link-btn:disabled { color: var(--line); cursor: default; }
+.q-sum { font-size: 13.5px; }
+.q-sum .row { display: flex; justify-content: space-between; gap: 10px; padding: 3px 0; border-bottom: 1px dashed var(--line); }
+.q-sum .row span:first-child { color: var(--muted); }
+.q-sum .row span:last-child { font-weight: 600; text-align: right; }
+#q-min { background: none; border: 0; color: var(--muted); cursor: pointer; font-size: 16px; line-height: 1; padding: 2px 4px; }
+
+.leaflet-tooltip.dist-tip { font-family: inherit; font-size: 12.5px; padding: 3px 8px; }
+
+/* ── Results panel ── */
+.card { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 14px; }
+.welcome h2 { font-size: 16px; margin-bottom: 8px; }
+.welcome ol { padding-left: 20px; font-size: 14px; color: var(--muted); }
+.welcome li { margin: 4px 0; }
+#summary { font-size: 14px; }
+.toolbar { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; margin-top: 10px; font-size: 13px; color: var(--muted); }
+.toolbar select { padding: 5px 8px; font-size: 13px; border: 1px solid var(--line); border-radius: 6px; background: #fff; }
+.toolbar label { display: inline-flex; gap: 6px; align-items: center; cursor: pointer; }
+.toolbar input { accent-color: var(--green); width: 16px; height: 16px; }
+.explain { font-size: 13px; color: var(--muted); margin-top: 8px; }
+.msg { text-align: center; color: var(--muted); padding: 30px 10px; }
+.section-label { font-size: 12px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: .6px; margin: 16px 2px 8px; }
+.applied { margin-top: 8px; display: flex; flex-wrap: wrap; gap: 5px; }
+.applied span { font-size: 12px; background: var(--green-soft); color: var(--green-dark); border-radius: 99px; padding: 1px 9px; }
+
+.v-card { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 12px 14px; margin-bottom: 8px; cursor: pointer; transition: border-color .15s, box-shadow .15s; }
+.v-card:hover, .v-card:focus { border-color: var(--green); box-shadow: 0 2px 10px rgba(47,125,50,0.1); outline: none; }
+.v-top { display: flex; justify-content: space-between; gap: 10px; align-items: baseline; }
+.v-name { font-size: 15.5px; font-weight: 700; }
+.v-dur { font-size: 12px; color: var(--muted); white-space: nowrap; }
+.v-match { display: flex; align-items: center; gap: 10px; margin-top: 6px; }
+.bar { flex: 1; height: 9px; background: var(--grey-soft); border-radius: 99px; overflow: hidden; }
+.bar i { display: block; height: 100%; background: var(--green); border-radius: 99px; }
+.v-pct { font-weight: 700; font-variant-numeric: tabular-nums; min-width: 40px; text-align: right; }
+.v-label { font-size: 12.5px; color: var(--muted); min-width: 108px; }
+.v-home { font-size: 13px; color: var(--muted); margin-top: 3px; }
+.v-home b { color: var(--ink); font-weight: 600; }
+.here { display: inline-block; background: var(--green-soft); color: var(--green); border-radius: 99px; padding: 1px 9px; font-size: 12px; font-weight: 600; }
+.v-checks { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 7px; align-items: center; }
+.warn { background: var(--amber-soft); color: var(--amber); border: 1px solid var(--amber-line); border-radius: 99px; padding: 1px 9px; font-size: 12px; font-weight: 600; }
+.ok { background: var(--green-soft); color: var(--green); border-radius: 99px; padding: 1px 9px; font-size: 12px; }
+.faint { font-size: 12px; color: var(--muted); }
+#more-btn { display: block; margin: 10px auto 0; background: #fff; border: 1px solid var(--green); color: var(--green); border-radius: 99px; padding: 7px 18px; cursor: pointer; font-weight: 600; }
+.updating { opacity: 0.5; pointer-events: none; transition: opacity .15s; }
+.foot { font-size: 12px; color: var(--muted); margin-top: 14px; }
+.err { background: #fdecea; color: #a12a1f; border-radius: 8px; padding: 8px 10px; font-size: 13px; margin-top: 8px; display: none; }
+
+/* ── Detail drawer ── */
+#overlay { position: fixed; inset: 0; background: rgba(20,30,20,0.45); opacity: 0; pointer-events: none; transition: opacity .2s; z-index: 1000; }
+#overlay.open { opacity: 1; pointer-events: auto; }
+#drawer { position: fixed; top: 0; right: 0; bottom: 0; width: min(560px, 100vw); background: var(--card); z-index: 1001; transform: translateX(100%); transition: transform .22s ease; display: flex; flex-direction: column; }
+#drawer.open { transform: none; }
+.d-head { padding: 16px; border-bottom: 1px solid var(--line); display: flex; justify-content: space-between; gap: 12px; }
+.d-head h3 { font-size: 18px; }
+.d-head .sub { font-size: 13px; color: var(--muted); }
+#d-close { border: 1px solid var(--line); background: #fff; border-radius: 8px; width: 36px; height: 36px; cursor: pointer; font-size: 18px; flex-shrink: 0; }
+#d-body { overflow-y: auto; padding: 16px; flex: 1; }
+.d-sec { font-size: 13px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: .6px; margin: 18px 0 8px; }
+.d-sec:first-child { margin-top: 0; }
+.tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.tile { background: var(--grey-soft); border-radius: 10px; padding: 10px; }
+.tile .t-l { font-size: 12px; color: var(--muted); }
+.tile .t-v { font-size: 20px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.tile.main .t-v { color: var(--green); }
+.check { border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; margin-bottom: 8px; }
+.check.flagged { border-color: var(--amber-line); background: #fffbf3; }
+.check .c-top { display: flex; justify-content: space-between; gap: 8px; align-items: baseline; flex-wrap: wrap; }
+.check .c-name { font-weight: 700; font-size: 14.5px; }
+.st { font-size: 12px; border-radius: 99px; padding: 1px 9px; font-weight: 600; white-space: nowrap; }
+.st.flagged { background: var(--amber-soft); color: var(--amber); }
+.st.passed { background: var(--green-soft); color: var(--green); }
+.st.not_applicable, .st.skip { background: var(--grey-soft); color: var(--muted); }
+.check .c-plain { font-size: 13px; color: var(--muted); margin-top: 3px; }
+.check .c-status { font-size: 13.5px; margin-top: 6px; }
+.check .c-detail { font-size: 12.5px; color: var(--muted); margin-top: 4px; }
+.check details { margin-top: 6px; font-size: 12.5px; color: var(--muted); }
+.check details summary { cursor: pointer; color: var(--blue); }
+.check details li { margin: 3px 0 0 16px; }
+table.homes { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+table.homes th { text-align: left; font-size: 12px; color: var(--muted); font-weight: 600; padding: 4px 6px; border-bottom: 1px solid var(--line); }
+table.homes td { padding: 6px; border-bottom: 1px solid var(--line); }
+table.homes .n { text-align: right; font-variant-numeric: tabular-nums; }
+.traits { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 12px; font-size: 13.5px; }
+.traits .k { color: var(--muted); }
+.unk { color: var(--muted); font-style: italic; }
+</style>
+</head>
+<body>
+
+<header>
+  <h1 data-t="title"></h1>
+  <button id="lang-btn" type="button" aria-label="Change language"></button>
+</header>
+
+<div id="app">
+  <div id="map-wrap">
+    <div id="map" role="application" aria-label="Map of India's districts"></div>
+
+    <div id="search-card" class="float">
+      <label for="search" data-t="search_label"></label>
+      <input id="search" list="district-list" autocomplete="off">
+      <datalist id="district-list"></datalist>
+      <div id="search-hint" data-t="search_hint"></div>
+      <div id="picked"></div>
+      <div class="err" id="err"></div>
+    </div>
+
+    <div id="qbox" class="float" role="dialog" aria-live="polite"></div>
+  </div>
+
+  <aside id="panel"></aside>
+</div>
+
+<div id="overlay"></div>
+<div id="drawer" role="dialog" aria-modal="true" aria-labelledby="d-title">
+  <div class="d-head">
+    <div><h3 id="d-title"></h3><div class="sub" id="d-sub"></div></div>
+    <button id="d-close" type="button" aria-label="Close">✕</button>
+  </div>
+  <div id="d-body"></div>
+</div>
+
+<script>
+// ── All interface text, English and Hindi ───────────────────────────────────
+// Check names and sentences come from the rule files (/api/rules), not from here.
+const T = {
+  en: {
+    lang_btn: "हिंदी",
+    title: "Which rice varieties suit my district?",
+    search_label: "Find your district",
+    search_ph: "Type a district name…",
+    search_hint: "…or zoom into the map and tap your district.",
+    picked: (d, s) => `Selected: <b>${d}</b>, ${s}`,
+    not_found: "No district with that name. Pick one from the list.",
+    welcome_title: "Find rice varieties for your place",
+    welcome_1: "Pick your district: type its name above the map, or zoom in and tap it.",
+    welcome_2: "We compare your district's weather and soil with the places where each variety is already grown.",
+    welcome_3: "Answer a few short questions about your field. Each answer updates the list.",
+    welcome_4: "Tap a variety to see why it matches and what weather risks to watch for.",
+    dur_all: "All", dur_short: "~90 days", dur_medium: "~120 days", dur_long: "~150 days",
+    dur_short_1: "Short duration · ~90 days", dur_medium_1: "Medium duration · ~120 days", dur_long_1: "Long duration · ~150 days",
+    q_of: (i, n) => `Question ${i} of ${n}`,
+    skip: "Skip", back: "Back", done: "Done",
+    field_title: "Your field",
+    change: "Change answers",
+    q_water: "Is your field rainfed or irrigated?", q_water_why: "An irrigated field does not suffer a dry spell.",
+    rainfed: "Rainfed", irrigated: "Irrigated",
+    q_estab: "Do you transplant seedlings or sow directly?", q_estab_why: "Transplant shock only matters for transplanted rice.",
+    transplanted: "Transplant seedlings", direct_seeded: "Sow seed directly",
+    q_sowing: "When do you usually sow, compared with the monsoon's arrival?", q_sowing_why: "This decides which weeks your crop flowers in.",
+    on_time: "With the monsoon", "1_week_late": "About 1 week later", "2_weeks_late": "About 2 weeks later",
+    q_harvest: "How long can the rice stay in your field?", q_harvest_why: "For example, if the field must be free for the next crop. Varieties that take longer are hidden.",
+    h_short: "About 3 months (~90 days)", h_medium: "About 4 months (~120 days)", h_long: "5 months or more (~150 days)",
+    q_land: "How deep does water stand in your field in the rainy season?", q_land_why: "Short plants can drown where water stands deep.",
+    l_upland: "Never stands (upland)", l_medium: "Shallow, up to the ankle (medium land)", l_lowland: "Knee-deep for weeks (low land)", l_deepwater: "Above the waist (deep water)",
+    low: "Low", medium: "Medium", high: "High", both: "Both",
+    s_need_answer: q => `Answer the question "${q}" to run this check.`,
+    not_answered: "Not answered",
+    loading: "Checking every variety for your district…",
+    summary: (n, d, s) => `<b>${n}</b> rice varieties checked for <b>${d}</b>, ${s}.`,
+    summary_here: n => ` <b>${n}</b> are already grown in your district.`,
+    summary_warn: n => ` <b>${n}</b> have at least one warning.`,
+    applied: "Using your answers:",
+    low_note: "None of the varieties in our records comes from a place very like yours, so even the best matches below are only partly similar. Treat them with care.",
+    sort: "Order:", sort_match: "Most similar place first", sort_warn: "Fewest warnings first",
+    hide_warn: "Hide varieties with warnings",
+    sec_here: "Already grown in your district", sec_rest: "Grown in places like yours",
+    grown_in: "Grown well in", grown_here: "Grown in your district",
+    very_similar: "Very similar place", similar: "Similar place", less_similar: "Less similar place",
+    no_warn_n: n => `No warning in ${n} check${n > 1 ? "s" : ""}`,
+    need_answers_n: n => `${n} check${n > 1 ? "s" : ""} wait for your answers`,
+    not_checked_n: n => `${n} check${n > 1 ? "s" : ""} not run: variety details missing`,
+    show_more: "Show more",
+    none_left: "No varieties to show. Try all durations, or include varieties with warnings.",
+    match: "Match", climate: "Weather", soil: "Soil",
+    why_match: "Why it matches",
+    explain_same: "This variety is registered for your own district.",
+    explain_match: (h, s) => `Compared with ${h}, ${s}, where this variety is grown. Weather: how often recent seasons in the two places were alike in each crop stage. Soil: how alike the soil types are.`,
+    sec_checks: "Checks for your field", sec_homes: "Where it is grown", sec_traits: "What we know about this variety",
+    home_col: "District", match_col: "Match",
+    st_flagged: "Warning", st_passed: "No problem found", st_not_applicable: "Not checked", st_skip: "Not relevant to your field",
+    s_flagged: "This risk showed up often here, in at least 40% of recent seasons. Check before choosing this variety.",
+    s_passed: "This risk did not show up often here.",
+    s_flagged_fit: "From your answer, this variety may not suit your field. Think about this before choosing it.",
+    s_passed_fit: "From your answer, this variety suits your field on this point.",
+    s_missing: l => `This variety's ${l} is not recorded, so this check could not run.`,
+    s_nodata: "There is no weather data for this check in your district.",
+    details: "Details", why_wrong: "Why this could be wrong",
+    unknown: "not recorded", tolerant: "Tolerant", moderate: "Moderate", sensitive: "Sensitive",
+    maturity: "Maturity", irrigation: "Grown as", reg: "Reg. no.",
+    footer: "Guidance from the last five years of weather and from soil maps, not a guarantee. Ask your agriculture officer or KVK before choosing. Variety details: PPV&FRA Plant Variety Journal.",
+    error: "Something went wrong. Is the server running?",
+  },
+  hi: {
+    lang_btn: "English",
+    title: "मेरे ज़िले के लिए धान की कौन-सी किस्में ठीक हैं?",
+    search_label: "अपना ज़िला खोजें",
+    search_ph: "ज़िले का नाम लिखें…",
+    search_hint: "…या नक्शे को ज़ूम करके अपने ज़िले पर टैप करें।",
+    picked: (d, s) => `चुना गया: <b>${d}</b>, ${s}`,
+    not_found: "इस नाम का कोई ज़िला नहीं मिला। सूची से चुनें।",
+    welcome_title: "अपनी जगह के लिए धान की किस्में खोजें",
+    welcome_1: "अपना ज़िला चुनें: नक्शे के ऊपर नाम लिखें, या ज़ूम करके उस पर टैप करें।",
+    welcome_2: "हम आपके ज़िले के मौसम और मिट्टी की तुलना उन जगहों से करते हैं जहाँ हर किस्म पहले से उगाई जाती है।",
+    welcome_3: "अपने खेत के बारे में कुछ छोटे सवालों के जवाब दें। हर जवाब से सूची बदलती है।",
+    welcome_4: "किसी किस्म पर टैप करके देखें कि वह क्यों मेल खाती है और किन मौसम जोखिमों का ध्यान रखना है।",
+    dur_all: "सभी", dur_short: "~90 दिन", dur_medium: "~120 दिन", dur_long: "~150 दिन",
+    dur_short_1: "कम अवधि · ~90 दिन", dur_medium_1: "मध्यम अवधि · ~120 दिन", dur_long_1: "लंबी अवधि · ~150 दिन",
+    q_of: (i, n) => `सवाल ${i} / ${n}`,
+    skip: "छोड़ें", back: "पीछे", done: "हो गया",
+    field_title: "आपका खेत",
+    change: "जवाब बदलें",
+    q_water: "आपका खेत बारिश पर निर्भर है या सिंचित?", q_water_why: "सिंचित खेत में सूखे का असर नहीं होता।",
+    rainfed: "बारिश पर निर्भर", irrigated: "सिंचित",
+    q_estab: "आप पौध की रोपाई करते हैं या सीधी बुवाई?", q_estab_why: "रोपाई का झटका सिर्फ़ रोपी गई धान में होता है।",
+    transplanted: "पौध की रोपाई", direct_seeded: "बीज की सीधी बुवाई",
+    q_sowing: "मानसून आने के मुकाबले आप आमतौर पर कब बोते हैं?", q_sowing_why: "इससे तय होता है कि फसल में फूल किन हफ़्तों में आएँगे।",
+    on_time: "मानसून के साथ", "1_week_late": "लगभग 1 हफ़्ता बाद", "2_weeks_late": "लगभग 2 हफ़्ते बाद",
+    q_harvest: "धान आपके खेत में कितने समय तक रह सकती है?", q_harvest_why: "जैसे, अगर अगली फसल के लिए खेत खाली करना हो। ज़्यादा समय लेने वाली किस्में छिप जाएँगी।",
+    h_short: "लगभग 3 महीने (~90 दिन)", h_medium: "लगभग 4 महीने (~120 दिन)", h_long: "5 महीने या ज़्यादा (~150 दिन)",
+    q_land: "बरसात में आपके खेत में पानी कितना गहरा खड़ा रहता है?", q_land_why: "जहाँ पानी गहरा खड़ा रहे, वहाँ छोटे पौधे डूब सकते हैं।",
+    l_upland: "पानी नहीं रुकता (ऊपरी ज़मीन)", l_medium: "कम, टखने तक (मध्यम ज़मीन)", l_lowland: "हफ़्तों तक घुटने तक (निचली ज़मीन)", l_deepwater: "कमर से ऊपर (गहरा पानी)",
+    low: "कम", medium: "मध्यम", high: "ज़्यादा", both: "दोनों",
+    s_need_answer: q => `यह जाँच चलाने के लिए सवाल "${q}" का जवाब दें।`,
+    need_answers_n: n => `${n} जाँच आपके जवाब का इंतज़ार कर रही है`,
+    not_answered: "जवाब नहीं दिया",
+    loading: "आपके ज़िले के लिए हर किस्म की जाँच हो रही है…",
+    summary: (n, d, s) => `<b>${d}</b>, ${s} के लिए धान की <b>${n}</b> किस्मों की जाँच हुई।`,
+    summary_here: n => ` <b>${n}</b> आपके ज़िले में पहले से उगाई जाती हैं।`,
+    summary_warn: n => ` <b>${n}</b> पर कम से कम एक चेतावनी है।`,
+    applied: "आपके जवाब लागू:",
+    low_note: "हमारे रिकॉर्ड की कोई भी किस्म आपकी जगह जैसी जगह से नहीं है, इसलिए नीचे की सबसे अच्छी किस्में भी आंशिक रूप से ही मेल खाती हैं। सावधानी से देखें।",
+    sort: "क्रम:", sort_match: "सबसे मिलती-जुलती जगह पहले", sort_warn: "सबसे कम चेतावनी पहले",
+    hide_warn: "चेतावनी वाली किस्में छिपाएँ",
+    sec_here: "आपके ज़िले में पहले से उगाई जाती हैं", sec_rest: "आपके जैसी जगहों में उगाई जाती हैं",
+    grown_in: "अच्छी उपज वाली जगह", grown_here: "आपके ज़िले में उगाई जाती है",
+    very_similar: "बहुत मिलती-जुलती जगह", similar: "मिलती-जुलती जगह", less_similar: "कम मिलती-जुलती जगह",
+    no_warn_n: n => `${n} जाँच में कोई चेतावनी नहीं`,
+    not_checked_n: n => `${n} जाँच नहीं हुई: किस्म की जानकारी नहीं`,
+    show_more: "और दिखाएँ",
+    none_left: "दिखाने के लिए कोई किस्म नहीं। सभी अवधि चुनें या चेतावनी वाली किस्में भी दिखाएँ।",
+    match: "मेल", climate: "मौसम", soil: "मिट्टी",
+    why_match: "यह क्यों मेल खाती है",
+    explain_same: "यह किस्म आपके अपने ज़िले के लिए दर्ज है।",
+    explain_match: (h, s) => `${h}, ${s} से तुलना, जहाँ यह किस्म उगाई जाती है। मौसम: फसल के हर चरण में दोनों जगहों के हाल के मौसम कितनी बार एक जैसे रहे। मिट्टी: मिट्टी के प्रकार कितने मिलते हैं।`,
+    sec_checks: "आपके खेत के लिए जाँच", sec_homes: "यह कहाँ उगाई जाती है", sec_traits: "इस किस्म के बारे में जानकारी",
+    home_col: "ज़िला", match_col: "मेल",
+    st_flagged: "चेतावनी", st_passed: "कोई समस्या नहीं मिली", st_not_applicable: "जाँच नहीं हुई", st_skip: "आपके खेत पर लागू नहीं",
+    s_flagged: "यह जोखिम यहाँ अक्सर दिखा, हाल के कम से कम 40% मौसमों में। यह किस्म चुनने से पहले जाँच लें।",
+    s_passed: "यह जोखिम यहाँ अक्सर नहीं दिखा।",
+    s_flagged_fit: "आपके जवाब के अनुसार यह किस्म आपके खेत के लिए ठीक न हो। चुनने से पहले इस पर विचार करें।",
+    s_passed_fit: "आपके जवाब के अनुसार इस बात में यह किस्म आपके खेत के लिए ठीक है।",
+    s_missing: l => `इस किस्म के लिए "${l}" की जानकारी नहीं है, इसलिए यह जाँच नहीं हो सकी।`,
+    s_nodata: "आपके ज़िले में इस जाँच के लिए मौसम का आँकड़ा नहीं है।",
+    details: "विवरण (अंग्रेज़ी में)", why_wrong: "यह गलत क्यों हो सकता है (अंग्रेज़ी में)",
+    unknown: "दर्ज नहीं", tolerant: "सहनशील", moderate: "मध्यम", sensitive: "संवेदनशील",
+    maturity: "पकने का समय", irrigation: "उगाने का तरीका", reg: "पंजीकरण सं.",
+    footer: "पिछले पाँच साल के मौसम और मिट्टी के नक्शों पर आधारित सलाह, गारंटी नहीं। चुनने से पहले कृषि अधिकारी या कृषि विज्ञान केंद्र से पूछें। किस्मों की जानकारी: PPV&FRA पादप किस्म पत्रिका।",
+    error: "कुछ गड़बड़ हुई। क्या सर्वर चल रहा है?",
+  },
+};
+
+// One question at a time, after a place is picked. `key` is the /api/recommend
+// parameter (harvest becomes `duration`); each option's label is t(prefix + value).
+// `farmVar` is the variables.json id a rule names when it needs this answer.
+const QUESTIONS = [
+  { key: "harvest", q: "q_harvest", why: "q_harvest_why", prefix: "h_", opts: ["short", "medium", "long"] },
+  { key: "water", q: "q_water", why: "q_water_why", prefix: "", opts: ["rainfed", "irrigated"], farmVar: "water_regime" },
+  { key: "land", q: "q_land", why: "q_land_why", prefix: "l_", opts: ["upland", "medium", "lowland", "deepwater"], farmVar: "land_type" },
+  { key: "establishment", q: "q_estab", why: "q_estab_why", prefix: "", opts: ["transplanted", "direct_seeded"], farmVar: "establishment_method" },
+  { key: "sowing", q: "q_sowing", why: "q_sowing_why", prefix: "", opts: ["on_time", "1_week_late", "2_weeks_late"] },
+];
+// A harvest window keeps every variety that is ready in time, so shorter classes stay in.
+const HARVEST_TO_DURATION = { "": "all", short: "short", medium: "short,medium", long: "all" };
+const PAGE = 30;
+
+const S = {
+  lang: store("lang") || "en", rules: [], places: [],   // places: [{d, s}]
+  district: "", state: "",
+  farm: { harvest: "", water: "", land: "", establishment: "", sowing: "" }, qi: 0, qMin: false,
+  data: null, shown: PAGE, sort: "match", hideWarn: false, openKey: null, pending: null,
+};
+let map, distLayer, stateLayer, selectedLayer = null;
+const layerByName = new Map();
+
+function store(k, v) {
+  try { if (v === undefined) return localStorage.getItem("advisor_" + k); localStorage.setItem("advisor_" + k, v); } catch (e) { return null; }
+}
+function t(key, ...a) { const v = (T[S.lang] || T.en)[key] ?? T.en[key] ?? key; return typeof v === "function" ? v(...a) : v; }
+function esc(s) { return String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); }
+function ruleOf(id) { return S.rules.find(r => r.id === id) || { id, short_name: id }; }
+function ruleName(id) { const r = ruleOf(id); return (S.lang === "hi" && r.short_name_hi) || r.short_name; }
+function rulePlain(id) { const r = ruleOf(id); return (S.lang === "hi" && r.plain_hi) || r.plain || ""; }
+function matchLabel(p) { return p >= 70 ? t("very_similar") : p >= 40 ? t("similar") : t("less_similar"); }
+function pct(v) { return v == null ? "—" : `${Math.round(v)}%`; }
+function placeLabel(p) { return `${p.d}, ${p.s}`; }
+
+// ── Map ─────────────────────────────────────────────────────────────────────
+const STYLE = {
+  base: { color: "#7d8f7d", weight: 0.5, fillColor: "#ffffff", fillOpacity: 0.35 },
+  hover: { color: "#2f7d32", weight: 2, fillColor: "#e8f3e6", fillOpacity: 0.7 },
+  picked: { color: "#23602a", weight: 3, fillColor: "#2f7d32", fillOpacity: 0.55 },
+  nodata: { color: "#9aa39a", weight: 0.5, fillColor: "#cfd4cf", fillOpacity: 0.5 },
+};
+
+function initMap(geo) {
+  map = L.map("map", { zoomControl: true, minZoom: 3, maxZoom: 11, zoomSnap: 0.25 }).setView([22.5, 80], 4.6);
+  map.zoomControl.setPosition("topright");
+  // Background map for finding one's place when zoomed in; the district outlines work without it.
+  L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
+    attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors · Survey of India districts',
+    maxZoom: 11, opacity: 0.55,
+  }).addTo(map);
+  distLayer = L.geoJSON(geo.districts, {
+    style: f => f.properties.d ? STYLE.base : STYLE.nodata,
+    onEachFeature: (f, layer) => {
+      const p = f.properties;
+      if (!p.d) return;
+      layerByName.set(p.d, layer);
+      layer.bindTooltip(`${esc(p.d)}<br><span style="color:#5f6b5f">${esc(p.s)}</span>`, { sticky: true, className: "dist-tip", direction: "top" });
+      layer.on({
+        mouseover: () => { if (layer !== selectedLayer) layer.setStyle(STYLE.hover); },
+        mouseout: () => { if (layer !== selectedLayer) layer.setStyle(STYLE.base); },
+        click: () => pick(p.d, p.s, true),
+      });
+    },
+  }).addTo(map);
+  stateLayer = L.geoJSON(geo.states, { style: { color: "#3c4a3c", weight: 1.4, fill: false }, interactive: false }).addTo(map);
+  map.fitBounds(distLayer.getBounds(), { paddingTopLeft: [10, 60], paddingBottomRight: [10, 10] });
+}
+
+function highlight(name, zoom) {
+  if (selectedLayer) selectedLayer.setStyle(STYLE.base);
+  selectedLayer = layerByName.get(name) || null;
+  if (!selectedLayer) return;
+  selectedLayer.setStyle(STYLE.picked).bringToFront();
+  stateLayer.bringToFront();
+  if (zoom) map.flyToBounds(selectedLayer.getBounds(), { padding: [60, 60], maxZoom: 8.5, duration: 0.8 });
+}
+
+// ── Choosing a place ────────────────────────────────────────────────────────
+function pick(d, s, zoom) {
+  S.district = d; S.state = s;
+  store("district", d); store("state", s);
+  document.getElementById("search").value = placeLabel({ d, s });
+  highlight(d, zoom);
+  renderPicked();
+  if (S.qi === 0 && !S.qMin && !QUESTIONS.some(q => S.farm[q.key])) S.qi = 0;
+  showQBox();
+  load();
+}
+function onSearch() {
+  const v = document.getElementById("search").value.trim().toLowerCase();
+  if (!v) return;
+  const hit = S.places.find(p => placeLabel(p).toLowerCase() === v) ||
+    (S.places.filter(p => p.d.toLowerCase() === v).length === 1 ? S.places.find(p => p.d.toLowerCase() === v) : null);
+  if (hit) { showError(""); pick(hit.d, hit.s, true); }
+  else if (S.places.some(p => placeLabel(p).toLowerCase().startsWith(v))) return;   // still typing
+  else showError(t("not_found"));
+}
+
+// ── The one-question box ────────────────────────────────────────────────────
+function optLabel(q, v) { return t(q.prefix + v); }
+function answerLabel(q) { return S.farm[q.key] ? optLabel(q, S.farm[q.key]) : t("not_answered"); }
+function showQBox() {
+  const box = document.getElementById("qbox");
+  if (!S.district) { box.classList.remove("show"); return; }
+  box.classList.add("show");
+  const n = QUESTIONS.length;
+  const dots = QUESTIONS.map((_, i) => `<i class="${i < S.qi ? "done" : i === S.qi ? "now" : ""}"></i>`).join("");
+  if (S.qi >= n || S.qMin) {
+    box.innerHTML = `
+      <div class="q-head"><b style="color:var(--ink);font-size:14px">${esc(t("field_title"))}</b></div>
+      <div class="q-sum" style="margin-top:6px">${QUESTIONS.map(q => `<div class="row"><span>${esc(t(q.q))}</span><span>${esc(answerLabel(q))}</span></div>`).join("")}</div>
+      <div class="q-foot"><span></span><button class="link-btn" type="button" data-act="change">${esc(t("change"))}</button></div>`;
+    return;
+  }
+  const q = QUESTIONS[S.qi];
+  box.innerHTML = `
+    <div class="q-head"><span>${esc(t("q_of", S.qi + 1, n))}</span><span class="dots">${dots}</span>
+      <button id="q-min" type="button" data-act="min" aria-label="${esc(t("done"))}">✕</button></div>
+    <div class="q-title">${esc(t(q.q))}</div>
+    <div class="q-why">${esc(t(q.why))}</div>
+    <div class="q-opts">${q.opts.map(o => `<button type="button" class="q-opt ${S.farm[q.key] === o ? "on" : ""}" data-v="${o}">${esc(optLabel(q, o))}</button>`).join("")}</div>
+    <div class="q-foot">
+      <button class="link-btn" type="button" data-act="back" ${S.qi === 0 ? "disabled" : ""}>← ${esc(t("back"))}</button>
+      <button class="link-btn" type="button" data-act="skip">${esc(t("skip"))} →</button>
+    </div>`;
+}
+document.getElementById("qbox").addEventListener("click", e => {
+  const opt = e.target.closest(".q-opt");
+  if (opt) {
+    const q = QUESTIONS[S.qi];
+    S.farm[q.key] = S.farm[q.key] === opt.dataset.v ? "" : opt.dataset.v;   // tap again to clear
+    S.qi += 1; showQBox(); load(); return;
+  }
+  const act = e.target.closest("[data-act]")?.dataset.act;
+  if (act === "back") S.qi = Math.max(0, S.qi - 1);
+  if (act === "skip") S.qi += 1;
+  if (act === "min") S.qMin = true;
+  if (act === "change") { S.qi = 0; S.qMin = false; }
+  showQBox();
+});
+
+// ── Results panel ───────────────────────────────────────────────────────────
+function farmVarIds() { return new Set(QUESTIONS.filter(q => q.farmVar).map(q => q.farmVar)); }
+// The answers the API takes (the harvest window goes separately, as `duration`).
+function farmParams() {
+  const { water, land, establishment, sowing } = S.farm;
+  return { water, land, establishment, sowing };
+}
+function renderPicked() {
+  const el = document.getElementById("picked");
+  el.style.display = S.district ? "block" : "none";
+  el.innerHTML = S.district ? t("picked", esc(S.district), esc(S.state)) : "";
+}
+
+function checkSummary(r) {
+  const warns = r.checks.filter(c => c.status === "flagged");
+  // waiting on the farmer only when every missing input is an answer (a missing trait cannot be answered)
+  const waiting = c => (c.missing || []).length > 0 && (c.missing || []).every(m => farmVarIds().has(m));
+  const notRun = r.checks.filter(c => c.status === "not_applicable" && !c.farm_skip && (c.missing || []).length && !waiting(c)).length;
+  const needAnswers = r.checks.filter(c => c.status === "not_applicable" && waiting(c)).length;
+  const passed = r.checks.filter(c => c.status === "passed").length;
+  const chips = warns.map(c => `<span class="warn">⚑ ${esc(ruleName(c.rule_id))}</span>`).join("");
+  const parts = [chips || (passed ? `<span class="ok">✓ ${esc(t("no_warn_n", passed))}</span>` : "")].filter(Boolean);
+  if (notRun) parts.push(`<span class="faint">${esc(t("not_checked_n", notRun))}</span>`);
+  if (needAnswers) parts.push(`<span class="faint">· ${esc(t("need_answers_n", needAnswers))}</span>`);
+  return parts.join(" ");
+}
+function card(r) {
+  const home = r.same_district || r.grown_here
+    ? `<span class="here">✓ ${esc(t("grown_here"))}</span>`
+    : `${esc(t("grown_in"))}: <b>${esc(r.home)}</b>, ${esc(r.home_state || "")}`;
+  return `<div class="v-card" tabindex="0" role="button" data-key="${esc(r.key)}">
+    <div class="v-top"><span class="v-name">${esc(r.name)}</span><span class="v-dur">${esc(t("dur_" + r.duration + "_1"))}</span></div>
+    <div class="v-match"><div class="bar"><i style="width:${Math.max(2, Math.min(100, r.match_pct))}%"></i></div>
+      <span class="v-pct">${pct(r.match_pct)}</span><span class="v-label">${esc(matchLabel(r.match_pct))}</span></div>
+    <div class="v-home">${home}</div>
+    <div class="v-checks">${checkSummary(r)}</div>
+  </div>`;
+}
+function visibleRows() {
+  let rows = S.data ? S.data.results.map((r, i) => ({ ...r, _i: i })) : [];
+  if (S.hideWarn) rows = rows.filter(r => !r.warnings);
+  if (S.sort === "warn") rows.sort((a, b) => (a.warnings - b.warnings) || (a._i - b._i));
+  return rows;
+}
+function renderPanel() {
+  const box = document.getElementById("panel");
+  const foot = `<div class="foot">${esc(t("footer"))}</div>`;
+  if (!S.district) {
+    box.innerHTML = `<div class="card welcome"><h2>${esc(t("welcome_title"))}</h2><ol>
+      ${[1, 2, 3, 4].map(i => `<li>${esc(t("welcome_" + i))}</li>`).join("")}</ol></div>${foot}`;
+    return;
+  }
+  if (!S.data) { box.innerHTML = `<div class="msg">${esc(t("loading"))}</div>`; return; }
+  const d = S.data, all = d.results;
+  const here = all.filter(r => r.grown_here).length, warned = all.filter(r => r.warnings).length;
+  const answered = QUESTIONS.filter(q => S.farm[q.key]);
+  const rows = visibleRows(), shown = rows.slice(0, S.shown);
+  let list = "";
+  if (S.sort === "match") {
+    const a = shown.filter(r => r.grown_here), b = shown.filter(r => !r.grown_here);
+    if (a.length) list += `<div class="section-label">${esc(t("sec_here"))}</div>` + a.map(card).join("");
+    if (b.length) list += `<div class="section-label">${esc(t("sec_rest"))}</div>` + b.map(card).join("");
+  } else list = `<div style="height:10px"></div>` + shown.map(card).join("");
+  box.innerHTML = `
+    <div class="card">
+      <div id="summary">${t("summary", all.length, esc(d.district), esc(d.state || ""))}${here ? t("summary_here", here) : ""}${t("summary_warn", warned)}</div>
+      ${answered.length ? `<div class="applied"><span style="background:none;color:var(--muted);padding:1px 0">${esc(t("applied"))}</span>${answered.map(q => `<span>${esc(optLabel(q, S.farm[q.key]))}</span>`).join("")}</div>` : ""}
+      ${!here && all.length && all[0].match_pct < 40 ? `<div class="explain">${esc(t("low_note"))}</div>` : ""}
+      <div class="toolbar">
+        <label>${esc(t("sort"))}<select id="sort-sel">
+          <option value="match" ${S.sort === "match" ? "selected" : ""}>${esc(t("sort_match"))}</option>
+          <option value="warn" ${S.sort === "warn" ? "selected" : ""}>${esc(t("sort_warn"))}</option></select></label>
+        <label><input type="checkbox" id="hide-warn" ${S.hideWarn ? "checked" : ""}> ${esc(t("hide_warn"))}</label>
+      </div>
+    </div>
+    ${list || `<div class="msg">${esc(t("none_left"))}</div>`}
+    ${rows.length > S.shown ? `<button id="more-btn" type="button">${esc(t("show_more"))} (${rows.length - S.shown})</button>` : ""}
+    ${foot}`;
+}
+
+async function load() {
+  if (!S.district) { S.data = null; renderPanel(); return; }
+  const panel = document.getElementById("panel");
+  if (S.data && S.data.district === S.district) panel.classList.add("updating");   // same place: dim, keep the list
+  else { S.data = null; renderPanel(); }
+  S.shown = PAGE; showError("");
+  const p = new URLSearchParams({ district: S.district, ...farmParams(), duration: HARVEST_TO_DURATION[S.farm.harvest || ""] });
+  const want = p.toString(); S.pending = want;
+  try {
+    const res = await fetch(`api/recommend?${p}`);
+    const data = await res.json();
+    if (S.pending !== want) return;           // a newer request replaced this one
+    if (!res.ok) throw new Error(data.detail || "");
+    S.data = data; renderPanel();
+  } catch (e) { showError(t("error") + (e.message ? ` (${e.message})` : "")); }
+  finally { if (S.pending === want) panel.classList.remove("updating"); }
+}
+function showError(m) { const el = document.getElementById("err"); el.textContent = m; el.style.display = m ? "block" : "none"; }
+
+// ── Detail drawer ───────────────────────────────────────────────────────────
+function statusOf(c) { return c.farm_skip ? "skip" : c.status; }
+function checkHtml(c) {
+  const r = ruleOf(c.rule_id), st = statusOf(c);
+  let sentence = "", detail = "";
+  if (st === "flagged") { sentence = r.uses_weather === false ? t("s_flagged_fit") : t("s_flagged"); detail = c.reason || ""; }
+  else if (st === "passed" && r.uses_weather === false) sentence = t("s_passed_fit");
+  else if (st === "passed") sentence = t("s_passed");
+  else if (st === "skip") sentence = (S.lang === "hi" && r.farm_context?.reason_hi) || r.farm_context?.reason || c.reason || "";
+  else {
+    const askFor = (c.missing || []).map(m => QUESTIONS.find(q => q.farmVar === m)).filter(Boolean);
+    const miss = (c.missing || []).filter(m => !farmVarIds().has(m)).map(m => { const q = (r.requires || []).find(x => x.id === m) || { label: m };
+      return ((S.lang === "hi" && q.label_hi) || q.label).toLowerCase(); });
+    sentence = miss.length ? t("s_missing", miss.join(S.lang === "hi" ? " और " : " and "))
+      : askFor.length ? t("s_need_answer", t(askFor[0].q)) : t("s_nodata");
+  }
+  const caveats = st === "flagged" && r.caveats?.length
+    ? `<details><summary>${esc(t("why_wrong"))}</summary><ul>${r.caveats.map(x => `<li>${esc(x)}</li>`).join("")}</ul></details>` : "";
+  return `<div class="check ${st}">
+    <div class="c-top"><span class="c-name">${esc(ruleName(c.rule_id))}</span><span class="st ${st}">${esc(t("st_" + st))}</span></div>
+    <div class="c-plain">${esc(rulePlain(c.rule_id))}</div>
+    <div class="c-status">${esc(sentence)}</div>
+    ${detail ? `<div class="c-detail">${esc(t("details"))}: ${esc(detail)}</div>` : ""}
+    ${caveats}
+  </div>`;
+}
+async function openVariety(key) {
+  S.openKey = key;
+  document.getElementById("overlay").classList.add("open");
+  document.getElementById("drawer").classList.add("open");
+  const row = (S.data?.results || []).find(r => r.key === key);
+  document.getElementById("d-title").textContent = row ? row.name : key;
+  document.getElementById("d-sub").textContent = row ? t("dur_" + row.duration + "_1") : "";
+  const body = document.getElementById("d-body");
+  body.innerHTML = `<div class="faint">${esc(t("loading"))}</div>`;
+  const p = new URLSearchParams({ key, district: S.district, ...farmParams() });
+  try {
+    const res = await fetch(`api/variety?${p}`);
+    const v = await res.json();
+    if (!res.ok) throw new Error(v.detail || "");
+    if (S.openKey !== key) return;
+    const best = row || v.homes[0] || {};
+    const explain = best.same_district || best.grown_here ? t("explain_same") : t("explain_match", esc(best.home), esc(best.home_state || ""));
+    const homes = v.homes.map(h => `<tr><td>${esc(h.home)}, ${esc(h.home_state || "")}</td><td class="n">${pct(h.climate_pct)}</td><td class="n">${pct(h.soil_pct)}</td><td class="n"><b>${pct(h.match_pct)}</b></td></tr>`).join("");
+    const val = x => x == null ? `<span class="unk">${esc(t("unknown"))}</span>` : esc((T[S.lang] || T.en)[String(x).toLowerCase()] || x);
+    const traits = Object.values(v.traits).map(x => `<div class="k">${esc((S.lang === "hi" && x.label_hi) || x.label)}</div><div>${val(x.value)}</div>`).join("") +
+      [["maturity", v.info.maturity], ["reg", v.info.reg_no]].map(([k, x]) =>
+        `<div class="k">${esc(t(k))}</div><div>${x == null ? `<span class="unk">${esc(t("unknown"))}</span>` : esc(x)}</div>`).join("");
+    body.innerHTML = `
+      <div class="d-sec">${esc(t("why_match"))}</div>
+      <div class="tiles">
+        <div class="tile main"><div class="t-l">${esc(t("match"))}</div><div class="t-v">${pct(best.match_pct)}</div></div>
+        <div class="tile"><div class="t-l">${esc(t("climate"))}</div><div class="t-v">${pct(best.climate_pct)}</div></div>
+        <div class="tile"><div class="t-l">${esc(t("soil"))}</div><div class="t-v">${pct(best.soil_pct)}</div></div>
+      </div>
+      <div class="explain">${explain}</div>
+      <div class="d-sec">${esc(t("sec_checks"))}</div>
+      ${v.checks.map(checkHtml).join("")}
+      ${v.homes.length > 1 ? `<div class="d-sec">${esc(t("sec_homes"))}</div>
+        <table class="homes"><thead><tr><th>${esc(t("home_col"))}</th><th class="n">${esc(t("climate"))}</th><th class="n">${esc(t("soil"))}</th><th class="n">${esc(t("match_col"))}</th></tr></thead><tbody>${homes}</tbody></table>` : ""}
+      <div class="d-sec">${esc(t("sec_traits"))}</div>
+      <div class="traits">${traits}</div>`;
+  } catch (e) { body.innerHTML = `<div class="err" style="display:block">${esc(t("error"))}</div>`; }
+}
+function closeDrawer() {
+  S.openKey = null;
+  document.getElementById("overlay").classList.remove("open");
+  document.getElementById("drawer").classList.remove("open");
+}
+
+// ── Language and events ─────────────────────────────────────────────────────
+function applyText() {
+  document.documentElement.lang = S.lang;
+  document.querySelectorAll("[data-t]").forEach(el => { el.textContent = t(el.dataset.t); });
+  document.getElementById("lang-btn").textContent = t("lang_btn");
+  document.getElementById("search").placeholder = t("search_ph");
+  renderPicked(); showQBox(); renderPanel();
+  if (S.openKey) openVariety(S.openKey);
+}
+
+document.getElementById("lang-btn").addEventListener("click", () => { S.lang = S.lang === "en" ? "hi" : "en"; store("lang", S.lang); applyText(); });
+document.getElementById("search").addEventListener("change", onSearch);
+document.getElementById("search").addEventListener("keydown", e => { if (e.key === "Enter") onSearch(); });
+document.getElementById("panel").addEventListener("click", e => {
+  if (e.target.id === "more-btn") { S.shown += PAGE; renderPanel(); return; }
+  const c = e.target.closest(".v-card"); if (c) openVariety(c.dataset.key);
+});
+document.getElementById("panel").addEventListener("keydown", e => {
+  const c = e.target.closest(".v-card"); if (c && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); openVariety(c.dataset.key); }
+});
+document.getElementById("panel").addEventListener("change", e => {
+  if (e.target.id === "sort-sel") { S.sort = e.target.value; S.shown = PAGE; renderPanel(); }
+  if (e.target.id === "hide-warn") { S.hideWarn = e.target.checked; S.shown = PAGE; renderPanel(); }
+});
+document.getElementById("overlay").addEventListener("click", closeDrawer);
+document.getElementById("d-close").addEventListener("click", closeDrawer);
+document.addEventListener("keydown", e => { if (e.key === "Escape") closeDrawer(); });
+
+async function init() {
+  applyText();
+  try {
+    const [geo, rules, dists] = await Promise.all([
+      fetch("api/map").then(x => x.json()), fetch("api/rules").then(x => x.json()), fetch("api/districts").then(x => x.json())]);
+    S.rules = rules;
+    S.places = Object.entries(dists).flatMap(([s, ds]) => ds.map(d => ({ d, s })));
+    document.getElementById("district-list").innerHTML = S.places.map(p => `<option value="${esc(placeLabel(p))}">`).join("");
+    initMap(geo);
+  } catch (e) { showError(t("error")); return; }
+  const d = store("district"), s = store("state");
+  if (d && S.places.some(p => p.d === d && p.s === s)) pick(d, s, true);
+  else applyText();
+}
+init();
+</script>
+</body>
+</html>

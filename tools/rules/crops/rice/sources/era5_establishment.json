@@ -1,0 +1,22 @@
+{
+  "id": "era5_establishment",
+  "loader": "csv_vector",
+  "grain": "vector",
+  "kind": "establishment weather",
+  "name": "Heat and humidity in the establishment stage",
+  "description": "Highest weekly maximum temperature and mean relative humidity over the establishment stage (s1). Built by tools/era5/build_establishment.py from era5/weekly_soi; no Earth Engine needed.",
+  "path": "era5/establishment_soi/establishment_{year}_{duration}_{crop}_on{offset}.csv",
+  "key": "ADM2_CODE",
+  "provides": {
+    "s1_temp_max_C": {
+      "unit": "C",
+      "stage": "s1",
+      "description": "Highest weekly maximum temperature in the establishment stage"
+    },
+    "s1_rh_pct": {
+      "unit": "%",
+      "stage": "s1",
+      "description": "Mean relative humidity in the establishment stage"
+    }
+  }
+}

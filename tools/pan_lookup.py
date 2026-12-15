@@ -327,6 +327,17 @@ def load_gaul_district_lookup() -> dict[int, dict[str, Any]]:
     return lookup
 
 
+def load_soi_district_lookup() -> dict[int, dict[str, Any]]:
+    """Survey of India district boundaries (tools/export_soi_boundaries.py),
+    keyed by ADM2_CODE = LGD district code — the identity of the SOI climate
+    stage features and soil clusters. Same shape as load_gaul_district_lookup()."""
+    data = json.loads((ROOT / "geodata" / "SOI_district_india.geojson").read_text(encoding="utf-8"))
+    return {int(feat["properties"]["ADM2_CODE"]): {"district": feat["properties"]["ADM2_NAME"],
+                                                   "state": feat["properties"]["ADM1_NAME"],
+                                                   "geometry": feat["geometry"]}
+            for feat in data["features"]}
+
+
 def load_tehsil_lookup() -> dict[tuple[str, str], list[dict[str, Any]]]:
     data = json.loads((ROOT / "geodata" / "SOI_tehsil.geojson").read_text(encoding="utf-8"))
     lookup: dict[tuple[str, str], list[dict[str, Any]]] = {}

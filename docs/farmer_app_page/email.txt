@@ -1,0 +1,18 @@
+Subject: Farmer app: rice varieties ranked for a district (screenshots attached)
+
+Dear Sir,
+
+I have built a simple farmer-facing page on top of our district scoring. It answers one question: "Which rice varieties suit my district?"
+
+- The farmer picks a district on a map of India (or types its name).
+- All 614 rice varieties we can place are ranked by how closely their home districts match that district in weather (last 5 years) and soil, using the same scoring as District Scoring.
+- Up to five short questions (harvest window, rainfed or irrigated, water depth, transplanting, sowing time) add warnings with plain reasons. For example, in Cuttack, answering "rainfed" and "low land" gives 543 of the 614 varieties a warning such as "Rain may end before harvest" or "Too short for deep water".
+- Tapping a variety shows why it matches and each check in detail. The page works on a phone and in Hindi.
+
+The attached page has screenshots of the full flow and a short note on how it works and its current limits (for example, heat and drought tolerance are recorded for only a few varieties, and the Hindi still needs checking by a native speaker).
+
+I would be happy to show it live whenever convenient.
+
+Regards,
+Shreshth Verma
+2025MCS2094

@@ -1,0 +1,109 @@
+{
+  "id": "dry_before_flowering",
+  "version": 1,
+  "enabled": true,
+  "name": "Flag districts that are dry in the weeks before flowering",
+  "short_name": "Dry spell before flowering",
+  "plain": "Warns where the weeks just before flowering are often short of rain or soil water. A water shortage then means fewer grains.",
+  "short_name_hi": "फूल आने से पहले सूखा",
+  "plain_hi": "जहाँ फूल आने से ठीक पहले के हफ़्तों में अक्सर बारिश या मिट्टी की नमी कम रहती है, वहाँ चेतावनी देता है। उस समय पानी की कमी से दाने कम बनते हैं।",
+  "farm_context": {"skip_when": {"water_regime": ["irrigated"]}, "reason": "Your field is irrigated, so a dry spell before flowering does not apply.", "reason_hi": "आपका खेत सिंचित है, इसलिए फूल आने से पहले का सूखा लागू नहीं होता।"},
+  "description": "Water shortage in the weeks before flowering cuts fertility and grain set. A variety that is not drought tolerant is flagged where the district is often dry over panicle initiation and booting, by rainfall or by soil moisture.",
+  "confidence": "low",
+  "card": "rice__drought__pre_flowering__001",
+  "applies_to": {
+    "crop": [
+      "rice"
+    ]
+  },
+  "variety": [
+    "drought_class",
+    "stem_class"
+  ],
+  "requires": [
+    "drought_class"
+  ],
+  "params": {
+    "min_rain_mm_by_duration": {
+      "short": 210.0,
+      "medium": 225.0,
+      "long": 210.0
+    },
+    "max_soil_moisture_by_duration": {
+      "short": 0.327,
+      "medium": 0.351,
+      "long": 0.343
+    },
+    "min_share_of_vectors": 0.4
+  },
+  "uses": [
+    {
+      "signal": "drought_not_tolerant",
+      "as": "drought_at_risk"
+    },
+    {
+      "signal": "pre_flowering_dry_share",
+      "as": "dry_rain_share",
+      "with": {
+        "min_rain_mm_by_duration": {
+          "var": "params.min_rain_mm_by_duration"
+        }
+      }
+    },
+    {
+      "signal": "pre_flowering_soil_dry_share",
+      "as": "dry_soil_share",
+      "with": {
+        "max_soil_moisture_by_duration": {
+          "var": "params.max_soil_moisture_by_duration"
+        }
+      }
+    },
+    {
+      "signal": "pre_flowering_rain_mean",
+      "as": "mean_pre_rain"
+    },
+    {
+      "signal": "stem_is_tall",
+      "as": "is_tall",
+      "optional": true
+    }
+  ],
+  "decision": {
+    "when": {
+      "and": [
+        {
+          "var": "drought_at_risk"
+        },
+        {
+          "or": [
+            {
+              "ge": [
+                {
+                  "var": "dry_rain_share"
+                },
+                {
+                  "var": "params.min_share_of_vectors"
+                }
+              ]
+            },
+            {
+              "ge": [
+                {
+                  "var": "dry_soil_share"
+                },
+                {
+                  "var": "params.min_share_of_vectors"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "effect": {
+      "type": "flag",
+      "reason": "Dry before flowering ({drought_class} drought tolerance): rain below the cut-off in {dry_rain_share:.0%} of recent year/sowing cases and soil moisture in the driest fifth in {dry_soil_share:.0%} (mean rain {mean_pre_rain:.0f} mm)"
+    }
+  }
+}

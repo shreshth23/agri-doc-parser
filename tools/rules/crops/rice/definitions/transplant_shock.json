@@ -1,0 +1,58 @@
+{
+  "id": "transplant_shock",
+  "version": 1,
+  "enabled": true,
+  "name": "Flag districts with hot, dry air just after planting",
+  "short_name": "Hot, dry air after planting",
+  "plain": "Warns where the weeks after transplanting are often very hot with dry air, so young plants struggle to settle. Works for every variety.",
+  "short_name_hi": "रोपाई के बाद गर्म, सूखी हवा",
+  "plain_hi": "जहाँ रोपाई के बाद के हफ़्तों में अक्सर बहुत गर्मी और सूखी हवा होती है, वहाँ चेतावनी देता है, जिससे छोटे पौधों को जमने में मुश्किल होती है। हर किस्म पर लागू।",
+  "farm_context": {"skip_when": {"establishment_method": ["direct_seeded"]}, "reason": "You sow directly, so transplant shock does not apply.", "reason_hi": "आप सीधी बुवाई करते हैं, इसलिए रोपाई का झटका लागू नहीं होता।"},
+  "description": "High temperature with low humidity at transplanting lengthens transplant shock and raises seedling deaths. A district is flagged when its establishment stage is both hot and dry in too many recent seasons. It applies to transplanted rice and needs no variety trait.",
+  "confidence": "low",
+  "card": "rice__establishment__transplant_shock__001",
+  "applies_to": {
+    "crop": [
+      "rice"
+    ]
+  },
+  "params": {
+    "tmax_c": 36.0,
+    "rh_pct": 45.0,
+    "min_share_of_vectors": 0.4
+  },
+  "uses": [
+    {
+      "signal": "establishment_hot_dry_share",
+      "as": "hot_dry_share",
+      "with": {
+        "tmax_c": {
+          "var": "params.tmax_c"
+        },
+        "rh_pct": {
+          "var": "params.rh_pct"
+        }
+      }
+    },
+    {
+      "signal": "establishment_tmax_peak",
+      "as": "peak_tmax_c"
+    }
+  ],
+  "decision": {
+    "when": {
+      "ge": [
+        {
+          "var": "hot_dry_share"
+        },
+        {
+          "var": "params.min_share_of_vectors"
+        }
+      ]
+    },
+    "effect": {
+      "type": "flag",
+      "reason": "Hot, dry air after planting: above 36C with humidity below 45% in {hot_dry_share:.0%} of recent year/sowing cases (peak {peak_tmax_c:.1f}C). Applies to transplanted rice"
+    }
+  }
+}

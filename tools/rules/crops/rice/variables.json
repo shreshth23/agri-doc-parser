@@ -1,0 +1,1898 @@
+{
+  "version": 1,
+  "crop": "rice",
+  "description": "Every variable the rice filters may use. A = measurements we hold; V = variety traits; B = threshold known, value fills itself, farmer may correct; C = only a farmer can supply it. Not read by the rule engine yet: catalog.py scans only sources/, attributes/, signals/ and definitions/. Readable version: docs/variable_schema.html (docs/build_variable_schema.py).",
+  "policy": {
+    "precedence": [
+      "farmer_measured",
+      "farmer_reported",
+      "dataset"
+    ],
+    "farmer_scope": "A farmer answer applies to that farm's request only and never changes district data.",
+    "missing": "Missing means unknown: the filter reports not_applicable, never a pass or a default.",
+    "soil_score": "A farmer's soil correction changes filter inputs only. The K = 25 soil similarity score keeps using SoilGrids, because it needs all 20 soil features."
+  },
+  "readiness_values": {
+    "ready": "Value already exists in our files",
+    "local_rebuild": "Can be computed from files we hold; no Earth Engine needed",
+    "new_export": "Needs a new Earth Engine export",
+    "farmer_only": "No dataset; asked from the farmer",
+    "held_back": "Kept on record but not used, for the reason given"
+  },
+  "threshold_status_values": {
+    "published": "Stated in a paper we hold",
+    "secondhand": "Known only through another document; primary source not checked",
+    "calibrated": "Set from our own data, not published",
+    "needs_citation": "Common agronomy value, not in our sources; rule stays off until cited",
+    "none": "No threshold"
+  },
+  "variables": [
+    {
+      "id": "era5_stage_features",
+      "description": "Climate for each growth stage of each district, for every year and three sowing cases. This is what climate similarity is scored on.",
+      "group": "A",
+      "name": "ERA5-Land stage features",
+      "grain": "vector",
+      "readiness": "ready",
+      "default_source": "era5/stage_features_soi/era5_stage_features_{year}_{duration}_rice_on{offset}.csv, 2013-2025",
+      "columns": {
+        "stage_files": [
+          "s3_rainfall_mm",
+          "s4_rainfall_mm",
+          "s3_soil_moisture",
+          "s4_soil_moisture",
+          "s5_temp_max_C",
+          "s5_heat_stress_days",
+          "s5_rainfall_mm",
+          "s5_relative_humidity",
+          "s5_soil_moisture",
+          "s5_temp_mean_C",
+          "s5_water_balance_mm",
+          "s6_temp_mean_C",
+          "s6_GDD",
+          "s6_solar_MJ",
+          "season_rainfall_mm",
+          "season_water_balance_mm",
+          "monsoon_onset_week",
+          "onset_offset"
+        ]
+      }
+    },
+    {
+      "id": "era5_weekly",
+      "description": "The weekly climate that the stage features are built from. It also holds night temperature, wind and dry spells, which the stage files leave out.",
+      "group": "A",
+      "name": "ERA5-Land weekly values",
+      "grain": "district x week",
+      "readiness": "ready",
+      "default_source": "era5/weekly_soi/ERA5_weekly_{year}.csv, 2013-2025",
+      "columns": {
+        "weekly_files": [
+          "weekly_temp_max_C",
+          "weekly_temp_min_C",
+          "weekly_rh_pct",
+          "weekly_wind_speed_mps",
+          "mai",
+          "longest_dry_spell",
+          "heavy_rain_days"
+        ]
+      }
+    },
+    {
+      "id": "soilgrids_features",
+      "description": "Clay, sand, silt, pH, organic carbon, nitrogen, CEC and bulk density from SoilGrids, at 250 m.",
+      "group": "A",
+      "name": "SoilGrids properties",
+      "grain": "district (cluster shares x centroids) or 250 m pixel",
+      "readiness": "ready",
+      "default_source": "soil/global_clusters/rice_short_kharif_soi_centroids.json and norm_stats; pixels in soil_data/soi-data/soilgrids_all_soi_*.csv",
+      "caveats": [
+        "SoilGrids has no electrical conductivity or sodicity."
+      ]
+    },
+    {
+      "id": "soil_cluster_shares",
+      "description": "How much of a district falls in each of the 25 national soil clusters. Used for soil similarity.",
+      "group": "A",
+      "name": "Soil cluster share vector (K = 25)",
+      "grain": "district",
+      "readiness": "ready",
+      "default_source": "soil/global_clusters/rice_short_kharif_soi_district_labels_full.json"
+    },
+    {
+      "id": "solar_daylight",
+      "description": "Day length and sunrise time for each stage, calculated from the district's position and the dates.",
+      "group": "A",
+      "name": "Day length and sunrise per stage",
+      "grain": "vector",
+      "readiness": "ready",
+      "default_source": "Computed: tools/rules/loaders/solar.py"
+    },
+    {
+      "id": "stage_calendar",
+      "description": "Which days after sowing count as which growth stage, for 90, 120 and 150-day rice.",
+      "group": "A",
+      "name": "Growth-stage day windows for 90/120/150-day rice",
+      "grain": "crop config",
+      "readiness": "ready",
+      "default_source": "tools/era5/crops/rice_{short,medium,long}_kharif.json"
+    },
+    {
+      "id": "district_location",
+      "description": "The district's LGD code, name, state and centre point. All data is joined on the code.",
+      "group": "A",
+      "name": "District code, name, state and centroid",
+      "grain": "district",
+      "readiness": "ready",
+      "default_source": "geodata/SOI_district_india.geojson, keyed by LGD code"
+    },
+    {
+      "id": "heat_class",
+      "description": "How well the variety tolerates heat at flowering. It picks the temperature limit used by the heat filter.",
+      "group": "V",
+      "name": "Heat tolerance class",
+      "type": "category",
+      "allowed": [
+        "tolerant",
+        "moderate",
+        "sensitive"
+      ],
+      "readiness": "ready",
+      "paths": [
+        "agronomic_attributes.tolerance_heat",
+        "agronomic_attributes.tolerance_temperature"
+      ],
+      "caveats": [
+        "tolerance_temperature can mean cold; used as a fallback only.",
+        "PPV&FRA gives these labels no temperature meaning."
+      ]
+    },
+    {
+      "id": "tolerance_drought",
+      "attribute": "drought_class",
+      "description": "How well the variety tolerates water shortage. Decides whether a dry site matters for it.",
+      "group": "V",
+      "name": "Drought tolerance class",
+      "type": "category",
+      "allowed": [
+        "tolerant",
+        "moderate",
+        "sensitive"
+      ],
+      "readiness": "ready",
+      "paths": [
+        "agronomic_attributes.tolerance_drought"
+      ]
+    },
+    {
+      "id": "tolerance_salinity",
+      "description": "How well the variety tolerates salty soil. Compared with the farmer's soil test or salt symptoms.",
+      "group": "V",
+      "name": "Salinity tolerance class",
+      "type": "category",
+      "allowed": [
+        "tolerant",
+        "moderate",
+        "sensitive"
+      ],
+      "readiness": "ready",
+      "paths": [
+        "agronomic_attributes.tolerance_salinity"
+      ]
+    },
+    {
+      "id": "tolerance_water_stagnation",
+      "description": "How well the variety tolerates standing water. Compared with how long the farmer's field floods.",
+      "group": "V",
+      "name": "Water stagnation tolerance class",
+      "type": "category",
+      "allowed": [
+        "tolerant",
+        "moderate",
+        "sensitive"
+      ],
+      "readiness": "ready",
+      "paths": [
+        "agronomic_attributes.tolerance_water_stagnation"
+      ]
+    },
+    {
+      "id": "tolerance_frost",
+      "attribute": "cold_class",
+      "description": "How well the variety tolerates cold or frost. Compared with cold nights and the farmer's cold report.",
+      "group": "V",
+      "name": "Frost or cold tolerance class",
+      "type": "category",
+      "allowed": [
+        "tolerant",
+        "moderate",
+        "sensitive"
+      ],
+      "readiness": "ready",
+      "paths": [
+        "agronomic_attributes.tolerance_frost"
+      ]
+    },
+    {
+      "id": "stem_class",
+      "description": "How tall the plant grows, from very short to very long. Tall plants cope better with deep water and worse with drought.",
+      "group": "V",
+      "name": "Stem length class",
+      "type": "category",
+      "readiness": "ready",
+      "paths": [
+        "dus_grouping.stem_length_excluding_panicles",
+        "dus_grouping.stem_length_excluding_panicle_excluding_floating_rice"
+      ]
+    },
+    {
+      "id": "flowering_timing",
+      "description": "When the variety flowers, as days from sowing or a heading class. Tells us which weeks count as flowering.",
+      "group": "V",
+      "name": "Days to flowering, or heading class",
+      "readiness": "ready",
+      "paths": [
+        "agronomic_attributes.days_to_flowering",
+        "dus_grouping.time_of_heading"
+      ]
+    },
+    {
+      "id": "aroma",
+      "description": "Whether the grain is aromatic. Recorded for aromatic-type checks; no filter uses it in the first version.",
+      "group": "V",
+      "name": "Grain aroma",
+      "type": "category",
+      "readiness": "ready",
+      "paths": [
+        "dus_grouping.decorticated_grain_aroma",
+        "dus_grouping.decorticated_grains_aroma"
+      ]
+    },
+    {
+      "id": "season",
+      "description": "The seasons the variety is meant for: Kharif, Rabi or Zaid.",
+      "group": "V",
+      "name": "Season",
+      "type": "category",
+      "readiness": "ready",
+      "paths": [
+        "season"
+      ]
+    },
+    {
+      "id": "maturity",
+      "description": "Early, medium or late maturity. Helps match the variety to a duration class.",
+      "group": "V",
+      "name": "Maturity class",
+      "type": "category",
+      "readiness": "ready",
+      "paths": [
+        "maturity"
+      ]
+    },
+    {
+      "id": "irrigation",
+      "attribute": "irrigation_class",
+      "description": "Whether the variety is meant for irrigated land, rainfed land or both. Matched against the farmer's water regime.",
+      "group": "V",
+      "name": "Irrigated or rainfed",
+      "type": "category",
+      "readiness": "ready",
+      "paths": [
+        "irrigation"
+      ]
+    },
+    {
+      "id": "soil_fertility",
+      "attribute": "fertility_need",
+      "description": "The fertility level the variety is suited to. Matched against the farmer's field fertility.",
+      "group": "V",
+      "name": "Soil fertility suitability",
+      "type": "category",
+      "readiness": "ready",
+      "paths": [
+        "soil_fertility"
+      ]
+    },
+    {
+      "id": "pest_disease_resistance",
+      "description": "The pests and diseases the variety resists or is susceptible to. Matched against the farmer's local problems.",
+      "group": "V",
+      "name": "Pest and disease resistance lists",
+      "type": "object",
+      "readiness": "ready",
+      "paths": [
+        "agronomic_attributes.pest_disease_resistance"
+      ]
+    },
+    {
+      "id": "flowering_day",
+      "description": "Our best estimate of the day the variety flowers, taken from the most reliable source available.",
+      "group": "V",
+      "name": "Resolved flowering day",
+      "unit": "days from sowing",
+      "readiness": "local_rebuild",
+      "paths": [],
+      "default_source": "First available: farmer's flowering_date_observed, days_to_flowering, heading class band (Deepika & Devaraju 2023), the duration class's s5 window",
+      "caveats": [
+        "The first version maps a variety to its nearest duration class, because stage files hold only three calendars."
+      ]
+    },
+    {
+      "id": "flowering_tmax_c",
+      "description": "The hottest day during flowering. Heat at flowering makes spikelets sterile, so this is the main heat check.",
+      "group": "B",
+      "tier": "usable_first",
+      "name": "Peak daily Tmax in the flowering window",
+      "unit": "C",
+      "type": "number",
+      "stage": "s5",
+      "grain": "vector",
+      "readiness": "ready",
+      "default_source": "s5_temp_max_C",
+      "threshold": {
+        "direction": "above",
+        "by_trait": {
+          "heat_class": {
+            "sensitive": 33,
+            "moderate": 36,
+            "tolerant": 39
+          }
+        },
+        "general_warning": 35,
+        "citation": "Satake & Yoshida 1978, via Deb et al. 2024",
+        "status": "secondhand"
+      },
+      "pairs_with": [
+        "heat_class"
+      ],
+      "filters": [
+        1,
+        3
+      ],
+      "farmer_input": {
+        "question": "Do you usually see very hot days when the crop flowers?",
+        "kind": "farmer_reported"
+      },
+      "caveats": [
+        "District-mean ERA5 smooths field extremes.",
+        "Daily Tmax is a proxy for temperature at the hour of flowering."
+      ]
+    },
+    {
+      "id": "anthesis_tmax_c",
+      "description": "The hottest reading in the hours flowers are open (09:30-11:30 IST) during flowering. The heat filter uses this rather than the day's maximum, which comes after the flowers close.",
+      "group": "B",
+      "tier": "usable_first",
+      "name": "Peak temperature in the flowering hours",
+      "unit": "C",
+      "type": "number",
+      "stage": "s5",
+      "grain": "vector",
+      "readiness": "ready",
+      "default_source": "s5_anthesis_tmax_C (era5/anthesis_soi, built by tools/era5/build_anthesis.py from hourly ERA5-Land)",
+      "threshold": {
+        "direction": "above",
+        "by_trait": {
+          "heat_class": {
+            "sensitive": 33,
+            "moderate": 36,
+            "tolerant": 39
+          }
+        },
+        "citation": "Satake & Yoshida 1978, via Deb et al. 2024; window from Deb 2022 flower-opening data",
+        "status": "secondhand"
+      },
+      "pairs_with": [
+        "heat_class"
+      ],
+      "filters": [
+        1
+      ],
+      "farmer_input": {
+        "question": "Do you usually see very hot mornings when the crop flowers?",
+        "kind": "farmer_reported"
+      },
+      "caveats": [
+        "The window comes from landrace observations, mostly at one Odisha farm.",
+        "Hourly ERA5-Land has no value for Mahe in 2024-2025, nor for Diu and Lakshadweep."
+      ]
+    },
+    {
+      "id": "pre_flowering_rainfall_mm",
+      "description": "Rain during panicle initiation and booting. Water shortage in the weeks before flowering cuts grain set.",
+      "group": "B",
+      "tier": "usable_first",
+      "name": "Rainfall before flowering",
+      "unit": "mm",
+      "type": "number",
+      "stage": "s3+s4",
+      "grain": "vector",
+      "readiness": "ready",
+      "default_source": "s3_rainfall_mm + s4_rainfall_mm",
+      "threshold": {
+        "direction": "below",
+        "by_duration": {
+          "short": 210,
+          "medium": 225,
+          "long": 210
+        },
+        "citation": "Our p20 cut-offs; window from Subiramaniyan et al. 2024 (preprint)",
+        "status": "calibrated"
+      },
+      "pairs_with": [
+        "tolerance_drought",
+        "stem_class"
+      ],
+      "filters": [
+        2,
+        3
+      ],
+      "caveats": [
+        "s3 + s4 is wider than the 20-10 days before flowering in the paper."
+      ]
+    },
+    {
+      "id": "pre_flowering_soil_moisture",
+      "description": "How wet the topsoil is in the same weeks. It is closer to what the plant experiences than rainfall alone.",
+      "group": "B",
+      "tier": "usable_first",
+      "name": "Mean soil moisture before flowering",
+      "unit": "m3/m3",
+      "type": "number",
+      "stage": "s3+s4",
+      "grain": "vector",
+      "readiness": "ready",
+      "default_source": "mean(s3_soil_moisture, s4_soil_moisture)",
+      "threshold": {
+        "direction": "below",
+        "rule": "Driest fifth of India's cases, per duration class",
+        "citation": "No published value; filter doc asks for a calibrated threshold",
+        "status": "calibrated"
+      },
+      "pairs_with": [
+        "tolerance_drought"
+      ],
+      "filters": [
+        2,
+        3
+      ],
+      "farmer_input": {
+        "question": "Does your field usually run short of water before flowering?",
+        "kind": "farmer_reported"
+      },
+      "caveats": [
+        "ERA5 layer 1 is the top 7 cm and does not see irrigation.",
+        "The driest-fifth cut-off is about 0.33-0.35 m3/m3, which is relative to India and does not by itself mean drought stress. Calibrate before excluding anything."
+      ]
+    },
+    {
+      "id": "flowering_soil_moisture",
+      "description": "How wet the topsoil is during flowering. Heat is more damaging when the soil is also dry, so the combined heat and drought filter reads this.",
+      "group": "B",
+      "tier": "usable_first",
+      "name": "Mean soil moisture during flowering",
+      "unit": "m3/m3",
+      "type": "number",
+      "stage": "s5",
+      "grain": "vector",
+      "readiness": "ready",
+      "default_source": "s5_soil_moisture",
+      "threshold": {
+        "direction": "below",
+        "rule": "Driest fifth of India's cases, per duration class",
+        "citation": "No published value; our calibration",
+        "status": "calibrated"
+      },
+      "pairs_with": [
+        "heat_class",
+        "tolerance_drought"
+      ],
+      "filters": [
+        3
+      ],
+      "farmer_input": {
+        "question": "Does your field usually run short of water when the crop flowers?",
+        "kind": "farmer_reported"
+      }
+    },
+    {
+      "id": "flowering_tmin_c",
+      "description": "The coldest night during flowering. Cold nights in the reproductive stages can reduce yield and seed set.",
+      "group": "B",
+      "tier": "usable_first",
+      "name": "Lowest night temperature in the flowering window",
+      "unit": "C",
+      "type": "number",
+      "stage": "s5",
+      "grain": "vector",
+      "readiness": "ready",
+      "default_source": "s5_tmin_C (era5/flowering_nights_soi, built by tools/era5/build_flowering_nights.py from the weekly files)",
+      "threshold": {
+        "direction": "below",
+        "value": 20,
+        "citation": "Bal et al. 2023, via our compatibility proposal",
+        "status": "secondhand"
+      },
+      "pairs_with": [
+        "tolerance_frost",
+        "heat_class"
+      ],
+      "filters": [],
+      "caveats": [
+        "Weekly minimum, so one cold night marks the whole window. It fires in over half of districts for long duration, so use it as a flag only.",
+        "Single-site value (Dapoli).",
+        "Not one of the ten filters in the filters document; it comes from the compatibility proposal (R4)."
+      ]
+    },
+    {
+      "id": "establishment_tmax_c",
+      "description": "The hottest day just after planting. Together with dry air it can lengthen transplant shock and kill seedlings.",
+      "group": "B",
+      "tier": "usable_first",
+      "name": "Peak Tmax during establishment",
+      "unit": "C",
+      "type": "number",
+      "stage": "s1",
+      "grain": "vector",
+      "readiness": "ready",
+      "default_source": "s1_temp_max_C (era5/establishment_soi, built by tools/era5/build_establishment.py from the weekly files)",
+      "threshold": {
+        "direction": "above",
+        "value": 36,
+        "joint_with": "establishment_rh_pct",
+        "citation": "paddy_biological_filters_complete.html filter 9; original paper still to trace",
+        "status": "secondhand"
+      },
+      "pairs_with": [],
+      "filters": [
+        9
+      ],
+      "caveats": [
+        "Applies only when establishment_method is transplanted."
+      ]
+    },
+    {
+      "id": "establishment_rh_pct",
+      "description": "Average air humidity just after planting. Only matters together with high temperature.",
+      "group": "B",
+      "tier": "usable_first",
+      "name": "Mean humidity during establishment",
+      "unit": "%",
+      "type": "number",
+      "stage": "s1",
+      "grain": "vector",
+      "readiness": "ready",
+      "default_source": "s1_rh_pct (era5/establishment_soi, built by tools/era5/build_establishment.py from the weekly files)",
+      "threshold": {
+        "direction": "below",
+        "value": 45,
+        "joint_with": "establishment_tmax_c",
+        "citation": "paddy_biological_filters_complete.html filter 9; original paper still to trace",
+        "status": "secondhand"
+      },
+      "pairs_with": [],
+      "filters": [
+        9
+      ]
+    },
+    {
+      "id": "soil_ph",
+      "description": "How acid or alkaline the soil is. Very acid soil is a warning for the site, whichever variety is grown.",
+      "group": "B",
+      "tier": "usable_first",
+      "name": "Soil pH, 0-30 cm",
+      "unit": "pH",
+      "type": "number",
+      "grain": "district",
+      "readiness": "local_rebuild",
+      "default_source": "Cluster shares x centroid phh2o, mean of the 0-5, 5-15 and 15-30 cm layers",
+      "threshold": {
+        "direction": "below",
+        "value": 5.5,
+        "citation": "Not in our papers",
+        "status": "needs_citation"
+      },
+      "pairs_with": [],
+      "filters": [],
+      "farmer_input": {
+        "question": "Soil test pH, if you have one",
+        "kind": "farmer_measured"
+      },
+      "caveats": [
+        "Site warning only: no variety field records acid tolerance."
+      ]
+    },
+    {
+      "id": "soil_clay_pct",
+      "description": "Share of clay. Clay soils hold water, which suits flooded rice.",
+      "group": "B",
+      "tier": "context",
+      "name": "Clay",
+      "unit": "%",
+      "type": "number",
+      "grain": "district",
+      "readiness": "local_rebuild",
+      "default_source": "Cluster shares x centroid clay",
+      "threshold": {
+        "status": "none"
+      },
+      "farmer_input": {
+        "question": "Clay % from a soil test",
+        "kind": "farmer_measured"
+      }
+    },
+    {
+      "id": "soil_sand_pct",
+      "description": "Share of sand. Sandy soils drain quickly and hold little water.",
+      "group": "B",
+      "tier": "context",
+      "name": "Sand",
+      "unit": "%",
+      "type": "number",
+      "grain": "district",
+      "readiness": "local_rebuild",
+      "default_source": "Cluster shares x centroid sand",
+      "threshold": {
+        "status": "none"
+      },
+      "farmer_input": {
+        "question": "Sand % from a soil test",
+        "kind": "farmer_measured"
+      }
+    },
+    {
+      "id": "soil_silt_pct",
+      "description": "Share of silt, the fine particles between sand and clay.",
+      "group": "B",
+      "tier": "context",
+      "name": "Silt",
+      "unit": "%",
+      "type": "number",
+      "grain": "district",
+      "readiness": "local_rebuild",
+      "default_source": "Cluster shares x centroid silt",
+      "threshold": {
+        "status": "none"
+      },
+      "farmer_input": {
+        "question": "Silt % from a soil test",
+        "kind": "farmer_measured"
+      }
+    },
+    {
+      "id": "soil_texture_class",
+      "description": "A simple sandy, loamy or clayey label worked out from the three shares. It is easy for a farmer to confirm or correct.",
+      "group": "B",
+      "tier": "context",
+      "name": "Soil texture class",
+      "type": "category",
+      "allowed": [
+        "sandy",
+        "loamy",
+        "clayey"
+      ],
+      "grain": "district",
+      "readiness": "local_rebuild",
+      "default_source": "From clay, sand and silt",
+      "threshold": {
+        "status": "none"
+      },
+      "farmer_input": {
+        "question": "Is your soil sandy, loamy or clayey?",
+        "kind": "farmer_reported"
+      }
+    },
+    {
+      "id": "soil_organic_carbon",
+      "description": "Organic matter in the soil, a broad sign of fertility and water holding.",
+      "group": "B",
+      "tier": "context",
+      "name": "Soil organic carbon",
+      "unit": "g/kg",
+      "type": "number",
+      "grain": "district",
+      "readiness": "local_rebuild",
+      "default_source": "Cluster shares x centroid soc",
+      "threshold": {
+        "status": "none"
+      },
+      "farmer_input": {
+        "question": "Organic carbon from a soil health card",
+        "kind": "farmer_measured"
+      }
+    },
+    {
+      "id": "soil_nitrogen",
+      "description": "Total soil nitrogen, a broad sign of fertility.",
+      "group": "B",
+      "tier": "context",
+      "name": "Soil nitrogen",
+      "unit": "g/kg",
+      "type": "number",
+      "grain": "district",
+      "readiness": "local_rebuild",
+      "default_source": "Cluster shares x centroid nitrogen",
+      "threshold": {
+        "status": "none"
+      },
+      "farmer_input": {
+        "question": "Nitrogen from a soil health card",
+        "kind": "farmer_measured"
+      }
+    },
+    {
+      "id": "soil_cec",
+      "description": "How well the soil holds nutrients.",
+      "group": "B",
+      "tier": "context",
+      "name": "Cation exchange capacity",
+      "unit": "cmol(c)/kg",
+      "type": "number",
+      "grain": "district",
+      "readiness": "local_rebuild",
+      "default_source": "Cluster shares x centroid cec",
+      "threshold": {
+        "status": "none"
+      }
+    },
+    {
+      "id": "soil_bulk_density",
+      "description": "How compact the soil is. Dense soil is harder for roots.",
+      "group": "B",
+      "tier": "context",
+      "name": "Bulk density",
+      "unit": "g/cm3",
+      "type": "number",
+      "grain": "district",
+      "readiness": "local_rebuild",
+      "default_source": "Cluster shares x centroid bdod",
+      "threshold": {
+        "status": "none"
+      }
+    },
+    {
+      "id": "heat_hours_at_anthesis",
+      "description": "Hours above the heat limit in the flowering period. About an hour of such heat can be enough to cause sterility, which daily data can't show.",
+      "group": "B",
+      "tier": "needs_export",
+      "name": "Hours at or above the heat limit during anthesis",
+      "unit": "hours",
+      "type": "number",
+      "stage": "s5",
+      "grain": "vector",
+      "readiness": "new_export",
+      "default_source": "Hourly ERA5-Land temperature_2m over the flowering window",
+      "threshold": {
+        "direction": "at_least",
+        "value": 1,
+        "at_temperature_c": 33.7,
+        "citation": "Jagadish et al. 2007, linked from the filters document",
+        "status": "secondhand"
+      },
+      "pairs_with": [
+        "heat_class"
+      ],
+      "filters": [
+        1
+      ],
+      "caveats": [
+        "Could now be counted locally from the hourly readings in era5/morning_soi (07:30-13:30 IST); not built yet."
+      ]
+    },
+    {
+      "id": "flood_hazard_class",
+      "description": "Whether the area is mapped as flood prone. Only used to decide whether to ask the farmer about flooding.",
+      "group": "B",
+      "tier": "needs_export",
+      "name": "Mapped flood hazard",
+      "type": "category",
+      "grain": "district",
+      "readiness": "new_export",
+      "default_source": "A flood layer in Earth Engine, dataset to be chosen",
+      "threshold": {
+        "status": "none"
+      },
+      "pairs_with": [],
+      "filters": [
+        4
+      ],
+      "farmer_input": {
+        "question": "Does your field flood?",
+        "kind": "farmer_reported"
+      },
+      "caveats": [
+        "Only decides whether to ask about flooding. It says how often an area floods, not for how long a field stays under water."
+      ]
+    },
+    {
+      "id": "water_regime",
+      "description": "Whether this field is rainfed or irrigated. Our climate data can't tell us this for a single field.",
+      "group": "C",
+      "tier": "before_sowing",
+      "name": "Water regime",
+      "type": "category",
+      "allowed": [
+        "rainfed",
+        "irrigated"
+      ],
+      "grain": "farm",
+      "readiness": "farmer_only",
+      "farmer_input": {
+        "question": "Is your field rainfed or irrigated?",
+        "kind": "farmer_reported"
+      },
+      "threshold": {
+        "rule": "Match against the variety's irrigation field",
+        "status": "none"
+      },
+      "pairs_with": [
+        "irrigation"
+      ],
+      "filters": []
+    },
+    {
+      "id": "land_type",
+      "description": "Where the field sits: upland, medium, lowland, deepwater or coastal saline. Also decides which further questions to ask.",
+      "group": "C",
+      "tier": "before_sowing",
+      "name": "Land type",
+      "type": "category",
+      "allowed": [
+        "upland",
+        "medium",
+        "lowland",
+        "deepwater",
+        "coastal_saline"
+      ],
+      "grain": "farm",
+      "readiness": "farmer_only",
+      "farmer_input": {
+        "question": "Which best describes your land?",
+        "kind": "farmer_reported"
+      },
+      "threshold": {
+        "rule": "Turns the flood and salinity questions on",
+        "citation": "Classes from Basudha Data Paper No. 1",
+        "status": "published"
+      },
+      "pairs_with": [
+        "stem_class"
+      ],
+      "filters": [
+        4,
+        5
+      ]
+    },
+    {
+      "id": "flood_duration_days",
+      "description": "How long the crop stays under water in a flood. Ordinary varieties can die after several days of submergence.",
+      "group": "C",
+      "tier": "before_sowing",
+      "name": "Days the crop stays under water",
+      "unit": "days",
+      "type": "number",
+      "grain": "farm",
+      "readiness": "farmer_only",
+      "farmer_input": {
+        "question": "In a flood, how many days is the crop under water?",
+        "kind": "farmer_reported"
+      },
+      "threshold": {
+        "direction": "above",
+        "value": 3,
+        "citation": "paddy_biological_filters_complete.html filter 4",
+        "status": "secondhand"
+      },
+      "pairs_with": [
+        "tolerance_water_stagnation",
+        "stem_class"
+      ],
+      "filters": [
+        4
+      ],
+      "caveats": [
+        "tolerance_water_stagnation is filled for 5 records, and stem class is a weak proxy."
+      ]
+    },
+    {
+      "id": "irrigation_water_source",
+      "description": "Where irrigation water comes from. Helps explain cold water and how reliable the supply is.",
+      "group": "C",
+      "tier": "before_sowing",
+      "name": "Irrigation water source",
+      "type": "category",
+      "allowed": [
+        "canal",
+        "groundwater",
+        "stream",
+        "rainwater"
+      ],
+      "grain": "farm",
+      "readiness": "farmer_only",
+      "farmer_input": {
+        "question": "Where does your irrigation water come from?",
+        "kind": "farmer_reported"
+      },
+      "threshold": {
+        "status": "none"
+      },
+      "pairs_with": [],
+      "filters": [
+        9
+      ]
+    },
+    {
+      "id": "cold_water_irrigation",
+      "description": "Whether irrigation water is very cold. Cold water slows root growth and tillering after transplanting.",
+      "group": "C",
+      "tier": "before_sowing",
+      "name": "Cold irrigation water",
+      "unit": "C",
+      "type": "boolean or number",
+      "grain": "farm",
+      "readiness": "farmer_only",
+      "farmer_input": {
+        "question": "Is the irrigation water very cold, such as from a spring or snowmelt?",
+        "kind": "farmer_reported"
+      },
+      "threshold": {
+        "direction": "below",
+        "value_range": [
+          15,
+          16
+        ],
+        "citation": "paddy_biological_filters_complete.html filter 9",
+        "status": "secondhand"
+      },
+      "pairs_with": [],
+      "filters": [
+        9
+      ]
+    },
+    {
+      "id": "soil_ec_dsm",
+      "description": "Soil salinity from a soil test. No dataset we hold gives this, so it can only come from the farmer.",
+      "group": "C",
+      "tier": "before_sowing",
+      "name": "Soil electrical conductivity",
+      "unit": "dS/m",
+      "type": "number",
+      "grain": "farm",
+      "readiness": "farmer_only",
+      "farmer_input": {
+        "question": "Soil test EC, if you have one",
+        "kind": "farmer_measured"
+      },
+      "threshold": {
+        "direction": "above",
+        "citation": "Value not in our papers",
+        "status": "needs_citation"
+      },
+      "pairs_with": [
+        "tolerance_salinity"
+      ],
+      "filters": [
+        5
+      ],
+      "caveats": [
+        "Not in SoilGrids."
+      ]
+    },
+    {
+      "id": "soil_esp_pct",
+      "description": "Soil sodicity from a soil test. No dataset we hold gives this, so it can only come from the farmer.",
+      "group": "C",
+      "tier": "before_sowing",
+      "name": "Exchangeable sodium percentage",
+      "unit": "%",
+      "type": "number",
+      "grain": "farm",
+      "readiness": "farmer_only",
+      "farmer_input": {
+        "question": "Soil test ESP, if you have one",
+        "kind": "farmer_measured"
+      },
+      "threshold": {
+        "direction": "above",
+        "citation": "Value not in our papers",
+        "status": "needs_citation"
+      },
+      "pairs_with": [
+        "tolerance_salinity"
+      ],
+      "filters": [
+        5
+      ],
+      "caveats": [
+        "Not in SoilGrids."
+      ]
+    },
+    {
+      "id": "field_salinity_symptoms",
+      "description": "Visible salt damage in the field. Used when the farmer has no soil test.",
+      "group": "C",
+      "tier": "before_sowing",
+      "name": "Visible salt symptoms",
+      "unit": "scale 0-3",
+      "type": "number",
+      "grain": "farm",
+      "readiness": "farmer_only",
+      "farmer_input": {
+        "question": "Do you see a white crust or salt damage? None, slight, moderate or severe",
+        "kind": "farmer_reported"
+      },
+      "threshold": {
+        "rule": "Fallback when there is no soil test",
+        "status": "none"
+      },
+      "pairs_with": [
+        "tolerance_salinity"
+      ],
+      "filters": [
+        5
+      ]
+    },
+    {
+      "id": "soil_fertility_class",
+      "description": "The farmer's own view of how fertile the field is.",
+      "group": "C",
+      "tier": "before_sowing",
+      "name": "Field fertility",
+      "type": "category",
+      "allowed": [
+        "low",
+        "medium",
+        "high"
+      ],
+      "grain": "farm",
+      "readiness": "farmer_only",
+      "farmer_input": {
+        "question": "Is your field's fertility low, medium or high?",
+        "kind": "farmer_reported"
+      },
+      "threshold": {
+        "rule": "Match against the variety's soil_fertility field",
+        "status": "none"
+      },
+      "pairs_with": [
+        "soil_fertility"
+      ],
+      "filters": []
+    },
+    {
+      "id": "soil_npk",
+      "description": "Nitrogen, phosphorus and potassium from a soil health card, if the farmer has one.",
+      "group": "C",
+      "tier": "before_sowing",
+      "name": "Soil N, P and K",
+      "unit": "kg/ha",
+      "type": "object",
+      "grain": "farm",
+      "readiness": "farmer_only",
+      "farmer_input": {
+        "question": "N, P and K from a soil health card, if you have one",
+        "kind": "farmer_measured"
+      },
+      "threshold": {
+        "status": "none"
+      },
+      "pairs_with": [
+        "soil_fertility"
+      ],
+      "filters": []
+    },
+    {
+      "id": "establishment_method",
+      "description": "Whether the crop is transplanted or sown directly. Transplant checks only run for transplanted crops.",
+      "group": "C",
+      "tier": "before_sowing",
+      "name": "Establishment method",
+      "type": "category",
+      "allowed": [
+        "transplanted",
+        "direct_seeded"
+      ],
+      "grain": "farm",
+      "readiness": "farmer_only",
+      "farmer_input": {
+        "question": "Do you transplant or sow directly?",
+        "kind": "farmer_reported"
+      },
+      "threshold": {
+        "rule": "Decides whether transplant filters run",
+        "status": "none"
+      },
+      "pairs_with": [],
+      "filters": [
+        9,
+        10
+      ]
+    },
+    {
+      "id": "sowing_date",
+      "description": "When the farmer sows. Fixes which weeks count as each growth stage.",
+      "group": "C",
+      "tier": "before_sowing",
+      "name": "Sowing date",
+      "type": "date",
+      "grain": "farm",
+      "readiness": "farmer_only",
+      "farmer_input": {
+        "question": "When do you plan to sow?",
+        "kind": "farmer_reported"
+      },
+      "default_source": "Without an answer, all three onset cases are used, as now",
+      "threshold": {
+        "rule": "Picks the onset case",
+        "status": "none"
+      },
+      "pairs_with": [],
+      "filters": [
+        1,
+        2,
+        3,
+        9
+      ]
+    },
+    {
+      "id": "transplanting_date",
+      "description": "When seedlings go to the main field. Fixes the weeks for transplant checks.",
+      "group": "C",
+      "tier": "before_sowing",
+      "name": "Transplanting date",
+      "type": "date",
+      "grain": "farm",
+      "readiness": "farmer_only",
+      "farmer_input": {
+        "question": "When do you plan to transplant?",
+        "kind": "farmer_reported"
+      },
+      "threshold": {
+        "status": "none"
+      },
+      "pairs_with": [],
+      "filters": [
+        9,
+        10
+      ]
+    },
+    {
+      "id": "nursery_sowing_date",
+      "description": "When the nursery is sown. Needed to work out seedling age.",
+      "group": "C",
+      "tier": "before_sowing",
+      "name": "Nursery sowing date",
+      "type": "date",
+      "grain": "farm",
+      "readiness": "farmer_only",
+      "farmer_input": {
+        "question": "When do you sow the nursery?",
+        "kind": "farmer_reported"
+      },
+      "threshold": {
+        "status": "none"
+      },
+      "pairs_with": [],
+      "filters": [
+        10
+      ]
+    },
+    {
+      "id": "seedling_age_days",
+      "description": "How old seedlings are at transplanting. Over-aged seedlings produce fewer tillers.",
+      "group": "C",
+      "tier": "before_sowing",
+      "name": "Seedling age at transplanting",
+      "unit": "days",
+      "type": "number",
+      "grain": "farm",
+      "readiness": "farmer_only",
+      "default_source": "transplanting_date - nursery_sowing_date",
+      "threshold": {
+        "direction": "above",
+        "value_range": [
+          30,
+          35
+        ],
+        "citation": "Pasuquin et al. 2008, via the filters document",
+        "status": "secondhand"
+      },
+      "pairs_with": [
+        "maturity"
+      ],
+      "filters": [
+        10
+      ]
+    },
+    {
+      "id": "local_pest_disease",
+      "description": "The pests and diseases that trouble this farmer most, so a susceptible variety can be flagged.",
+      "group": "C",
+      "tier": "before_sowing",
+      "name": "Main local pests and diseases",
+      "type": "list",
+      "grain": "farm",
+      "readiness": "farmer_only",
+      "farmer_input": {
+        "question": "Which pests or diseases trouble you most? (blast, leaf blight, brown planthopper...)",
+        "kind": "farmer_reported"
+      },
+      "threshold": {
+        "rule": "Flag if the variety is listed as susceptible",
+        "status": "none"
+      },
+      "pairs_with": [
+        "pest_disease_resistance"
+      ],
+      "filters": []
+    },
+    {
+      "id": "frost_or_cold_risk",
+      "description": "Whether cold or frost damages crops here. Local cold pockets are missed by broad climate grids.",
+      "group": "C",
+      "tier": "before_sowing",
+      "name": "Local frost or cold risk",
+      "type": "boolean",
+      "grain": "farm",
+      "readiness": "farmer_only",
+      "farmer_input": {
+        "question": "Does cold or frost damage the crop here?",
+        "kind": "farmer_reported"
+      },
+      "threshold": {
+        "rule": "Cold warning",
+        "status": "none"
+      },
+      "pairs_with": [
+        "tolerance_frost"
+      ],
+      "filters": []
+    },
+    {
+      "id": "variety_grown",
+      "description": "Which variety was actually grown, and where the seed came from. Links the season's result to the right variety.",
+      "group": "C",
+      "tier": "after_harvest",
+      "name": "Variety grown and seed source",
+      "type": "string",
+      "grain": "farm-season",
+      "readiness": "farmer_only",
+      "threshold": {
+        "status": "none"
+      }
+    },
+    {
+      "id": "flowering_date_observed",
+      "description": "When the crop actually flowered. Improves our flowering estimate for that variety.",
+      "group": "C",
+      "tier": "after_harvest",
+      "name": "Observed flowering date",
+      "type": "date",
+      "grain": "farm-season",
+      "readiness": "farmer_only",
+      "threshold": {
+        "status": "none"
+      }
+    },
+    {
+      "id": "stress_event_type",
+      "description": "What went wrong in the season, if anything: heat, drought, flood, salt, cold or pests.",
+      "group": "C",
+      "tier": "after_harvest",
+      "name": "Stress seen",
+      "type": "category",
+      "allowed": [
+        "heat",
+        "drought",
+        "flood",
+        "salinity",
+        "cold",
+        "pest",
+        "none"
+      ],
+      "grain": "farm-season",
+      "readiness": "farmer_only",
+      "threshold": {
+        "status": "none"
+      }
+    },
+    {
+      "id": "stress_event_days",
+      "description": "How long that stress lasted.",
+      "group": "C",
+      "tier": "after_harvest",
+      "name": "How long the stress lasted",
+      "unit": "days",
+      "type": "number",
+      "grain": "farm-season",
+      "readiness": "farmer_only",
+      "threshold": {
+        "status": "none"
+      }
+    },
+    {
+      "id": "survival_or_grain_set",
+      "description": "How the crop came through: seedling survival, survival after flooding, or grain set.",
+      "group": "C",
+      "tier": "after_harvest",
+      "name": "Survival or grain set",
+      "type": "category or %",
+      "grain": "farm-season",
+      "readiness": "farmer_only",
+      "threshold": {
+        "status": "none"
+      }
+    },
+    {
+      "id": "grain_yield_kg_per_ha",
+      "description": "The harvest achieved, so predictions can be compared with results.",
+      "group": "C",
+      "tier": "after_harvest",
+      "name": "Grain yield",
+      "unit": "kg/ha",
+      "type": "number",
+      "grain": "farm-season",
+      "readiness": "farmer_only",
+      "threshold": {
+        "status": "none"
+      }
+    },
+    {
+      "id": "farmer_suitability_rating",
+      "description": "The farmer's own 1 to 5 score for how well the variety suited the field.",
+      "group": "C",
+      "tier": "after_harvest",
+      "name": "Farmer's rating",
+      "unit": "scale 1-5",
+      "type": "number",
+      "grain": "farm-season",
+      "readiness": "farmer_only",
+      "threshold": {
+        "status": "none"
+      }
+    }
+  ],
+  "held_back": [
+    {
+      "id": "warm_night_tmin_c",
+      "name": "Warm nights in the flowering window",
+      "metric": "warm_30",
+      "reason": "Above 30 C fires almost nowhere on our data, and the 25 C in the crop config has no source."
+    },
+    {
+      "id": "grain_fill_temp_mean_c",
+      "name": "Grain-fill temperature",
+      "metric": "s6_mean_32",
+      "reason": "Above 32 C fires nowhere on stage-mean temperature."
+    },
+    {
+      "id": "panicle_init_day_length_h",
+      "name": "Day length at panicle initiation",
+      "reason": "The 0.5 h threshold is a placeholder, and almost no variety records photoperiod class."
+    },
+    {
+      "id": "early_morning_flowering",
+      "name": "Sunrise and early-morning flowering",
+      "reason": "Flower-opening data matches only 2 of 1,114 landraces to our rice names (exact match after normalising), and it needs sub-daily temperature."
+    },
+    {
+      "id": "low_light_at_flowering",
+      "name": "Low light under 40,000 lux",
+      "reason": "ERA5 has no lux, and there is no validated conversion."
+    },
+    {
+      "id": "soil_alkaline_ph",
+      "name": "Alkaline soil pH above 8.5",
+      "metric": "ph_above_85",
+      "reason": "No district reaches it on cluster-based means. Pixel shares could change this."
+    },
+    {
+      "id": "elevation_m",
+      "name": "Elevation",
+      "reason": "Only relevant to Kashmir aromatic types, and needs a new export."
+    },
+    {
+      "id": "heat_stress_days",
+      "name": "Heat stress days at flowering",
+      "metric": "heat_days_same",
+      "reason": "Marks the same districts as Tmax above 35 C, so it adds nothing."
+    }
+  ],
+  "part_bc_outcomes": {
+    "part_b": {
+      "temperature_max_c_by_stage": [
+        "B",
+        "flowering_tmax_c",
+        "Flowering window only; other stages have no threshold."
+      ],
+      "rainfall_mm_by_stage": [
+        "B",
+        "pre_flowering_rainfall_mm",
+        "Raw values stay in A."
+      ],
+      "soil_moisture_by_stage": [
+        "B",
+        "pre_flowering_soil_moisture",
+        "Raw values stay in A."
+      ],
+      "water_balance_mm_by_stage": [
+        "A",
+        "era5_stage_features",
+        "No threshold in our sources."
+      ],
+      "temperature_mean_c_by_stage": [
+        "A",
+        "era5_stage_features",
+        "No usable threshold; used in climate scoring."
+      ],
+      "growing_degree_days_by_stage": [
+        "A",
+        "era5_stage_features",
+        "No threshold; used in climate scoring."
+      ],
+      "temperature_min_c_by_stage": [
+        "B",
+        "flowering_tmin_c",
+        "Column to be added from weekly data."
+      ],
+      "heat_stress_days_by_stage": [
+        "held",
+        "heat_stress_days",
+        "Same districts as Tmax above 35 C."
+      ],
+      "relative_humidity_by_stage": [
+        "B",
+        "establishment_rh_pct",
+        "Establishment only; other stages stay in A."
+      ],
+      "vapour_pressure_deficit_by_stage": [
+        "removed",
+        null,
+        "Not computed, and no threshold in our sources."
+      ],
+      "solar_radiation_mj_by_stage": [
+        "A",
+        "era5_stage_features",
+        "No threshold; used in climate scoring."
+      ],
+      "cloud_cover_by_stage": [
+        "removed",
+        null,
+        "Not in our exports, and no threshold in our sources."
+      ],
+      "air_temperature_hourly_c": [
+        "B",
+        "heat_hours_at_anthesis",
+        "Needs an hourly export."
+      ],
+      "soil_electrical_conductivity": [
+        "C",
+        "soil_ec_dsm",
+        "Not in SoilGrids, so Part B was wrong to call it available."
+      ],
+      "sodicity_indicator": [
+        "C",
+        "soil_esp_pct",
+        "Not in SoilGrids, so Part B was wrong to call it available."
+      ],
+      "soil_ph": [
+        "B",
+        "soil_ph",
+        "Farmer's soil test can correct it."
+      ],
+      "soil_texture": [
+        "B",
+        "soil_texture_class",
+        "Context only; farmer can correct it."
+      ],
+      "soil_organic_carbon": [
+        "B",
+        "soil_organic_carbon",
+        "Context only; farmer can correct it."
+      ],
+      "soil_cluster": [
+        "A",
+        "soil_cluster_shares",
+        "Already used for soil similarity."
+      ],
+      "elevation_m": [
+        "held",
+        "elevation_m",
+        "Narrow use, and needs an export."
+      ],
+      "flood_hazard_class": [
+        "B",
+        "flood_hazard_class",
+        "Needs an export."
+      ],
+      "land_type_mapped": [
+        "C",
+        "land_type",
+        "We have no mapped layer; asked from the farmer."
+      ],
+      "latitude": [
+        "A",
+        "district_location",
+        "From the district centroid."
+      ],
+      "longitude": [
+        "A",
+        "district_location",
+        "From the district centroid."
+      ],
+      "admin_area": [
+        "A",
+        "district_location",
+        "District key."
+      ],
+      "predicted_flowering_date": [
+        "V",
+        "flowering_day",
+        "Resolved from farmer and variety data."
+      ],
+      "growth_stage_boundaries": [
+        "A",
+        "stage_calendar",
+        "From the crop configs."
+      ],
+      "heat_stress_hours_at_anthesis": [
+        "B",
+        "heat_hours_at_anthesis",
+        "Needs an hourly export."
+      ],
+      "maturity_date": [
+        "removed",
+        null,
+        "No filter uses it."
+      ],
+      "day_length_hours": [
+        "held",
+        "panicle_init_day_length_h",
+        "Threshold is a placeholder."
+      ],
+      "sunrise_time": [
+        "held",
+        "early_morning_flowering",
+        "Variety flowering times are missing."
+      ],
+      "sowing_date": [
+        "C",
+        "sowing_date",
+        "Asked from the farmer."
+      ],
+      "transplanting_date": [
+        "C",
+        "transplanting_date",
+        "Asked from the farmer."
+      ],
+      "predicted_anthesis_window_start / end": [
+        "held",
+        "early_morning_flowering",
+        "Variety flowering times are missing."
+      ]
+    },
+    "part_c": {
+      "first_spikelet_opening_time": [
+        "removed",
+        null,
+        "A farmer can't give this at advice time."
+      ],
+      "anthesis_completion_time": [
+        "removed",
+        null,
+        "A farmer can't give this at advice time."
+      ],
+      "flowering_date_observed": [
+        "C",
+        "flowering_date_observed",
+        "Reported after harvest."
+      ],
+      "photoperiod_sensitivity_class": [
+        "held",
+        "panicle_init_day_length_h",
+        "Almost no variety records it."
+      ],
+      "photoperiod_response_curve": [
+        "held",
+        "panicle_init_day_length_h",
+        "No data for our varieties."
+      ],
+      "early_morning_flowering_class": [
+        "held",
+        "early_morning_flowering",
+        "Variety flowering times are missing."
+      ],
+      "sunrise_to_anthesis_duration_minutes": [
+        "held",
+        "early_morning_flowering",
+        "Variety flowering times are missing."
+      ],
+      "flower_opening_time": [
+        "removed",
+        null,
+        "A farmer can't give this at advice time."
+      ],
+      "flower_exposure_duration_minutes": [
+        "removed",
+        null,
+        "Needs field observation."
+      ],
+      "low_light_flowering_response": [
+        "held",
+        "low_light_at_flowering",
+        "ERA5 has no lux."
+      ],
+      "illuminance_at_flower_opening_lux": [
+        "held",
+        "low_light_at_flowering",
+        "ERA5 has no lux."
+      ],
+      "flowering_time_variability_minutes": [
+        "removed",
+        null,
+        "Needs several seasons of field observation."
+      ],
+      "sunrise_to_anthesis_variability_minutes": [
+        "removed",
+        null,
+        "Needs several seasons of field observation."
+      ],
+      "variety_specific_heat_threshold_c": [
+        "V",
+        "heat_class",
+        "No per-variety value; the class picks the threshold."
+      ],
+      "panicle_temperature_c_at_anthesis": [
+        "removed",
+        null,
+        "Lab or field instrument."
+      ],
+      "root_depth_cm": [
+        "removed",
+        null,
+        "Not recorded for our varieties or known to farmers."
+      ],
+      "drought_threshold_soil_moisture": [
+        "V",
+        "tolerance_drought",
+        "No per-variety value; class plus a calibrated cut-off."
+      ],
+      "root_length_cm": [
+        "removed",
+        null,
+        "Not recorded for our varieties or known to farmers."
+      ],
+      "variety_specific_salinity_threshold_ec": [
+        "V",
+        "tolerance_salinity",
+        "No per-variety value; the class is used."
+      ],
+      "variety_specific_sodicity_threshold": [
+        "V",
+        "tolerance_salinity",
+        "No per-variety value; the class is used."
+      ],
+      "transpiration_rate_at_anthesis": [
+        "removed",
+        null,
+        "Lab or field instrument."
+      ],
+      "stomatal_conductance_at_anthesis": [
+        "removed",
+        null,
+        "Lab or field instrument."
+      ],
+      "canopy_temperature_c": [
+        "removed",
+        null,
+        "Lab or field instrument."
+      ],
+      "relative_water_content_percent": [
+        "removed",
+        null,
+        "Lab measurement."
+      ],
+      "drought_threshold_water_potential": [
+        "removed",
+        null,
+        "Lab measurement."
+      ],
+      "net_photosynthetic_rate": [
+        "removed",
+        null,
+        "Lab or field instrument."
+      ],
+      "root_biomass": [
+        "removed",
+        null,
+        "Lab measurement."
+      ],
+      "leaf_osmotic_potential": [
+        "removed",
+        null,
+        "Lab measurement."
+      ],
+      "total_chlorophyll_content": [
+        "removed",
+        null,
+        "Lab measurement."
+      ],
+      "proline_content": [
+        "removed",
+        null,
+        "Lab measurement."
+      ],
+      "silicon_content": [
+        "removed",
+        null,
+        "Lab measurement."
+      ],
+      "water_regime": [
+        "C",
+        "water_regime",
+        "Asked before sowing."
+      ],
+      "flood_duration_days": [
+        "C",
+        "flood_duration_days",
+        "Asked before sowing."
+      ],
+      "flood_depth_cm": [
+        "removed",
+        null,
+        "No numeric threshold in our sources."
+      ],
+      "field_soil_fertility": [
+        "C",
+        "soil_fertility_class",
+        "Asked before sowing; soil_npk if there is a card."
+      ],
+      "farmer_reported_land_type": [
+        "C",
+        "land_type",
+        "Asked before sowing."
+      ],
+      "field_salinity_symptoms": [
+        "C",
+        "field_salinity_symptoms",
+        "Asked before sowing."
+      ],
+      "irrigation_water_source": [
+        "C",
+        "irrigation_water_source",
+        "Asked before sowing."
+      ],
+      "irrigation_water_temperature_c": [
+        "C",
+        "cold_water_irrigation",
+        "Simplified to yes/no, or a temperature if known."
+      ],
+      "seedling_age_days_at_transplant": [
+        "C",
+        "seedling_age_days",
+        "Calculated from two dates."
+      ],
+      "seedling_mortality_percent": [
+        "C",
+        "survival_or_grain_set",
+        "Reported after harvest."
+      ],
+      "transplant_shock_duration_days": [
+        "removed",
+        null,
+        "No filter uses it."
+      ],
+      "submergence_survival_percent": [
+        "C",
+        "survival_or_grain_set",
+        "Reported after harvest."
+      ],
+      "productive_tiller_count": [
+        "removed",
+        null,
+        "No filter uses it."
+      ],
+      "floodwater_turbidity": [
+        "removed",
+        null,
+        "No filter uses it."
+      ],
+      "crown_root_elongation_rate": [
+        "removed",
+        null,
+        "Lab or field measurement."
+      ],
+      "leaf_appearance_rate": [
+        "removed",
+        null,
+        "No filter uses it."
+      ],
+      "gap_filling_labor_requirement": [
+        "removed",
+        null,
+        "No filter uses it."
+      ],
+      "seed_treatment": [
+        "removed",
+        null,
+        "No filter uses it."
+      ],
+      "spikelet_fertility_percent": [
+        "C",
+        "survival_or_grain_set",
+        "Reported after harvest as grain set."
+      ],
+      "grain_yield_kg_per_ha": [
+        "C",
+        "grain_yield_kg_per_ha",
+        "Reported after harvest."
+      ],
+      "farmer_suitability_rating": [
+        "C",
+        "farmer_suitability_rating",
+        "Reported after harvest."
+      ],
+      "filled_spikelets_per_panicle": [
+        "removed",
+        null,
+        "Covered by survival_or_grain_set."
+      ],
+      "pest_disease_incidence": [
+        "C",
+        "local_pest_disease",
+        "Asked as which pests matter locally."
+      ],
+      "microtopography": [
+        "C",
+        "land_type",
+        "Covered by land type."
+      ],
+      "field_shading": [
+        "removed",
+        null,
+        "Only the held-back low-light filter would use it."
+      ],
+      "frost_or_cold_air_risk": [
+        "C",
+        "frost_or_cold_risk",
+        "Asked before sowing."
+      ],
+      "germination_percent": [
+        "removed",
+        null,
+        "No filter uses it."
+      ],
+      "seedling_vigour_index": [
+        "removed",
+        null,
+        "No filter uses it."
+      ],
+      "harvest_index": [
+        "removed",
+        null,
+        "No filter uses it."
+      ],
+      "straw_yield_kg_per_ha": [
+        "removed",
+        null,
+        "No filter uses it."
+      ],
+      "grain_quality_observed": [
+        "removed",
+        null,
+        "No filter uses it."
+      ],
+      "community_seed_stock_status": [
+        "removed",
+        null,
+        "Seed availability, not a suitability filter."
+      ],
+      "community_seed_stock_quantity": [
+        "removed",
+        null,
+        "Seed availability, not a suitability filter."
+      ]
+    }
+  }
+}

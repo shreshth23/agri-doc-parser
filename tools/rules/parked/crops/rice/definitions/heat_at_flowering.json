@@ -1,7 +1,7 @@
 {
   "id": "heat_at_flowering",
   "version": 2,
-  "enabled": true,
+  "enabled": false,
   "name": "Exclude targets that overheat at flowering",
   "description": "Rice flowers are sterilised by heat at anthesis. A variety's heat class sets the flowering-window daily-max temperature it can take; a target district whose peak flowering Tmax exceeds that in too many recent year/onset combinations is excluded.",
   "confidence": "high",

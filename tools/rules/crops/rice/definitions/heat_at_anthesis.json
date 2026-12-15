@@ -1,0 +1,33 @@
+{
+  "id": "heat_at_anthesis",
+  "version": 1,
+  "enabled": true,
+  "name": "Flag districts that are too hot during the flowering hours",
+  "short_name": "Heat at flowering",
+  "plain": "Warns where mornings at flowering time are often too hot for this variety. Heat while the flowers are open leaves grains empty.",
+  "short_name_hi": "फूल आने पर गर्मी",
+  "plain_hi": "जहाँ फूल आने के समय सुबह अक्सर इस किस्म के लिए बहुत गर्मी होती है, वहाँ चेतावनी देता है। फूल खुले रहने पर गर्मी से दाने खाली रह जाते हैं।",
+  "description": "Rice spikelets are sterilised by heat while the flowers are open, which is in the morning. A variety's heat class sets the limit; a district is flagged when its flowering-hours temperature crosses that limit in too many recent year and sowing cases.",
+  "confidence": "medium",
+  "card": "rice__heat__anthesis_sterility__001",
+  "applies_to": {"crop": ["rice"]},
+  "variety": ["heat_class"],
+  "requires": ["heat_class"],
+  "params": {
+    "limit_by_class": {"sensitive": 33.0, "moderate": 36.0, "tolerant": 39.0},
+    "min_share_of_vectors": 0.4
+  },
+  "derived": [{"name": "limit_c", "expr": {"lookup": [{"var": "params.limit_by_class"}, {"var": "heat_class"}]}}],
+  "uses": [
+    {"signal": "anthesis_tmax_exceed_share", "as": "hot_morning_share", "with": {"threshold_c": {"var": "limit_c"}}},
+    {"signal": "anthesis_tmax_peak", "as": "peak_morning_c"},
+    {"signal": "flowering_tmax_exceed_share", "as": "hot_day_share", "with": {"threshold_c": {"var": "limit_c"}}, "optional": true}
+  ],
+  "decision": {
+    "when": {"ge": [{"var": "hot_morning_share"}, {"var": "params.min_share_of_vectors"}]},
+    "effect": {
+      "type": "flag",
+      "reason": "Flowering-hours temperature exceeds {limit_c:.0f}C ({heat_class} variety) in {hot_morning_share:.0%} of recent year/sowing cases (peak {peak_morning_c:.1f}C)"
+    }
+  }
+}

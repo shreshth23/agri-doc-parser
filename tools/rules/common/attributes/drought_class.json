@@ -1,6 +1,9 @@
 {
   "id": "drought_class",
   "name": "Drought tolerance class",
+  "label": "Drought tolerance",
+  "question": "How well does it cope with a shortage of water?",
+  "label_hi": "सूखा सहनशीलता",
   "kind": "tolerance",
   "type": "category",
   "sources": ["agronomic_attributes.tolerance_drought"],

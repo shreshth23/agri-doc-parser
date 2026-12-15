@@ -1,0 +1,79 @@
+{
+  "id": "rice__heat__anthesis_sterility__001",
+  "stress": "heat",
+  "pathway": "Heat while flowers are open causes spikelet sterility",
+  "context": {
+    "crop_systems": ["kharif rice"],
+    "geographic_examples": ["Bissam Cuttack, Rayagada, Odisha (flowering hours)", "Coimbatore, Tamil Nadu (early-morning flowering)"],
+    "applies_to_stage": "s5, flowering"
+  },
+  "diagnostic_signals": [
+    {
+      "signal_id": "sig_01",
+      "binding": "hot_morning_share",
+      "active_when": {"ge": [{"var": "hot_morning_share"}, {"var": "params.min_share_of_vectors"}]},
+      "severity": "high",
+      "direction": "confirms",
+      "threshold_confidence": "medium",
+      "context_sensitivity": "regional",
+      "explanation": "Air temperature in the hours flowers are open crosses the limit for this heat class in too many recent seasons. This is the temperature closest to what the open flower experiences.",
+      "interaction_with": ["sig_02"]
+    },
+    {
+      "signal_id": "sig_02",
+      "binding": "hot_day_share",
+      "active_when": {"ge": [{"var": "hot_day_share"}, {"var": "params.min_share_of_vectors"}]},
+      "severity": "moderate",
+      "direction": "suggests",
+      "threshold_confidence": "low",
+      "context_sensitivity": "regional",
+      "explanation": "The day's maximum crosses the same limit. The peak usually comes after flowers have closed, so this alone is only a weak sign; it shows how much the morning view changes the picture.",
+      "interaction_with": ["sig_01"]
+    }
+  ],
+  "overall_reasoning_note": "sig_01 alone decides the flag. sig_02 is context: if sig_02 is active and sig_01 is not, the afternoon is hot but the flowering hours are not, which is the heat escape this filter exists to recognise. If flowering-hours data is missing, the filter reports not applicable and does not fall back to the daily maximum.",
+  "confounders": [
+    {
+      "confounder": "The variety may flower earlier or later than the window.",
+      "how_to_distinguish": "The 09:30-11:30 IST window comes from landrace observations, mostly at one Odisha farm, and early-morning flowering types can escape this heat. Ask when flowers open on this variety."
+    },
+    {
+      "confounder": "Air temperature is not panicle temperature.",
+      "how_to_distinguish": "Transpiration can keep panicles below air temperature, especially with water and in drier air. A field reading or grain-set report would show this."
+    },
+    {
+      "confounder": "A district mean hides field conditions.",
+      "how_to_distinguish": "ERA5-Land is about 9 km and is averaged over the district, so a field can be hotter or cooler. Compare with the farmer's report of hot flowering days."
+    },
+    {
+      "confounder": "The heat class label may not mean a temperature.",
+      "how_to_distinguish": "PPV&FRA gives these labels no temperature meaning, and they are applicant-reported. A trial for the named variety would settle its real limit."
+    }
+  ],
+  "missing_variable_questions": [
+    {
+      "missing_variable": "heat_class",
+      "question_to_user": "Does this variety still set grain well in very hot flowering weather?",
+      "how_answer_updates_decision": "An answer gives the variety a heat class and so a limit. Without one, this filter reports not applicable."
+    }
+  ],
+  "sources": [
+    {
+      "citation": "Deb, Paul & Bhattacharya 2024, J Agron Crop Sci 210(3) e12706, PDF p.11",
+      "relevance_note": "States critical anthesis temperatures of 32-34 C for sensitive, 35-37 C for intermediate and 38-40 C for tolerant indica rice, citing Satake & Yoshida 1978. We use 33, 36 and 39 C. The primary source has not been checked."
+    },
+    {
+      "citation": "Megala, Jeyaprakash & Vijayalakshmi 2020, Agric Res 9(3):291-300, journal p.291-292",
+      "relevance_note": "Reports sterility from above about 33 C at anthesis, and that one hour of high temperature can be enough. Both are cited from other studies."
+    },
+    {
+      "citation": "Deb 2022, Harvard Dataverse doi:10.7910/DVN/KYW1UC, sheet Sunrise & FOT & FED",
+      "relevance_note": "Basis for the window: flowers open at about 10:10 and close at about 11:25 IST (medians over about 1,400 records, computed by us). The field work is mostly at one farm in Odisha."
+    }
+  ],
+  "metadata": {
+    "created_by": "written by hand from research_papers/paper_relations_analysis.csv",
+    "reviewed_by_expert": false,
+    "review_notes": "The limits and the 40% share need review by an agronomist."
+  }
+}

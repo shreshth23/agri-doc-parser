@@ -1,0 +1,380 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>VARTA Seeds - Rice filter variables</title>
+<style>
+:root{
+  color-scheme:light;
+  --surface:#fcfcfb;--page:#f4f6f8;--ink:#0b0b0b;--ink2:#52514e;--ink3:#7b7a75;--navy:#1f3a5f;--line:#e3e6ea;--grid:#e8eaed;
+  --A:#6b7280;--B:#2a78d6;--C:#eb6834;--V:#1baf7a;
+  --A-soft:#f1f3f5;--B-soft:#e9f2fc;--C-soft:#fdefe8;--V-soft:#e5f6f0;
+  --A-edge:#cfd4da;--B-edge:#b1cff2;--C-edge:#f6c4ad;--V-edge:#a4e0ca;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--page);color:var(--ink);font:15px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif}
+.wrap{max-width:1180px;margin:auto;padding:0 22px}
+header{background:var(--navy);color:#fff;padding:38px 0 34px}
+h1{margin:0;font-size:30px;line-height:1.2}
+header p{margin:10px 0 0;max-width:760px;color:#d7e0ec}
+main{padding:22px 0 56px}
+h2{font-size:21px;margin:0 0 3px;color:var(--navy)}
+.sub{color:var(--ink2);margin:0 0 14px;max-width:880px}
+section{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:22px 24px;margin:18px 0}
+code,.mono{font:12.5px ui-monospace,SFMono-Regular,Consolas,monospace}
+.tiles{display:grid;grid-template-columns:repeat(5,1fr);gap:12px}
+.tile{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:14px 16px}
+.tile b{display:block;font-size:30px;line-height:1.15;color:var(--navy);font-variant-numeric:tabular-nums}
+.tile span{color:var(--ink2);font-size:13.5px}
+.defs{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+.def{border:1px solid;border-radius:12px;padding:14px 15px}
+.def h3{margin:0 0 6px;font-size:16px;color:var(--navy);display:flex;gap:8px;align-items:center}
+.def p{margin:0 0 8px;font-size:14px}
+.def dl{margin:0;font-size:13px;color:var(--ink2)}
+.def dt{font-weight:700;color:var(--ink);margin-top:6px}
+.def dd{margin:0}
+.g{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:6px;font-size:12.5px;font-weight:800;flex:none}
+.gA{background:var(--A);color:#fff}.gB{background:var(--B);color:#fff}.gC{background:var(--C);color:#0b0b0b}.gV{background:var(--V);color:#0b0b0b}
+.dA{background:var(--A-soft);border-color:var(--A-edge)}.dB{background:var(--B-soft);border-color:var(--B-edge)}.dC{background:var(--C-soft);border-color:var(--C-edge)}.dV{background:var(--V-soft);border-color:var(--V-edge)}
+svg{display:block;width:100%;height:auto}
+svg text{font-family:system-ui,-apple-system,"Segoe UI",sans-serif}
+.controls{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:0 0 14px}
+.controls label{font-size:13.5px;color:var(--ink2)}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:9px;overflow:hidden;background:#fff}
+.seg button{border:0;background:none;padding:6px 13px;font:600 13.5px system-ui,sans-serif;color:var(--ink2);cursor:pointer}
+.seg button+button{border-left:1px solid var(--line)}
+.seg button[aria-pressed=true]{background:var(--navy);color:#fff}
+.sticky{position:sticky;top:0;z-index:20;background:var(--page);padding:10px 0;margin:0;border-bottom:1px solid var(--line)}
+.sticky .controls{margin:0}
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:18px 22px}
+.panel h3{margin:0;font-size:14.5px}
+.panel p{margin:1px 0 4px;font-size:12.5px;color:var(--ink2);min-height:36px}
+.bar-hit{fill:transparent;cursor:default}
+.bar-hit:hover{fill:rgba(31,58,95,.07)}
+#tip{position:fixed;z-index:50;pointer-events:none;display:none;background:#fff;border:1px solid var(--line);border-radius:8px;padding:7px 10px;font-size:13px;box-shadow:0 4px 14px rgba(0,0,0,.14);max-width:300px}
+#tip b{display:block;font-size:15px}
+#tip span{color:var(--ink2)}
+details.tv{margin-top:12px;font-size:13.5px}
+details.tv summary{cursor:pointer;color:var(--navy);font-weight:600}
+table{border-collapse:collapse;width:100%}
+th,td{padding:9px 11px;border-top:1px solid var(--line);text-align:left;vertical-align:top}
+th{font-size:12px;color:var(--ink2);text-transform:uppercase;letter-spacing:.04em;border-top:0}
+td.n{font-variant-numeric:tabular-nums;white-space:nowrap}
+.scroll{overflow-x:auto}
+.chips{display:flex;flex-wrap:wrap;gap:5px}
+.chip{border:1px solid;border-radius:99px;padding:2px 9px;font:12px ui-monospace,SFMono-Regular,Consolas,monospace;white-space:nowrap}
+.tools{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-bottom:6px}
+.tools input{padding:7px 11px;border:1px solid var(--line);border-radius:9px;font:14px system-ui,sans-serif;width:280px;background:#fff}
+.gsec{margin-top:18px}
+.gsec h3{display:flex;gap:9px;align-items:center;margin:0 0 2px;font-size:17px;color:var(--navy)}
+.gsec>p{margin:0 0 6px;color:var(--ink2);font-size:13.5px}
+.vid{font:600 12.5px ui-monospace,SFMono-Regular,Consolas,monospace;color:var(--navy);white-space:nowrap}
+.vname{display:block;color:var(--ink2);font-size:12.5px;margin-top:1px}
+.tier{display:inline-block;font-size:11.5px;font-weight:700;color:var(--ink2);background:#eef0f3;border-radius:99px;padding:1px 8px;white-space:nowrap;margin-top:3px}
+.small{font-size:13px}.muted{color:var(--ink2)}
+.basis{display:block;color:var(--ink3);font-size:12px;margin-top:2px}
+.callout{border-left:4px solid var(--navy);background:#f3f6fa;padding:10px 14px;border-radius:0 8px 8px 0;margin:12px 0 0;font-size:14px}
+footer{font-size:13px;color:var(--ink2);margin-top:18px}
+@media(max-width:980px){.defs,.grid3{grid-template-columns:repeat(2,1fr)}.tiles{grid-template-columns:repeat(3,1fr)}}
+@media(max-width:640px){.defs,.grid3{grid-template-columns:1fr}.tiles{grid-template-columns:repeat(2,1fr)}h1{font-size:25px}section{padding:18px 16px}}
+@media print{.sticky{position:static}}
+</style>
+</head>
+<body>
+<header><div class="wrap"><h1>The variables behind the rice filters</h1>
+<p>What each variable is, where its value comes from, and the limit it is checked against. Numbers are measured on our SOI district data, 2021–2025.</p></div></header>
+<div class="sticky"><div class="wrap"><div class="controls"><label id="durLabel">Rice duration for the charts</label>
+<div class="seg" role="group" aria-labelledby="durLabel" id="durSeg"></div><span class="small muted" id="durNote"></span></div></div></div>
+<main class="wrap">
+<div class="tiles" id="tiles"></div>
+
+<section><h2>What A, B, C and V mean</h2>
+<p class="sub">A filter asks one question: is this place safe for this variety? It needs a value for the place, a limit to compare it with, and sometimes a trait of the variety.</p>
+<div class="defs">
+<div class="def dA"><h3><span class="g gA">A</span>Data we already hold</h3><p>Raw measurements from our pipelines. A has no limits of its own; it feeds climate and soil similarity and is the raw material for B.</p><dl><dt>Filled by</dt><dd>ERA5-Land, SoilGrids, calculations</dd><dt>Example</dt><dd>Peak temperature in the flowering stage</dd></dl></div>
+<div class="def dB"><h3><span class="g gB">B</span>Fills itself, has a limit</h3><p>A value worked out from location, climate or soil, with a limit to check it against. The farmer can correct it if they know better.</p><dl><dt>Filled by</dt><dd>A or a new data layer, then the farmer</dd><dt>Example</dt><dd>Soil pH from SoilGrids, replaced by a soil test</dd></dl></div>
+<div class="def dC"><h3><span class="g gC">C</span>Only the farmer knows</h3><p>No dataset can supply it for one field. If it isn't answered, its filter doesn't run. After-harvest answers don't filter; they improve the rules later.</p><dl><dt>Filled by</dt><dd>Farmer's answer or soil test</dd><dt>Example</dt><dd>How many days the field stays flooded</dd></dl></div>
+<div class="def dV"><h3><span class="g gV">V</span>Traits of the variety</h3><p>What the PPV&amp;FRA record says about the seed. A trait often picks the limit, so a tolerant variety gets a higher one.</p><dl><dt>Filled by</dt><dd>PPV&amp;FRA journal records</dd><dt>Example</dt><dd>Heat class: sensitive, moderate or tolerant</dd></dl></div>
+</div></section>
+
+<section><h2>How they work together</h2><p class="sub">B and C give the value, V picks the limit, and the filter marks the district for that variety.</p>
+<div id="flow"></div><div class="callout" id="example"></div></section>
+
+<section><h2>When each variable applies in the crop's life</h2><p class="sub" id="calSub"></p><div id="calendar"></div></section>
+
+<section><h2>What the B values look like across India, against their limits</h2>
+<p class="sub">Each chart counts districts by their typical (median) value over 2021–2025 cases. Black lines are the limits. Hover a bar for its range and count.</p>
+<div class="grid3" id="hists"></div></section>
+
+<section><h2>How many districts each climate check would mark</h2>
+<p class="sub">A district counts if the limit is crossed in at least 40% of its year × sowing cases, out of 729 districts with data. Very high counts mean a check can't separate districts; very low ones mean it rarely matters.</p>
+<div id="firing"></div>
+<details class="tv"><summary>Show all three durations as a table</summary><div class="scroll" id="firingTable"></div></details></section>
+
+<section><h2>How many varieties have each trait</h2>
+<p class="sub" id="covSub"></p><div id="coverage"></div></section>
+
+<section><h2>Which variables each filter uses</h2><p class="sub">Early-morning flowering, photoperiod and low-light (filters 6, 7, 8) are not listed because they are held back.</p>
+<div class="scroll" id="filters"></div></section>
+
+<section><h2>Every variable</h2><p class="sub">The full list, with what each one means. Search by name or filter by group.</p>
+<div class="tools"><input id="q" type="search" placeholder="Search variables" aria-label="Search variables"><div class="seg" role="group" aria-label="Group" id="gSeg"></div><span class="small muted" id="cnt"></span></div>
+<div id="cat"></div></section>
+
+<section><h2>Not used for now</h2><p class="sub">Kept on record with the reason, so they can come back if data or evidence improves.</p><div class="scroll" id="held"></div></section>
+<footer>Built by docs/build_variables_overview.py from tools/rules/crops/rice/variables.json. Full outcome of all <span id="oldRows"></span> old Part B and C rows: <a href="variable_schema.html">variable_schema.html</a>. Limits marked Secondhand or Calibrated have not been reviewed by an agronomist.</footer>
+</main>
+<div id="tip" role="status"></div>
+<script>
+const DATA = {"variables": [{"id": "era5_stage_features", "group": "A", "name": "ERA5-Land stage features", "description": "Climate for each growth stage of each district, for every year and three sowing cases. This is what climate similarity is scored on.", "unit": "", "tier": "", "source": "era5/stage_features_soi/era5_stage_features_{year}_{duration}_rice_on{offset}.csv, 2013-2025", "threshold": "—", "basis": "", "citation": "", "question": "", "status": "Ready", "records": null}, {"id": "era5_weekly", "group": "A", "name": "ERA5-Land weekly values", "description": "The weekly climate that the stage features are built from. It also holds night temperature, wind and dry spells, which the stage files leave out.", "unit": "", "tier": "", "source": "era5/weekly_soi/ERA5_weekly_{year}.csv, 2013-2025", "threshold": "—", "basis": "", "citation": "", "question": "", "status": "Ready", "records": null}, {"id": "soilgrids_features", "group": "A", "name": "SoilGrids properties", "description": "Clay, sand, silt, pH, organic carbon, nitrogen, CEC and bulk density from SoilGrids, at 250 m.", "unit": "", "tier": "", "source": "soil/global_clusters/rice_short_kharif_soi_centroids.json and norm_stats; pixels in soil_data/soi-data/soilgrids_all_soi_*.csv", "threshold": "—", "basis": "", "citation": "", "question": "", "status": "Ready", "records": null}, {"id": "soil_cluster_shares", "group": "A", "name": "Soil cluster share vector (K = 25)", "description": "How much of a district falls in each of the 25 national soil clusters. Used for soil similarity.", "unit": "", "tier": "", "source": "soil/global_clusters/rice_short_kharif_soi_district_labels_full.json", "threshold": "—", "basis": "", "citation": "", "question": "", "status": "Ready", "records": null}, {"id": "solar_daylight", "group": "A", "name": "Day length and sunrise per stage", "description": "Day length and sunrise time for each stage, calculated from the district's position and the dates.", "unit": "", "tier": "", "source": "Computed: tools/rules/loaders/solar.py", "threshold": "—", "basis": "", "citation": "", "question": "", "status": "Ready", "records": null}, {"id": "stage_calendar", "group": "A", "name": "Growth-stage day windows for 90/120/150-day rice", "description": "Which days after sowing count as which growth stage, for 90, 120 and 150-day rice.", "unit": "", "tier": "", "source": "tools/era5/crops/rice_{short,medium,long}_kharif.json", "threshold": "—", "basis": "", "citation": "", "question": "", "status": "Ready", "records": null}, {"id": "district_location", "group": "A", "name": "District code, name, state and centroid", "description": "The district's LGD code, name, state and centre point. All data is joined on the code.", "unit": "", "tier": "", "source": "geodata/SOI_district_india.geojson, keyed by LGD code", "threshold": "—", "basis": "", "citation": "", "question": "", "status": "Ready", "records": null}, {"id": "heat_class", "group": "V", "name": "Heat tolerance class", "description": "How well the variety tolerates heat at flowering. It picks the temperature limit used by the heat filter.", "unit": "", "tier": "", "source": "agronomic_attributes.tolerance_heat or agronomic_attributes.tolerance_temperature", "threshold": "—", "basis": "", "citation": "", "question": "", "status": "Ready", "records": 302}, {"id": "tolerance_drought", "group": "V", "name": "Drought tolerance class", "description": "How well the variety tolerates water shortage. Decides whether a dry site matters for it.", "unit": "", "tier": "", "source": "agronomic_attributes.tolerance_drought", "threshold": "—", "basis": "", "citation": "", "question": "", "status": "Ready", "records": 35}, {"id": "tolerance_salinity", "group": "V", "name": "Salinity tolerance class", "description": "How well the variety tolerates salty soil. Compared with the farmer's soil test or salt symptoms.", "unit": "", "tier": "", "source": "agronomic_attributes.tolerance_salinity", "threshold": "—", "basis": "", "citation": "", "question": "", "status": "Ready", "records": 22}, {"id": "tolerance_water_stagnation", "group": "V", "name": "Water stagnation tolerance class", "description": "How well the variety tolerates standing water. Compared with how long the farmer's field floods.", "unit": "", "tier": "", "source": "agronomic_attributes.tolerance_water_stagnation", "threshold": "—", "basis": "", "citation": "", "question": "", "status": "Ready", "records": 5}, {"id": "tolerance_frost", "group": "V", "name": "Frost or cold tolerance class", "description": "How well the variety tolerates cold or frost. Compared with cold nights and the farmer's cold report.", "unit": "", "tier": "", "source": "agronomic_attributes.tolerance_frost", "threshold": "—", "basis": "", "citation": "", "question": "", "status": "Ready", "records": 47}, {"id": "stem_class", "group": "V", "name": "Stem length class", "description": "How tall the plant grows, from very short to very long. Tall plants cope better with deep water and worse with drought.", "unit": "", "tier": "", "source": "dus_grouping.stem_length_excluding_panicles or dus_grouping.stem_length_excluding_panicle_excluding_floating_rice", "threshold": "—", "basis": "", "citation": "", "question": "", "status": "Ready", "records": 2037}, {"id": "flowering_timing", "group": "V", "name": "Days to flowering, or heading class", "description": "When the variety flowers, as days from sowing or a heading class. Tells us which weeks count as flowering.", "unit": "", "tier": "", "source": "agronomic_attributes.days_to_flowering or dus_grouping.time_of_heading", "threshold": "—", "basis": "", "citation": "", "question": "", "status": "Ready", "records": 2026}, {"id": "aroma", "group": "V", "name": "Grain aroma", "description": "Whether the grain is aromatic. Recorded for aromatic-type checks; no filter uses it in the first version.", "unit": "", "tier": "", "source": "dus_grouping.decorticated_grain_aroma or dus_grouping.decorticated_grains_aroma", "threshold": "—", "basis": "", "citation": "", "question": "", "status": "Ready", "records": 1750}, {"id": "season", "group": "V", "name": "Season", "description": "The seasons the variety is meant for: Kharif, Rabi or Zaid.", "unit": "", "tier": "", "source": "season", "threshold": "—", "basis": "", "citation": "", "question": "", "status": "Ready", "records": 2071}, {"id": "maturity", "group": "V", "name": "Maturity class", "description": "Early, medium or late maturity. Helps match the variety to a duration class.", "unit": "", "tier": "", "source": "maturity", "threshold": "—", "basis": "", "citation": "", "question": "", "status": "Ready", "records": 1462}, {"id": "irrigation", "group": "V", "name": "Irrigated or rainfed", "description": "Whether the variety is meant for irrigated land, rainfed land or both. Matched against the farmer's water regime.", "unit": "", "tier": "", "source": "irrigation", "threshold": "—", "basis": "", "citation": "", "question": "", "status": "Ready", "records": 604}, {"id": "soil_fertility", "group": "V", "name": "Soil fertility suitability", "description": "The fertility level the variety is suited to. Matched against the farmer's field fertility.", "unit": "", "tier": "", "source": "soil_fertility", "threshold": "—", "basis": "", "citation": "", "question": "", "status": "Ready", "records": 501}, {"id": "pest_disease_resistance", "group": "V", "name": "Pest and disease resistance lists", "description": "The pests and diseases the variety resists or is susceptible to. Matched against the farmer's local problems.", "unit": "", "tier": "", "source": "agronomic_attributes.pest_disease_resistance", "threshold": "—", "basis": "", "citation": "", "question": "", "status": "Ready", "records": 313}, {"id": "flowering_day", "group": "V", "name": "Resolved flowering day", "description": "Our best estimate of the day the variety flowers, taken from the most reliable source available.", "unit": "days from sowing", "tier": "", "source": "First available: farmer's flowering_date_observed, days_to_flowering, heading class band (Deepika & Devaraju 2023), the duration class's s5 window", "threshold": "—", "basis": "", "citation": "", "question": "", "status": "Compute locally", "records": null}, {"id": "flowering_tmax_c", "group": "B", "name": "Peak daily Tmax in the flowering window", "description": "The hottest day during flowering. Heat at flowering makes spikelets sterile, so this is the main heat check.", "unit": "C", "tier": "Usable first", "source": "s5_temp_max_C", "threshold": "Above 33 / 36 / 39 °C for sensitive / moderate / tolerant; 35 °C general warning", "basis": "Secondhand", "citation": "Satake & Yoshida 1978, via Deb et al. 2024", "question": "Do you usually see very hot days when the crop flowers?", "status": "Ready", "records": null}, {"id": "anthesis_tmax_c", "group": "B", "name": "Peak temperature in the flowering hours", "description": "The hottest reading in the hours flowers are open (09:30-11:30 IST) during flowering. The heat filter uses this rather than the day's maximum, which comes after the flowers close.", "unit": "C", "tier": "Usable first", "source": "s5_anthesis_tmax_C (era5/anthesis_soi, built by tools/era5/build_anthesis.py from hourly ERA5-Land)", "threshold": "Above 33 / 36 / 39 °C for sensitive / moderate / tolerant", "basis": "Secondhand", "citation": "Satake & Yoshida 1978, via Deb et al. 2024; window from Deb 2022 flower-opening data", "question": "Do you usually see very hot mornings when the crop flowers?", "status": "Ready", "records": null}, {"id": "pre_flowering_rainfall_mm", "group": "B", "name": "Rainfall before flowering", "description": "Rain during panicle initiation and booting. Water shortage in the weeks before flowering cuts grain set.", "unit": "mm", "tier": "Usable first", "source": "s3_rainfall_mm + s4_rainfall_mm", "threshold": "Below 210 / 225 / 210 mm for short / medium / long", "basis": "Calibrated", "citation": "Our p20 cut-offs; window from Subiramaniyan et al. 2024 (preprint)", "question": "", "status": "Ready", "records": null}, {"id": "pre_flowering_soil_moisture", "group": "B", "name": "Mean soil moisture before flowering", "description": "How wet the topsoil is in the same weeks. It is closer to what the plant experiences than rainfall alone.", "unit": "m3/m3", "tier": "Usable first", "source": "mean(s3_soil_moisture, s4_soil_moisture)", "threshold": "Driest fifth of India's cases, per duration class", "basis": "Calibrated", "citation": "No published value; filter doc asks for a calibrated threshold", "question": "Does your field usually run short of water before flowering?", "status": "Ready", "records": null}, {"id": "flowering_soil_moisture", "group": "B", "name": "Mean soil moisture during flowering", "description": "How wet the topsoil is during flowering. Heat is more damaging when the soil is also dry, so the combined heat and drought filter reads this.", "unit": "m3/m3", "tier": "Usable first", "source": "s5_soil_moisture", "threshold": "Driest fifth of India's cases, per duration class", "basis": "Calibrated", "citation": "No published value; our calibration", "question": "Does your field usually run short of water when the crop flowers?", "status": "Ready", "records": null}, {"id": "flowering_tmin_c", "group": "B", "name": "Lowest night temperature in the flowering window", "description": "The coldest night during flowering. Cold nights in the reproductive stages can reduce yield and seed set.", "unit": "C", "tier": "Usable first", "source": "s5_tmin_C (era5/flowering_nights_soi, built by tools/era5/build_flowering_nights.py from the weekly files)", "threshold": "Below 20 °C", "basis": "Secondhand", "citation": "Bal et al. 2023, via our compatibility proposal", "question": "", "status": "Ready", "records": null}, {"id": "establishment_tmax_c", "group": "B", "name": "Peak Tmax during establishment", "description": "The hottest day just after planting. Together with dry air it can lengthen transplant shock and kill seedlings.", "unit": "C", "tier": "Usable first", "source": "s1_temp_max_C (era5/establishment_soi, built by tools/era5/build_establishment.py from the weekly files)", "threshold": "Above 36 °C", "basis": "Secondhand", "citation": "paddy_biological_filters_complete.html filter 9; original paper still to trace", "question": "", "status": "Ready", "records": null}, {"id": "establishment_rh_pct", "group": "B", "name": "Mean humidity during establishment", "description": "Average air humidity just after planting. Only matters together with high temperature.", "unit": "%", "tier": "Usable first", "source": "s1_rh_pct (era5/establishment_soi, built by tools/era5/build_establishment.py from the weekly files)", "threshold": "Below 45%", "basis": "Secondhand", "citation": "paddy_biological_filters_complete.html filter 9; original paper still to trace", "question": "", "status": "Ready", "records": null}, {"id": "soil_ph", "group": "B", "name": "Soil pH, 0-30 cm", "description": "How acid or alkaline the soil is. Very acid soil is a warning for the site, whichever variety is grown.", "unit": "pH", "tier": "Usable first", "source": "Cluster shares x centroid phh2o, mean of the 0-5, 5-15 and 15-30 cm layers", "threshold": "Below 5.5 pH", "basis": "Needs citation", "citation": "Not in our papers", "question": "Soil test pH, if you have one", "status": "Compute locally", "records": null}, {"id": "soil_clay_pct", "group": "B", "name": "Clay", "description": "Share of clay. Clay soils hold water, which suits flooded rice.", "unit": "%", "tier": "Context only", "source": "Cluster shares x centroid clay", "threshold": "—", "basis": "No threshold", "citation": "", "question": "Clay % from a soil test", "status": "Compute locally", "records": null}, {"id": "soil_sand_pct", "group": "B", "name": "Sand", "description": "Share of sand. Sandy soils drain quickly and hold little water.", "unit": "%", "tier": "Context only", "source": "Cluster shares x centroid sand", "threshold": "—", "basis": "No threshold", "citation": "", "question": "Sand % from a soil test", "status": "Compute locally", "records": null}, {"id": "soil_silt_pct", "group": "B", "name": "Silt", "description": "Share of silt, the fine particles between sand and clay.", "unit": "%", "tier": "Context only", "source": "Cluster shares x centroid silt", "threshold": "—", "basis": "No threshold", "citation": "", "question": "Silt % from a soil test", "status": "Compute locally", "records": null}, {"id": "soil_texture_class", "group": "B", "name": "Soil texture class", "description": "A simple sandy, loamy or clayey label worked out from the three shares. It is easy for a farmer to confirm or correct.", "unit": "", "tier": "Context only", "source": "From clay, sand and silt", "threshold": "—", "basis": "No threshold", "citation": "", "question": "Is your soil sandy, loamy or clayey?", "status": "Compute locally", "records": null}, {"id": "soil_organic_carbon", "group": "B", "name": "Soil organic carbon", "description": "Organic matter in the soil, a broad sign of fertility and water holding.", "unit": "g/kg", "tier": "Context only", "source": "Cluster shares x centroid soc", "threshold": "—", "basis": "No threshold", "citation": "", "question": "Organic carbon from a soil health card", "status": "Compute locally", "records": null}, {"id": "soil_nitrogen", "group": "B", "name": "Soil nitrogen", "description": "Total soil nitrogen, a broad sign of fertility.", "unit": "g/kg", "tier": "Context only", "source": "Cluster shares x centroid nitrogen", "threshold": "—", "basis": "No threshold", "citation": "", "question": "Nitrogen from a soil health card", "status": "Compute locally", "records": null}, {"id": "soil_cec", "group": "B", "name": "Cation exchange capacity", "description": "How well the soil holds nutrients.", "unit": "cmol(c)/kg", "tier": "Context only", "source": "Cluster shares x centroid cec", "threshold": "—", "basis": "No threshold", "citation": "", "question": "", "status": "Compute locally", "records": null}, {"id": "soil_bulk_density", "group": "B", "name": "Bulk density", "description": "How compact the soil is. Dense soil is harder for roots.", "unit": "g/cm3", "tier": "Context only", "source": "Cluster shares x centroid bdod", "threshold": "—", "basis": "No threshold", "citation": "", "question": "", "status": "Compute locally", "records": null}, {"id": "heat_hours_at_anthesis", "group": "B", "name": "Hours at or above the heat limit during anthesis", "description": "Hours above the heat limit in the flowering period. About an hour of such heat can be enough to cause sterility, which daily data can't show.", "unit": "hours", "tier": "Needs export", "source": "Hourly ERA5-Land temperature_2m over the flowering window", "threshold": "At least 1 h at or above 33.7 °C", "basis": "Secondhand", "citation": "Jagadish et al. 2007, linked from the filters document", "question": "", "status": "Needs export", "records": null}, {"id": "flood_hazard_class", "group": "B", "name": "Mapped flood hazard", "description": "Whether the area is mapped as flood prone. Only used to decide whether to ask the farmer about flooding.", "unit": "", "tier": "Needs export", "source": "A flood layer in Earth Engine, dataset to be chosen", "threshold": "—", "basis": "No threshold", "citation": "", "question": "Does your field flood?", "status": "Needs export", "records": null}, {"id": "water_regime", "group": "C", "name": "Water regime", "description": "Whether this field is rainfed or irrigated. Our climate data can't tell us this for a single field.", "unit": "", "tier": "Before sowing", "source": "", "threshold": "Match against the variety's irrigation field", "basis": "No threshold", "citation": "", "question": "Is your field rainfed or irrigated?", "status": "Farmer only", "records": null}, {"id": "land_type", "group": "C", "name": "Land type", "description": "Where the field sits: upland, medium, lowland, deepwater or coastal saline. Also decides which further questions to ask.", "unit": "", "tier": "Before sowing", "source": "", "threshold": "Turns the flood and salinity questions on", "basis": "Published", "citation": "Classes from Basudha Data Paper No. 1", "question": "Which best describes your land?", "status": "Farmer only", "records": null}, {"id": "flood_duration_days", "group": "C", "name": "Days the crop stays under water", "description": "How long the crop stays under water in a flood. Ordinary varieties can die after several days of submergence.", "unit": "days", "tier": "Before sowing", "source": "", "threshold": "Above 3 days", "basis": "Secondhand", "citation": "paddy_biological_filters_complete.html filter 4", "question": "In a flood, how many days is the crop under water?", "status": "Farmer only", "records": null}, {"id": "irrigation_water_source", "group": "C", "name": "Irrigation water source", "description": "Where irrigation water comes from. Helps explain cold water and how reliable the supply is.", "unit": "", "tier": "Before sowing", "source": "", "threshold": "—", "basis": "No threshold", "citation": "", "question": "Where does your irrigation water come from?", "status": "Farmer only", "records": null}, {"id": "cold_water_irrigation", "group": "C", "name": "Cold irrigation water", "description": "Whether irrigation water is very cold. Cold water slows root growth and tillering after transplanting.", "unit": "C", "tier": "Before sowing", "source": "", "threshold": "Below 15–16 °C", "basis": "Secondhand", "citation": "paddy_biological_filters_complete.html filter 9", "question": "Is the irrigation water very cold, such as from a spring or snowmelt?", "status": "Farmer only", "records": null}, {"id": "soil_ec_dsm", "group": "C", "name": "Soil electrical conductivity", "description": "Soil salinity from a soil test. No dataset we hold gives this, so it can only come from the farmer.", "unit": "dS/m", "tier": "Before sowing", "source": "", "threshold": "Above a value still to be cited", "basis": "Needs citation", "citation": "Value not in our papers", "question": "Soil test EC, if you have one", "status": "Farmer only", "records": null}, {"id": "soil_esp_pct", "group": "C", "name": "Exchangeable sodium percentage", "description": "Soil sodicity from a soil test. No dataset we hold gives this, so it can only come from the farmer.", "unit": "%", "tier": "Before sowing", "source": "", "threshold": "Above a value still to be cited", "basis": "Needs citation", "citation": "Value not in our papers", "question": "Soil test ESP, if you have one", "status": "Farmer only", "records": null}, {"id": "field_salinity_symptoms", "group": "C", "name": "Visible salt symptoms", "description": "Visible salt damage in the field. Used when the farmer has no soil test.", "unit": "scale 0-3", "tier": "Before sowing", "source": "", "threshold": "Fallback when there is no soil test", "basis": "No threshold", "citation": "", "question": "Do you see a white crust or salt damage? None, slight, moderate or severe", "status": "Farmer only", "records": null}, {"id": "soil_fertility_class", "group": "C", "name": "Field fertility", "description": "The farmer's own view of how fertile the field is.", "unit": "", "tier": "Before sowing", "source": "", "threshold": "Match against the variety's soil_fertility field", "basis": "No threshold", "citation": "", "question": "Is your field's fertility low, medium or high?", "status": "Farmer only", "records": null}, {"id": "soil_npk", "group": "C", "name": "Soil N, P and K", "description": "Nitrogen, phosphorus and potassium from a soil health card, if the farmer has one.", "unit": "kg/ha", "tier": "Before sowing", "source": "", "threshold": "—", "basis": "No threshold", "citation": "", "question": "N, P and K from a soil health card, if you have one", "status": "Farmer only", "records": null}, {"id": "establishment_method", "group": "C", "name": "Establishment method", "description": "Whether the crop is transplanted or sown directly. Transplant checks only run for transplanted crops.", "unit": "", "tier": "Before sowing", "source": "", "threshold": "Decides whether transplant filters run", "basis": "No threshold", "citation": "", "question": "Do you transplant or sow directly?", "status": "Farmer only", "records": null}, {"id": "sowing_date", "group": "C", "name": "Sowing date", "description": "When the farmer sows. Fixes which weeks count as each growth stage.", "unit": "", "tier": "Before sowing", "source": "Without an answer, all three onset cases are used, as now", "threshold": "Picks the onset case", "basis": "No threshold", "citation": "", "question": "When do you plan to sow?", "status": "Farmer only", "records": null}, {"id": "transplanting_date", "group": "C", "name": "Transplanting date", "description": "When seedlings go to the main field. Fixes the weeks for transplant checks.", "unit": "", "tier": "Before sowing", "source": "", "threshold": "—", "basis": "No threshold", "citation": "", "question": "When do you plan to transplant?", "status": "Farmer only", "records": null}, {"id": "nursery_sowing_date", "group": "C", "name": "Nursery sowing date", "description": "When the nursery is sown. Needed to work out seedling age.", "unit": "", "tier": "Before sowing", "source": "", "threshold": "—", "basis": "No threshold", "citation": "", "question": "When do you sow the nursery?", "status": "Farmer only", "records": null}, {"id": "seedling_age_days", "group": "C", "name": "Seedling age at transplanting", "description": "How old seedlings are at transplanting. Over-aged seedlings produce fewer tillers.", "unit": "days", "tier": "Before sowing", "source": "transplanting_date - nursery_sowing_date", "threshold": "Above 30–35 days", "basis": "Secondhand", "citation": "Pasuquin et al. 2008, via the filters document", "question": "", "status": "Farmer only", "records": null}, {"id": "local_pest_disease", "group": "C", "name": "Main local pests and diseases", "description": "The pests and diseases that trouble this farmer most, so a susceptible variety can be flagged.", "unit": "", "tier": "Before sowing", "source": "", "threshold": "Flag if the variety is listed as susceptible", "basis": "No threshold", "citation": "", "question": "Which pests or diseases trouble you most? (blast, leaf blight, brown planthopper...)", "status": "Farmer only", "records": null}, {"id": "frost_or_cold_risk", "group": "C", "name": "Local frost or cold risk", "description": "Whether cold or frost damages crops here. Local cold pockets are missed by broad climate grids.", "unit": "", "tier": "Before sowing", "source": "", "threshold": "Cold warning", "basis": "No threshold", "citation": "", "question": "Does cold or frost damage the crop here?", "status": "Farmer only", "records": null}, {"id": "variety_grown", "group": "C", "name": "Variety grown and seed source", "description": "Which variety was actually grown, and where the seed came from. Links the season's result to the right variety.", "unit": "", "tier": "After harvest", "source": "", "threshold": "—", "basis": "No threshold", "citation": "", "question": "", "status": "Farmer only", "records": null}, {"id": "flowering_date_observed", "group": "C", "name": "Observed flowering date", "description": "When the crop actually flowered. Improves our flowering estimate for that variety.", "unit": "", "tier": "After harvest", "source": "", "threshold": "—", "basis": "No threshold", "citation": "", "question": "", "status": "Farmer only", "records": null}, {"id": "stress_event_type", "group": "C", "name": "Stress seen", "description": "What went wrong in the season, if anything: heat, drought, flood, salt, cold or pests.", "unit": "", "tier": "After harvest", "source": "", "threshold": "—", "basis": "No threshold", "citation": "", "question": "", "status": "Farmer only", "records": null}, {"id": "stress_event_days", "group": "C", "name": "How long the stress lasted", "description": "How long that stress lasted.", "unit": "days", "tier": "After harvest", "source": "", "threshold": "—", "basis": "No threshold", "citation": "", "question": "", "status": "Farmer only", "records": null}, {"id": "survival_or_grain_set", "group": "C", "name": "Survival or grain set", "description": "How the crop came through: seedling survival, survival after flooding, or grain set.", "unit": "", "tier": "After harvest", "source": "", "threshold": "—", "basis": "No threshold", "citation": "", "question": "", "status": "Farmer only", "records": null}, {"id": "grain_yield_kg_per_ha", "group": "C", "name": "Grain yield", "description": "The harvest achieved, so predictions can be compared with results.", "unit": "kg/ha", "tier": "After harvest", "source": "", "threshold": "—", "basis": "No threshold", "citation": "", "question": "", "status": "Farmer only", "records": null}, {"id": "farmer_suitability_rating", "group": "C", "name": "Farmer's rating", "description": "The farmer's own 1 to 5 score for how well the variety suited the field.", "unit": "scale 1-5", "tier": "After harvest", "source": "", "threshold": "—", "basis": "No threshold", "citation": "", "question": "", "status": "Farmer only", "records": null}], "heldBack": [{"id": "warm_night_tmin_c", "name": "Warm nights in the flowering window", "metric": "warm_30", "reason": "Above 30 C fires almost nowhere on our data, and the 25 C in the crop config has no source."}, {"id": "grain_fill_temp_mean_c", "name": "Grain-fill temperature", "metric": "s6_mean_32", "reason": "Above 32 C fires nowhere on stage-mean temperature."}, {"id": "panicle_init_day_length_h", "name": "Day length at panicle initiation", "reason": "The 0.5 h threshold is a placeholder, and almost no variety records photoperiod class."}, {"id": "early_morning_flowering", "name": "Sunrise and early-morning flowering", "reason": "Flower-opening data matches only 2 of 1,114 landraces to our rice names (exact match after normalising), and it needs sub-daily temperature."}, {"id": "low_light_at_flowering", "name": "Low light under 40,000 lux", "reason": "ERA5 has no lux, and there is no validated conversion."}, {"id": "soil_alkaline_ph", "name": "Alkaline soil pH above 8.5", "metric": "ph_above_85", "reason": "No district reaches it on cluster-based means. Pixel shares could change this."}, {"id": "elevation_m", "name": "Elevation", "reason": "Only relevant to Kashmir aromatic types, and needs a new export."}, {"id": "heat_stress_days", "name": "Heat stress days at flowering", "metric": "heat_days_same", "reason": "Marks the same districts as Tmax above 35 C, so it adds nothing."}], "firingRows": [{"key": "amax_33", "label": "Flowering hours above 33 °C", "note": "The shipped filter, sensitive varieties"}, {"key": "amax_36", "label": "Flowering hours above 36 °C", "note": "The shipped filter, moderate varieties"}, {"key": "amax_39", "label": "Flowering hours above 39 °C", "note": "The shipped filter, tolerant varieties"}, {"key": "tmax_33", "label": "Flowering Tmax above 33 °C", "note": "Heat limit for sensitive varieties"}, {"key": "tmax_35", "label": "Flowering Tmax above 35 °C", "note": "General warning, any variety"}, {"key": "tmax_36", "label": "Flowering Tmax above 36 °C", "note": "Heat limit for moderate varieties"}, {"key": "tmax_39", "label": "Flowering Tmax above 39 °C", "note": "Heat limit for tolerant varieties"}, {"key": "rain", "label": "Pre-flowering rain below cut-off", "note": "Our driest-fifth cut-off"}, {"key": "sm_fifth", "label": "Pre-flowering soil moisture in driest fifth", "note": "Our calibration, not a published limit"}, {"key": "cold_20", "label": "Flowering night below 20 °C", "note": "One cold night marks the whole window"}, {"key": "shock", "label": "Establishment above 36 °C and below 45% humidity", "note": "Both must hold"}], "filters": [{"num": "1", "name": "Flowering heat", "first": "Yes", "vars": ["anthesis_tmax_c", "flowering_tmax_c", "heat_hours_at_anthesis", "sowing_date", "heat_class", "flowering_day"]}, {"num": "2", "name": "Pre-flowering drought", "first": "Yes, as a flag", "vars": ["pre_flowering_rainfall_mm", "pre_flowering_soil_moisture", "sowing_date", "tolerance_drought", "stem_class"]}, {"num": "3", "name": "Heat + drought together", "first": "Yes, as a flag", "vars": ["flowering_tmax_c", "pre_flowering_soil_moisture", "sowing_date", "heat_class", "tolerance_drought"]}, {"num": "4", "name": "Submergence", "first": "Farmer answer only", "vars": ["flood_hazard_class", "flood_duration_days", "land_type", "tolerance_water_stagnation", "stem_class"]}, {"num": "5", "name": "Salinity and sodicity", "first": "Farmer answer only", "vars": ["soil_ec_dsm", "soil_esp_pct", "field_salinity_symptoms", "land_type", "tolerance_salinity"]}, {"num": "9", "name": "Cold water and transplant shock", "first": "Yes", "vars": ["establishment_tmax_c", "establishment_rh_pct", "cold_water_irrigation", "irrigation_water_source", "establishment_method", "transplanting_date"]}, {"num": "10", "name": "Seedling age", "first": "Farmer answer only", "vars": ["seedling_age_days", "nursery_sowing_date", "transplanting_date", "establishment_method", "maturity"]}, {"num": "+", "name": "Other checks", "first": "Flags", "vars": ["flowering_tmin_c", "soil_ph", "water_regime", "soil_fertility_class", "soil_npk", "local_pest_disease", "frost_or_cold_risk", "tolerance_frost", "irrigation", "soil_fertility", "pest_disease_resistance"]}], "durations": {"short": {"total": 90, "stages": [{"slug": "s1", "name": "Establishment", "start": 0, "end": 11}, {"slug": "s2", "name": "Tillering", "start": 11, "end": 33}, {"slug": "s3", "name": "Panicle Init.", "start": 33, "end": 52}, {"slug": "s4", "name": "Booting", "start": 52, "end": 60}, {"slug": "s5", "name": "Flowering", "start": 60, "end": 71}, {"slug": "s6", "name": "Grain Filling", "start": 71, "end": 86}, {"slug": "s7", "name": "Maturity", "start": 86, "end": 90}], "firing": {"amax_33": 148, "amax_36": 1, "amax_39": 0, "tmax_33": 341, "tmax_35": 103, "tmax_36": 27, "tmax_39": 2, "rain": 152, "sm_fifth": 142, "cold_20": 85, "shock": 5}, "smCut": 0.327, "hist": {"anthesis_tmax_c": {"start": 15.0, "step": 1.0, "counts": [9, 2, 0, 5, 2, 3, 8, 3, 6, 6, 13, 23, 41, 76, 89, 87, 84, 186, 73, 13], "n": 729, "median": 30.936}, "flowering_tmax_c": {"start": 16.0, "step": 1.0, "counts": [9, 1, 1, 3, 3, 4, 4, 4, 7, 5, 11, 16, 40, 43, 70, 100, 99, 155, 88, 51, 15], "n": 729, "median": 32.397}, "flowering_soil_moisture": {"start": 0.16, "step": 0.02, "counts": [8, 2, 4, 8, 5, 11, 13, 10, 20, 34, 48, 204, 123, 81, 81, 77], "n": 729, "median": 0.4}, "pre_flowering_rainfall_mm": {"start": 50, "step": 50, "counts": [13, 27, 49, 53, 76, 105, 103, 71, 37, 44, 22, 31, 25, 16, 11, 7, 5, 9, 8, 4, 1, 4, 10], "n": 731, "median": 362.339}, "pre_flowering_soil_moisture": {"start": 0.18, "step": 0.02, "counts": [10, 2, 5, 11, 10, 22, 23, 37, 78, 78, 129, 105, 70, 76, 73], "n": 729, "median": 0.394}, "flowering_tmin_c": {"start": 6.0, "step": 1.0, "counts": [10, 3, 2, 2, 4, 4, 4, 5, 3, 3, 4, 6, 10, 21, 36, 79, 114, 140, 167, 112], "n": 729, "median": 23.466}, "establishment_tmax_c": {"start": 12, "step": 2, "counts": [11, 2, 7, 6, 8, 3, 14, 16, 18, 64, 109, 136, 231, 104], "n": 729, "median": 35.622}, "establishment_rh_pct": {"start": 48, "step": 2, "counts": [10, 6, 5, 4, 4, 10, 20, 22, 28, 39, 55, 69, 72, 69, 64, 54, 68, 54, 36, 16, 24], "n": 729, "median": 74.538}}}, "medium": {"total": 120, "stages": [{"slug": "s1", "name": "Establishment", "start": 0, "end": 15}, {"slug": "s2", "name": "Tillering", "start": 15, "end": 45}, {"slug": "s3", "name": "Panicle Init.", "start": 45, "end": 70}, {"slug": "s4", "name": "Booting", "start": 70, "end": 80}, {"slug": "s5", "name": "Flowering", "start": 80, "end": 95}, {"slug": "s6", "name": "Grain Filling", "start": 95, "end": 115}, {"slug": "s7", "name": "Maturity", "start": 115, "end": 120}], "firing": {"amax_33": 160, "amax_36": 1, "amax_39": 0, "tmax_33": 334, "tmax_35": 68, "tmax_36": 33, "tmax_39": 3, "rain": 109, "sm_fifth": 161, "cold_20": 111, "shock": 3}, "smCut": 0.351, "hist": {"anthesis_tmax_c": {"start": 15.0, "step": 1.0, "counts": [9, 2, 0, 2, 6, 3, 4, 6, 4, 6, 11, 16, 37, 68, 80, 110, 86, 187, 65, 27], "n": 729, "median": 31.005}, "flowering_tmax_c": {"start": 16.0, "step": 1.0, "counts": [9, 2, 0, 3, 4, 3, 5, 6, 4, 6, 11, 10, 42, 63, 62, 92, 105, 170, 88, 23, 21], "n": 729, "median": 32.375}, "flowering_soil_moisture": {"start": 0.12, "step": 0.02, "counts": [8, 4, 2, 7, 6, 8, 9, 12, 22, 35, 23, 26, 53, 119, 163, 82, 81, 69], "n": 729, "median": 0.403}, "pre_flowering_rainfall_mm": {"start": 0, "step": 100, "counts": [12, 51, 67, 112, 223, 114, 59, 38, 16, 11, 11, 4, 2, 11], "n": 731, "median": 454.642}, "pre_flowering_soil_moisture": {"start": 0.16, "step": 0.02, "counts": [8, 6, 5, 8, 5, 16, 8, 20, 29, 46, 66, 158, 124, 83, 74, 73], "n": 729, "median": 0.398}, "flowering_tmin_c": {"start": 5.0, "step": 1.0, "counts": [8, 1, 4, 2, 1, 4, 3, 6, 3, 5, 1, 6, 2, 16, 29, 48, 119, 147, 121, 141, 62], "n": 729, "median": 22.672}, "establishment_tmax_c": {"start": 12, "step": 2, "counts": [9, 4, 7, 1, 9, 7, 8, 11, 22, 57, 93, 146, 231, 103, 21], "n": 729, "median": 35.892}, "establishment_rh_pct": {"start": 48, "step": 2, "counts": [11, 5, 4, 3, 4, 9, 23, 18, 40, 23, 43, 69, 56, 65, 54, 71, 73, 65, 46, 17, 16, 14], "n": 729, "median": 75.676}}}, "long": {"total": 150, "stages": [{"slug": "s1", "name": "Establishment", "start": 0, "end": 19}, {"slug": "s2", "name": "Tillering", "start": 19, "end": 56}, {"slug": "s3", "name": "Panicle Init.", "start": 56, "end": 87}, {"slug": "s4", "name": "Booting", "start": 87, "end": 100}, {"slug": "s5", "name": "Flowering", "start": 100, "end": 119}, {"slug": "s6", "name": "Grain Filling", "start": 119, "end": 144}, {"slug": "s7", "name": "Maturity", "start": 144, "end": 150}], "firing": {"amax_33": 122, "amax_36": 0, "amax_39": 0, "tmax_33": 324, "tmax_35": 55, "tmax_36": 22, "tmax_39": 0, "rain": 100, "sm_fifth": 157, "cold_20": 400, "shock": 3}, "smCut": 0.342, "hist": {"anthesis_tmax_c": {"start": 14.0, "step": 1.0, "counts": [8, 2, 1, 1, 2, 5, 3, 6, 5, 5, 4, 3, 20, 30, 62, 71, 108, 156, 151, 68, 18], "n": 729, "median": 31.208}, "flowering_tmax_c": {"start": 15.0, "step": 1.0, "counts": [9, 2, 0, 2, 4, 4, 2, 6, 5, 5, 2, 8, 19, 29, 56, 67, 91, 146, 152, 86, 18, 16], "n": 729, "median": 32.453}, "flowering_soil_moisture": {"start": 0.06, "step": 0.02, "counts": [8, 0, 4, 4, 2, 8, 7, 14, 10, 29, 31, 23, 26, 49, 39, 68, 119, 118, 78, 31, 61], "n": 729, "median": 0.39}, "pre_flowering_rainfall_mm": {"start": 0, "step": 100, "counts": [16, 46, 71, 115, 141, 156, 69, 36, 29, 14, 14, 11, 4, 0, 9], "n": 731, "median": 476.947}, "pre_flowering_soil_moisture": {"start": 0.14, "step": 0.02, "counts": [9, 3, 9, 4, 6, 9, 18, 18, 41, 25, 26, 54, 141, 139, 101, 56, 70], "n": 729, "median": 0.4}, "flowering_tmin_c": {"start": 3.0, "step": 1.0, "counts": [8, 4, 1, 3, 0, 4, 2, 6, 5, 1, 7, 7, 13, 44, 64, 87, 89, 66, 58, 82, 67, 96, 15], "n": 729, "median": 20.241}, "establishment_tmax_c": {"start": 12, "step": 2, "counts": [9, 4, 7, 1, 9, 7, 8, 11, 22, 57, 93, 146, 231, 103, 21], "n": 729, "median": 35.892}, "establishment_rh_pct": {"start": 48, "step": 2, "counts": [11, 5, 4, 3, 4, 9, 23, 18, 40, 23, 43, 69, 56, 65, 54, 71, 73, 65, 46, 17, 16, 14], "n": 729, "median": 75.676}}}}, "soil": {"hist": {"start": 5.2, "step": 0.2, "counts": [34, 34, 52, 32, 47, 24, 48, 76, 41, 115, 115, 29, 83], "n": 730, "median": 6.926}, "below55": 50, "n": 730, "min": 5.26, "max": 7.89}, "totalRice": 2071, "example": {"district": "Bathinda", "cases": 15, "shares": {"33": 1.0, "36": 0.467, "39": 0.0}}, "oldRows": 98};
+const $ = id => document.getElementById(id);
+const esc = s => String(s == null ? '' : s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+const VAR = Object.fromEntries(DATA.variables.map(v => [v.id, v]));
+const GROUPS = ['A','B','C','V'];
+const COL = {A:'#6b7280',B:'#2a78d6',C:'#eb6834',V:'#1baf7a'};
+const SOFT = {A:'#f1f3f5',B:'#e9f2fc',C:'#fdefe8',V:'#e5f6f0'};
+const EDGE = {A:'#cfd4da',B:'#b1cff2',C:'#f6c4ad',V:'#a4e0ca'};
+const INK='#0b0b0b', INK2='#52514e', INK3='#7b7a75', GRID='#e8eaed', NAVY='#1f3a5f';
+const GNAME = {A:'Data we already hold',B:'Fills itself, has a limit',C:'Only the farmer knows',V:'Traits of the variety'};
+const GDESC = {A:'Raw material for B. Listed by dataset; these have no limits of their own.',
+  B:'Value fills itself; the farmer can correct it where a question is shown.',
+  C:'Asked from the farmer. If unanswered, the filter that needs it reports not applicable.',
+  V:'From PPV&FRA records. Records shows how many of the rice records have it.'};
+let dur = 'medium';
+
+const T = (x,y,s,o={}) => `<text x="${x}" y="${y}" font-size="${o.size||12}" font-weight="${o.w||400}" fill="${o.fill||INK2}" text-anchor="${o.anchor||'start'}">${esc(s)}</text>`;
+function tipOn(root){
+  root.querySelectorAll('[data-tip]').forEach(el => {
+    el.addEventListener('pointermove', e => {
+      const tip = $('tip'), [a,b] = el.dataset.tip.split('|');
+      tip.textContent = '';
+      const strong = document.createElement('b'); strong.textContent = a; tip.appendChild(strong);
+      if (b) { const sp = document.createElement('span'); sp.textContent = b; tip.appendChild(sp); }
+      tip.style.display = 'block';
+      const w = tip.offsetWidth, h = tip.offsetHeight;
+      tip.style.left = Math.min(innerWidth - w - 8, e.clientX + 14) + 'px';
+      tip.style.top = (e.clientY + h + 22 > innerHeight ? e.clientY - h - 12 : e.clientY + 14) + 'px';
+    });
+    el.addEventListener('pointerleave', () => { $('tip').style.display = 'none'; });
+  });
+}
+
+// ── Tiles ──
+function tiles(){
+  const count = g => DATA.variables.filter(v => v.group === g).length;
+  const t = [[DATA.variables.length,'variables in use'],[count('A'),'A: datasets we hold'],[count('B'),'B: fill themselves'],[count('C'),'C: from the farmer'],[count('V'),'V: variety traits']];
+  $('tiles').innerHTML = t.map(([n,l]) => `<div class="tile"><b>${n}</b><span>${l}</span></div>`).join('');
+}
+
+// ── Flow diagram (pastel cards, same look as docs/rule-engine) ──
+function flow(){
+  const card = (x,y,w,h,g,title,lines) => {
+    const f = g ? SOFT[g] : '#eef2f7', s = g ? EDGE[g] : '#c5d0de';
+    let o = `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="12" fill="${f}" stroke="${s}" stroke-width="1.5"/>`;
+    let tx = x + 16;
+    if (g) {
+      const fg = (g === 'C' || g === 'V') ? INK : '#fff';
+      o += `<rect x="${x+14}" y="${y+14}" width="26" height="26" rx="7" fill="${COL[g]}"/>` + T(x+27,y+32,g,{size:14,w:800,fill:fg,anchor:'middle'});
+      tx = x + 50;
+    }
+    o += T(tx,y+32,title,{size:16,w:700,fill:NAVY});
+    lines.forEach((l,i) => { o += T(x+16,y+60+i*19,l,{size:13.5}); });
+    return o;
+  };
+  const arrow = (d,ex,ey,ang,dash) => {
+    const L=9,W=4.5,bx=ex-L*Math.cos(ang),by=ey-L*Math.sin(ang);
+    return `<path d="${d}" fill="none" stroke="#475569" stroke-width="1.7"${dash?' stroke-dasharray="6 5"':''}/>`+
+      `<polygon points="${ex},${ey} ${bx+W*Math.sin(ang)},${by-W*Math.cos(ang)} ${bx-W*Math.sin(ang)},${by+W*Math.cos(ang)}" fill="#475569"/>`;
+  };
+  const lab = (x,y,s,a='middle') => T(x,y,s,{size:12.5,w:600,fill:'#334155',anchor:a});
+  let s = '';
+  s += card(0,20,230,120,'A','Data we hold',['ERA5 climate by stage','SoilGrids soil','Day length']);
+  s += card(0,260,230,120,null,'Farmer',['Answers questions','Shares a soil test']);
+  s += card(320,20,240,120,'B','Fills itself',['Hottest day at flowering','Rain before flowering','Soil pH']);
+  s += card(320,260,240,120,'C','Farmer-only',['Water regime, land type','Days under flood','Soil EC, seedling age']);
+  s += card(650,0,240,100,'V','Variety traits',['Heat class, stem class','Irrigation, pest resistance']);
+  const fx=650, fy=150, fw=240, fh=120;
+  s += `<rect x="${fx}" y="${fy}" width="${fw}" height="${fh}" rx="12" fill="${NAVY}"/>` +
+    T(fx+fw/2,fy+44,'Filter',{size:19,w:700,fill:'#fff',anchor:'middle'}) + T(fx+fw/2,fy+70,'Compare the value',{size:13.5,fill:'#d7e0ec',anchor:'middle'}) + T(fx+fw/2,fy+90,'with the limit',{size:13.5,fill:'#d7e0ec',anchor:'middle'});
+  s += `<rect x="960" y="130" width="200" height="160" rx="12" fill="#fff" stroke="#c5d0de" stroke-width="1.5"/>` + T(1060,158,'Result',{size:16,w:700,fill:NAVY,anchor:'middle'});
+  ['Excluded','Flagged','Penalised','Passed','Not applicable'].forEach((r,i) => { s += T(1060,183+i*21,r,{size:13.5,anchor:'middle'}); });
+  s += arrow('M230 80H311',320,80,0) + lab(275,70,'reads');
+  s += arrow('M170 260C220 215 300 200 372 149',380,141,-0.78,true) + lab(196,206,'corrects');
+  s += arrow('M230 320H311',320,320,0) + lab(275,310,'answers');
+  s += arrow('M560 80C610 80 600 190 641 190',650,190,0) + lab(586,70,'value');
+  s += arrow('M560 320C610 320 600 230 641 230',650,230,0) + lab(586,344,'value');
+  s += arrow('M770 100V141',770,150,Math.PI/2) + lab(778,130,'picks the limit','start');
+  s += arrow('M890 210H951',960,210,0);
+  $('flow').innerHTML = `<svg viewBox="0 0 1160 385" role="img" aria-label="A feeds B and the farmer can correct B. The farmer also answers C. B and C give values to the filter, V picks the limit, and the filter gives a result for the district.">${s}</svg>`;
+  const e = DATA.example, pct = t => Math.round(e.shares[t]*100)+'%';
+  $('example').innerHTML = `<b>Real example:</b> ${esc(e.district)}, medium-duration rice, ${e.cases} cases. The hottest flowering day went above 33 °C in ${pct(33)} of cases, 36 °C in ${pct(36)} and 39 °C in ${pct(39)}. With a 40% rule, ${['sensitive','moderate','tolerant'].filter((c,i)=>e.shares[[33,36,39][i]]>=0.4).join(' and ')||'no'} varieties would be marked and the others would pass.`;
+}
+
+// ── Calendar ──
+function calendar(){
+  const D = DATA.durations[dur], W=1120, L=240, R=20, x = d => L + (W-L-R)*d/D.total;
+  const st = Object.fromEntries(D.stages.map(s => [s.slug,s]));
+  const span = (a,b) => [st[a].start, st[b].end];
+  const rows = [
+    ['B','establishment_tmax_c',span('s1','s1')],['B','establishment_rh_pct',span('s1','s1')],
+    ['B','pre_flowering_rainfall_mm',span('s3','s4')],['B','pre_flowering_soil_moisture',span('s3','s4')],
+    ['B','anthesis_tmax_c',span('s5','s5')],
+    ['B','flowering_tmax_c',span('s5','s5')],['B','flowering_tmin_c',span('s5','s5')],
+    ['B','heat_hours_at_anthesis',span('s5','s5'),true],
+    ['C','seedling_age_days',[0,0],false,'At transplanting'],['C','cold_water_irrigation',span('s1','s2')],
+    ['C','flood_duration_days',[0,D.total]],
+    ['V','flowering_day',[(st.s5.start),(st.s5.start)],false,'Places the flowering window'],
+  ];
+  const top=74, rh=27, H=top+rows.length*rh+44;
+  let s='';
+  [...D.stages].forEach((g,i) => {
+    const a=x(g.start), b=x(g.end);
+    s += `<rect x="${a}" y="${top-6}" width="${b-a}" height="${rows.length*rh+8}" fill="${i%2?'#f7f8fa':'#fff'}"/>`;
+    s += `<rect x="${a+1}" y="28" width="${b-a-2}" height="26" fill="${g.slug==='s5'?NAVY:'#dfe5ec'}" rx="4" data-tip="${esc(g.name)}|Day ${g.start} to ${g.end} after sowing"/>`;
+    const short = (b-a) > g.name.length*6.4 ? g.name : g.slug;
+    s += T((a+b)/2,46,short,{size:12,w:600,fill:g.slug==='s5'?'#fff':'#334155',anchor:'middle'});
+  });
+  s += T(L-10,46,'Growth stage',{size:12.5,w:700,fill:NAVY,anchor:'end'});
+  rows.forEach(([g,id,[a,b],planned,note],i) => {
+    const y=top+i*rh, cy=y+rh/2;
+    s += `<rect x="4" y="${cy-8}" width="16" height="16" rx="4" fill="${COL[g]}"/>` + T(12,cy+4,g,{size:10.5,w:800,fill:(g==='C'||g==='V')?INK:'#fff',anchor:'middle'});
+    s += T(28,cy+4,id,{size:12,fill:INK});
+    s += `<line x1="${L}" x2="${W-R}" y1="${y+rh}" y2="${y+rh}" stroke="${GRID}"/>`;
+    const tip = `${esc(VAR[id].name)}|${esc(VAR[id].description)}`;
+    if (a===b) {
+      s += `<circle cx="${x(a)}" cy="${cy}" r="6" fill="${COL[g]}" stroke="#fff" stroke-width="2" data-tip="${tip}"/>`;
+      if (note) s += T(x(a)+12,cy+4,note,{size:11.5,fill:INK2});
+    } else {
+      s += `<rect x="${x(a)+1}" y="${cy-7}" width="${x(b)-x(a)-2}" height="14" rx="4" fill="${planned?'#fff':COL[g]}"${planned?` stroke="${COL[g]}" stroke-width="1.5"`:''} data-tip="${tip}"/>`;
+      if (planned) s += T(x(b)+6,cy+4,'needs export',{size:11,fill:INK2});
+    }
+  });
+  const axisY=top+rows.length*rh+18;
+  const ticks=[]; for(let d=0;d<=D.total;d+=30) ticks.push(d);
+  ticks.forEach(d => { s += T(x(d),axisY,d,{size:11.5,anchor:d===0?'start':(d===D.total?'end':'middle')}); });
+  s += T(L-10,axisY,'Days after sowing',{size:11.5,anchor:'end'});
+  $('calendar').innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Growth stages and the window in which each variable applies">${s}</svg>`;
+  $('calSub').textContent = `${D.total}-day rice. Each bar shows the window a variable is measured or asked about. Hover for its meaning. Soil variables and most farmer answers apply to the whole season, so they aren't drawn.`;
+  tipOn($('calendar'));
+}
+
+// ── Histograms: one small chart per B variable ──
+const HISTS = [
+  {id:'anthesis_tmax_c',title:'Hottest flowering hours',unit:'°C',dp:0,lines:D=>[[33,'33'],[36,'36'],[39,'39']],note:'09:30–11:30 IST. 33 / 36 / 39 for sensitive / moderate / tolerant. The shipped filter reads this.'},
+  {id:'flowering_tmax_c',title:'Hottest day at flowering',unit:'°C',dp:0,lines:D=>[[33,'33'],[35,'35','end'],[36,'36','start'],[39,'39']],note:'33 / 36 / 39 for sensitive / moderate / tolerant; 35 general warning.'},
+  {id:'flowering_tmin_c',title:'Coldest night at flowering',unit:'°C',dp:0,lines:D=>[[20,'20']],note:'Below 20 °C can reduce seed set.'},
+  {id:'establishment_tmax_c',title:'Hottest day after planting',unit:'°C',dp:0,lines:D=>[[36,'36']],note:'Above 36 °C matters only with dry air.'},
+  {id:'establishment_rh_pct',title:'Air humidity after planting',unit:'%',dp:0,lines:D=>[[45,'45']],note:'Below 45% matters only with heat.'},
+  {id:'pre_flowering_rainfall_mm',title:'Rain before flowering',unit:'mm',dp:0,lines:D=>{const c={short:210,medium:225,long:210}[dur];return [[c,String(c)]];},note:'Our driest-fifth cut-off, not a published limit.'},
+  {id:'pre_flowering_soil_moisture',title:'Soil moisture before flowering',unit:'m³/m³',dp:2,lines:D=>[[D.smCut,D.smCut.toFixed(2)]],note:'Driest fifth of India. It is relative, so it doesn\'t by itself mean drought.'},
+  {id:'soil_ph',title:'Soil pH, 0–30 cm',unit:'pH',dp:1,soil:true,lines:D=>[[5.5,'5.5']],note:'Below 5.5 is very acid; this limit still needs a citation.'},
+];
+function hist(h){
+  const D = DATA.durations[dur], H = h.soil ? DATA.soil.hist : D.hist[h.id];
+  const W=340,HT=170,L=34,R=8,T0=20,B=30, n=H.counts.length, hi=H.start+n*H.step;
+  const lines=h.lines(D);
+  const lo2=Math.min(H.start,...lines.map(l=>l[0])), hi2=Math.max(hi,...lines.map(l=>l[0]));
+  const x=v=>L+(W-L-R)*(v-lo2)/(hi2-lo2), ymax=Math.max(...H.counts), y=c=>T0+(HT-T0-B)*(1-c/ymax), base=HT-B;
+  let s='';
+  const yt=[0,Math.round(ymax/2),ymax];
+  yt.forEach(t=>{ s+=`<line x1="${L}" x2="${W-R}" y1="${y(t)}" y2="${y(t)}" stroke="${GRID}"/>`+T(L-5,y(t)+4,t,{size:10.5,anchor:'end'}); });
+  H.counts.forEach((c,i)=>{
+    const a=x(H.start+i*H.step), b=x(H.start+(i+1)*H.step), w=Math.max(1,b-a-2), top=y(c), f=v=>(+v.toFixed(h.dp+1));
+    if(c>0){ const r=Math.min(3,w/2,base-top);
+      s+=`<path d="M${a+1} ${base}V${top+r}Q${a+1} ${top} ${a+1+r} ${top}H${a+1+w-r}Q${a+1+w} ${top} ${a+1+w} ${top+r}V${base}Z" fill="${COL.B}"/>`; }
+    s+=`<rect class="bar-hit" x="${a}" y="${T0}" width="${b-a}" height="${base-T0}" data-tip="${c} districts|${f(H.start+i*H.step)} to ${f(H.start+(i+1)*H.step)} ${h.unit}"/>`;
+  });
+  s+=`<line x1="${L}" x2="${W-R}" y1="${base}" y2="${base}" stroke="#b9bdc4"/>`;
+  const axis=[lo2,(lo2+hi2)/2,hi2];
+  axis.forEach((v,i)=>{ s+=T(x(v),base+15,v.toFixed(h.dp),{size:10.5,anchor:i===0?'start':i===2?'end':'middle'}); });
+  s+=T((L+W-R)/2,base+28,h.unit,{size:10.5,anchor:'middle'});
+  lines.forEach(([v,l,anc])=>{ const X=x(v); s+=`<line x1="${X}" x2="${X}" y1="${T0-3}" y2="${base}" stroke="${INK}" stroke-width="1.5" pointer-events="none"/>`+T(X+(anc==='end'?1:anc==='start'?-1:0),T0-6,l,{size:10.5,w:700,fill:INK,anchor:anc||'middle'}); });
+  return `<div class="panel"><h3>${esc(h.title)}</h3><p>${esc(h.note)}</p><svg viewBox="0 0 ${W} ${HT}" role="img" aria-label="${esc(h.title)}: districts by value; median ${H.median} ${esc(h.unit)}">${s}</svg></div>`;
+}
+function hists(){ $('hists').innerHTML = HISTS.map(hist).join(''); tipOn($('hists')); }
+
+// ── Horizontal bars, shared ──
+function hbars(rows,max,color,tickVals,fmtTick){
+  const W=1120,L=400,R=120,rh=38,top=8,H=top+rows.length*rh+26, x=v=>L+(W-L-R)*v/max;
+  let s='';
+  tickVals.forEach(t=>{ s+=`<line x1="${x(t)}" x2="${x(t)}" y1="${top}" y2="${top+rows.length*rh}" stroke="${GRID}"/>`+T(x(t),top+rows.length*rh+17,fmtTick(t),{size:11.5,anchor:'middle'}); });
+  rows.forEach((r,i)=>{
+    const y=top+i*rh, bh=18, by=y+(rh-bh)/2, w=x(r.value)-L;
+    s+=T(0,y+16,r.label,{size:13.5,w:600,fill:INK})+T(0,y+32,r.note||'',{size:11.5});
+    if(w>0){ const q=Math.min(4,w); s+=`<path d="M${L} ${by}H${L+w-q}Q${L+w} ${by} ${L+w} ${by+q}V${by+bh-q}Q${L+w} ${by+bh} ${L+w-q} ${by+bh}H${L}Z" fill="${color}"/>`; }
+    s+=`<line x1="${L}" x2="${L}" y1="${y+4}" y2="${y+rh-4}" stroke="#b9bdc4"/>`;
+    s+=T(L+Math.max(w,0)+8,by+14,r.text,{size:13,w:600,fill:INK});
+    s+=`<rect class="bar-hit" x="0" y="${y}" width="${W}" height="${rh}" data-tip="${esc(r.text)}|${esc(r.label)}"/>`;
+  });
+  return `<svg viewBox="0 0 ${W} ${H}" role="img">${s}</svg>`;
+}
+function firing(){
+  const D=DATA.durations[dur];
+  const rows=DATA.firingRows.map(r=>({label:r.label,note:r.note,value:D.firing[r.key],text:`${D.firing[r.key]} of 729`}));
+  $('firing').innerHTML=hbars(rows,729,COL.B,[0,200,400,600,729],t=>t);
+  tipOn($('firing'));
+  const ds=Object.keys(DATA.durations);
+  $('firingTable').innerHTML=`<table><thead><tr><th>Check</th>${ds.map(d=>`<th>${d[0].toUpperCase()+d.slice(1)}</th>`).join('')}</tr></thead><tbody>`+
+    DATA.firingRows.map(r=>`<tr><td>${esc(r.label)}</td>${ds.map(d=>`<td class="n">${DATA.durations[d].firing[r.key]}</td>`).join('')}</tr>`).join('')+
+    `<tr><td>Soil pH below 5.5 (does not depend on duration; out of ${DATA.soil.n})</td>${ds.map(()=>`<td class="n">${DATA.soil.below55}</td>`).join('')}</tr></tbody></table>`;
+}
+function coverage(){
+  const total=DATA.totalRice;
+  const rows=DATA.variables.filter(v=>v.group==='V'&&v.records!=null).sort((a,b)=>b.records-a.records)
+    .map(v=>({label:v.id,note:v.name,value:100*v.records/total,text:`${v.records.toLocaleString('en-IN')} (${(100*v.records/total).toFixed(1)}%)`}));
+  $('coverage').innerHTML=hbars(rows,100,COL.V,[0,25,50,75,100],t=>t+'%');
+  tipOn($('coverage'));
+  const heat=VAR.heat_class.records, sal=VAR.tolerance_salinity.records;
+  $('covSub').innerHTML=`Out of ${total.toLocaleString('en-IN')} rice records. <b>This is the main limit:</b> only ${heat} records have a heat class and ${sal} a salinity class. A filter that needs a missing trait reports not applicable. <code>flowering_day</code> isn't shown because it's worked out from other values.`;
+}
+
+// ── Filters ──
+function chip(id){
+  const v=VAR[id];
+  return `<span class="chip" style="background:${SOFT[v.group]};border-color:${EDGE[v.group]}" data-tip="${esc(v.name)}|${esc(v.description)}">${esc(id)}</span>`;
+}
+function filters(){
+  const cols=['B','C','V'];
+  $('filters').innerHTML=`<table style="min-width:900px"><thead><tr><th>Filter</th><th>First version</th>${cols.map(g=>`<th><span class="g g${g}" style="width:18px;height:18px;font-size:11px">${g}</span></th>`).join('')}</tr></thead><tbody>`+
+    DATA.filters.map(f=>`<tr><td><b>${f.num==='+'?'':f.num+'. '}${esc(f.name)}</b></td><td class="small">${esc(f.first)}</td>${cols.map(g=>`<td><div class="chips">${f.vars.filter(i=>VAR[i].group===g).map(chip).join('')||'<span class="muted">—</span>'}</div></td>`).join('')}</tr>`).join('')+'</tbody></table>';
+  tipOn($('filters'));
+}
+
+// ── Catalogue ──
+let gFilter='all';
+function catalogue(){
+  const q=$('q').value.trim().toLowerCase(); let shown=0;
+  const match=v=>(gFilter==='all'||v.group===gFilter)&&(!q||[v.id,v.name,v.description,v.source,v.question].join(' ').toLowerCase().includes(q));
+  const html=['B','C','V','A'].map(g=>{
+    const rows=DATA.variables.filter(v=>v.group===g&&match(v)); shown+=rows.length; if(!rows.length) return '';
+    const head={B:['Variable','What it means','Value comes from','Limit','Farmer can answer'],C:['Variable','What it means','How it is asked','Limit'],V:['Variable','What it means','Field in the record','Records'],A:['Dataset','What it is','Where']}[g];
+    const name=v=>`<td><span class="vid">${esc(v.id)}</span><span class="vname">${esc(v.name)}${v.unit?` (${esc({C:'°C','m3/m3':'m³/m³','g/cm3':'g/cm³'}[v.unit]||v.unit)})`:''}</span>${v.tier?`<span class="tier">${esc(v.tier)}</span>`:''}</td>`;
+    const lim=v=>`<td class="small">${esc(v.threshold)}${v.basis&&v.basis!=='No threshold'?`<span class="basis">${esc(v.basis)}${v.citation?': '+esc(v.citation):''}</span>`:''}</td>`;
+    const row=v=>'<tr>'+name(v)+`<td class="small">${esc(v.description)}</td>`+({
+      B:()=>`<td class="small">${esc(v.source)}<span class="basis">${esc(v.status)}</span></td>`+lim(v)+`<td class="small">${esc(v.question)||'—'}</td>`,
+      C:()=>`<td class="small">${esc(v.question||v.source)}</td>`+lim(v),
+      V:()=>`<td class="small mono">${esc(v.source)}</td><td class="n">${v.records==null?'Worked out':v.records.toLocaleString('en-IN')}</td>`,
+      A:()=>`<td class="small">${esc(v.source)}</td>`}[g])()+'</tr>';
+    return `<div class="gsec"><h3><span class="g g${g}">${g}</span>${GNAME[g]} (${rows.length})</h3><p>${esc(GDESC[g])}</p><div class="scroll"><table style="min-width:820px"><thead><tr>${head.map(h=>`<th>${h}</th>`).join('')}</tr></thead><tbody>${rows.map(row).join('')}</tbody></table></div></div>`;
+  }).join('');
+  $('cat').innerHTML=html||'<p class="muted">No variable matches.</p>';
+  $('cnt').textContent=`${shown} of ${DATA.variables.length}`;
+}
+function seg(el,items,get,set){
+  el.innerHTML=items.map(([k,l])=>`<button type="button" data-k="${k}" aria-pressed="${k===get()}">${l}</button>`).join('');
+  el.addEventListener('click',e=>{ const b=e.target.closest('button'); if(!b) return; set(b.dataset.k);
+    el.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x.dataset.k===get())); });
+}
+function duration(){ calendar(); hists(); firing(); $('durNote').textContent=`Showing ${DATA.durations[dur].total}-day rice`; }
+
+tiles(); flow(); coverage(); filters();
+seg($('durSeg'),[['short','Short'],['medium','Medium'],['long','Long']],()=>dur,k=>{dur=k;duration();});
+seg($('gSeg'),[['all','All'],['B','B'],['C','C'],['V','V'],['A','A']],()=>gFilter,k=>{gFilter=k;catalogue();});
+$('q').addEventListener('input',catalogue);
+duration(); catalogue();
+$('oldRows').textContent=DATA.oldRows;
+$('held').innerHTML=`<table style="min-width:700px"><thead><tr><th>What</th><th>Why not now</th></tr></thead><tbody>`+DATA.heldBack.map(h=>`<tr><td><b>${esc(h.name)}</b></td><td class="small">${esc(h.reason)}</td></tr>`).join('')+'</tbody></table>';
+</script>
+</body>
+</html>

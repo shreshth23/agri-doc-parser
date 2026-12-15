@@ -1,0 +1,22 @@
+{
+  "id": "era5_flowering_nights",
+  "loader": "csv_vector",
+  "grain": "vector",
+  "kind": "flowering-stage nights",
+  "name": "Night temperature in the flowering stage",
+  "description": "Coldest weekly minimum temperature over the flowering stage (s5), and the mean of the weekly minima. Built by tools/era5/build_flowering_nights.py from era5/weekly_soi; no Earth Engine needed.",
+  "path": "era5/flowering_nights_soi/flowering_nights_{year}_{duration}_{crop}_on{offset}.csv",
+  "key": "ADM2_CODE",
+  "provides": {
+    "s5_tmin_C": {
+      "unit": "C",
+      "stage": "s5",
+      "description": "Coldest night (lowest weekly minimum) in the flowering stage"
+    },
+    "s5_tmin_mean_C": {
+      "unit": "C",
+      "stage": "s5",
+      "description": "Mean of the weekly minimum temperatures over the flowering stage"
+    }
+  }
+}

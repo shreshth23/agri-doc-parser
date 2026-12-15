@@ -1,0 +1,114 @@
+{
+  "id": "rice__heat_drought__flowering__001",
+  "stress": "heat and drought",
+  "pathway": "Heat and water shortage together at flowering reduce fertility more than either alone",
+  "context": {
+    "crop_systems": [
+      "kharif rice"
+    ],
+    "applies_to_stage": "s5, flowering"
+  },
+  "diagnostic_signals": [
+    {
+      "signal_id": "sig_01",
+      "binding": "hot_dry_share",
+      "active_when": {
+        "ge": [
+          {
+            "var": "hot_dry_share"
+          },
+          {
+            "var": "params.min_share_of_vectors"
+          }
+        ]
+      },
+      "severity": "high",
+      "direction": "confirms",
+      "threshold_confidence": "low",
+      "context_sensitivity": "regional",
+      "explanation": "In too many recent seasons the flowering hours are above this heat class's limit and the flowering-stage soil is in the driest fifth, both in the same season.",
+      "interaction_with": [
+        "sig_02",
+        "sig_03"
+      ]
+    },
+    {
+      "signal_id": "sig_02",
+      "binding": "hot_dry_day_share",
+      "active_when": {
+        "ge": [
+          {
+            "var": "hot_dry_day_share"
+          },
+          {
+            "var": "params.min_share_of_vectors"
+          }
+        ]
+      },
+      "severity": "moderate",
+      "direction": "suggests",
+      "threshold_confidence": "low",
+      "context_sensitivity": "regional",
+      "explanation": "The filters document's own form of the rule: the day's maximum above 35 C with dry soil in the same season. It does not depend on the heat class and uses the afternoon peak, so it is context only.",
+      "interaction_with": [
+        "sig_01"
+      ]
+    },
+    {
+      "signal_id": "sig_03",
+      "binding": "drought_at_risk",
+      "active_when": {
+        "var": "drought_at_risk"
+      },
+      "severity": "moderate",
+      "direction": "amplifies",
+      "threshold_confidence": "low",
+      "context_sensitivity": "regional",
+      "explanation": "The variety is also not drought tolerant, so the dry half of the combination matters more for it.",
+      "interaction_with": [
+        "sig_01"
+      ]
+    }
+  ],
+  "overall_reasoning_note": "sig_01 alone decides the flag. Heat is judged on the flowering hours, as in the heat filter, so the two filters agree on what hot means; sig_02 shows the document's daily-maximum version beside it. Only the heat class is required: requiring a drought class as well would leave almost no variety with a result.",
+  "confounders": [
+    {
+      "confounder": "The field may be irrigated.",
+      "how_to_distinguish": "Dry soil in the district does not mean a dry field. Ask whether the field is rainfed or irrigated."
+    },
+    {
+      "confounder": "Hot and dry in the same season is not the same day.",
+      "how_to_distinguish": "The heat value is the hottest flowering-hours reading and the soil moisture is the stage mean, so the two may not coincide. Daily soil moisture on the hot days would show it."
+    },
+    {
+      "confounder": "The soil-moisture cut-off is relative.",
+      "how_to_distinguish": "It is the driest fifth of India's flowering-stage seasons for each duration class, not a crop requirement."
+    },
+    {
+      "confounder": "The heat limits are secondhand.",
+      "how_to_distinguish": "33, 36 and 39 C come from Satake & Yoshida 1978 as quoted by Deb et al. 2024; the document's own combined-stress limit is 35 C on the day's maximum."
+    }
+  ],
+  "missing_variable_questions": [
+    {
+      "missing_variable": "heat_class",
+      "question_to_user": "Does this variety still set grain well in very hot flowering weather?",
+      "how_answer_updates_decision": "An answer gives the variety a heat class and so a limit. Without one, this filter reports not applicable."
+    }
+  ],
+  "sources": [
+    {
+      "citation": "Rang et al. 2011, as cited in docs/paddy_biological_filters_complete.html, filter 3",
+      "relevance_note": "Heat and water stress together affect anther opening, pollen germination and fertility. The document states the rule as maximum temperature above 35 C with soil moisture below a critical value in the same reproductive period. We have not read the primary paper."
+    },
+    {
+      "citation": "Deb, Paul & Bhattacharya 2024, J Agron Crop Sci 210(3) e12706, PDF p.11",
+      "relevance_note": "Source of the heat limits by class used for sig_01."
+    }
+  ],
+  "metadata": {
+    "created_by": "written by hand from docs/paddy_biological_filters_complete.html and research_papers/paper_relations_analysis.csv",
+    "reviewed_by_expert": false,
+    "review_notes": "The limits, the soil-moisture cut-off and the 40% share need review by an agronomist."
+  }
+}

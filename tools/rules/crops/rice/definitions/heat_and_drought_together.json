@@ -1,0 +1,103 @@
+{
+  "id": "heat_and_drought_together",
+  "version": 1,
+  "enabled": true,
+  "name": "Flag districts where flowering is both hot and dry in the same season",
+  "short_name": "Heat and drought together",
+  "plain": "Warns where flowering is often hot and dry in the same season. The two together do more harm than either one alone.",
+  "short_name_hi": "गर्मी और सूखा एक साथ",
+  "plain_hi": "जहाँ फूल आने के समय अक्सर एक ही मौसम में गर्मी और सूखा दोनों होते हैं, वहाँ चेतावनी देता है। दोनों साथ हों तो नुकसान ज़्यादा होता है।",
+  "farm_context": {"skip_when": {"water_regime": ["irrigated"]}, "reason": "Your field is irrigated, so the soil does not dry out at flowering. The heat-at-flowering check still applies.", "reason_hi": "आपका खेत सिंचित है, इसलिए फूल आने पर मिट्टी नहीं सूखती। फूल आने पर गर्मी वाली जाँच फिर भी लागू है।"},
+  "description": "Heat and water shortage at flowering together harm anther opening, pollen germination and fertility more than either alone. A district is flagged when the flowering hours are above the variety's heat limit and the soil is dry in the same season, in too many recent seasons.",
+  "confidence": "low",
+  "card": "rice__heat_drought__flowering__001",
+  "applies_to": {
+    "crop": [
+      "rice"
+    ]
+  },
+  "variety": [
+    "heat_class",
+    "drought_class"
+  ],
+  "requires": [
+    "heat_class"
+  ],
+  "params": {
+    "limit_by_class": {
+      "sensitive": 33.0,
+      "moderate": 36.0,
+      "tolerant": 39.0
+    },
+    "day_max_limit_c": 35.0,
+    "max_soil_moisture_by_duration": {
+      "short": 0.359,
+      "medium": 0.347,
+      "long": 0.282
+    },
+    "min_share_of_vectors": 0.4
+  },
+  "derived": [
+    {
+      "name": "limit_c",
+      "expr": {
+        "lookup": [
+          {
+            "var": "params.limit_by_class"
+          },
+          {
+            "var": "heat_class"
+          }
+        ]
+      }
+    }
+  ],
+  "uses": [
+    {
+      "signal": "flowering_heat_dry_share",
+      "as": "hot_dry_share",
+      "with": {
+        "threshold_c": {
+          "var": "limit_c"
+        },
+        "max_soil_moisture_by_duration": {
+          "var": "params.max_soil_moisture_by_duration"
+        }
+      }
+    },
+    {
+      "signal": "flowering_daymax_dry_share",
+      "as": "hot_dry_day_share",
+      "optional": true,
+      "with": {
+        "threshold_c": {
+          "var": "params.day_max_limit_c"
+        },
+        "max_soil_moisture_by_duration": {
+          "var": "params.max_soil_moisture_by_duration"
+        }
+      }
+    },
+    {
+      "signal": "drought_not_tolerant",
+      "as": "drought_at_risk",
+      "optional": true
+    }
+  ],
+  "decision": {
+    "when": {
+      "ge": [
+        {
+          "var": "hot_dry_share"
+        },
+        {
+          "var": "params.min_share_of_vectors"
+        }
+      ]
+    },
+    "effect": {
+      "type": "flag",
+      "reason": "Hot and dry together at flowering: flowering-hours temperature above {limit_c:.0f}C ({heat_class} variety) with dry soil in the same season in {hot_dry_share:.0%} of recent year/sowing cases"
+    }
+  }
+}

@@ -1,0 +1,19 @@
+{
+  "id": "flowering_tmin_low",
+  "name": "Coldest flowering-stage night",
+  "description": "The lowest flowering-stage night temperature across the district's year x onset-offset cases.",
+  "stage": "s5",
+  "kind": "cold",
+  "unit": "C",
+  "needs": [
+    "s5_tmin_C"
+  ],
+  "aggregate": {
+    "op": "min",
+    "of": "s5_tmin_C"
+  },
+  "min_vectors": 3,
+  "audit": [
+    {}
+  ]
+}

@@ -1,0 +1,90 @@
+{
+  "id": "land_water_depth",
+  "version": 1,
+  "enabled": true,
+  "name": "Flag short varieties for fields where water stands deep",
+  "short_name": "Too short for deep water",
+  "plain": "Warns when water stands deep in your field and this variety's plants are short. Short plants can be drowned; low land and deep-water fields need tall varieties.",
+  "short_name_hi": "गहरे पानी के लिए पौधा छोटा",
+  "plain_hi": "जब आपके खेत में पानी गहरा खड़ा रहता है और इस किस्म के पौधे छोटे होते हैं, तब चेतावनी देता है। छोटे पौधे डूब सकते हैं; निचली और गहरे पानी वाली ज़मीन पर लंबी किस्में चाहिए।",
+  "description": "Compares the farmer's land type with the variety's plant height (DUS stem length class: very short < 91 cm, short 91-110, medium 111-130, long 131+). On low land (water knee-deep for weeks) a very short or short variety is flagged; on deep-water land anything below long is flagged. Upland and medium land are not concerned.",
+  "confidence": "low",
+  "applies_to": {
+    "crop": [
+      "rice"
+    ]
+  },
+  "variety": [
+    "stem_class"
+  ],
+  "farm": [
+    "land_type"
+  ],
+  "requires": [
+    "stem_class",
+    "land_type"
+  ],
+  "farm_context": {
+    "skip_when": {
+      "land_type": [
+        "upland",
+        "medium"
+      ]
+    },
+    "reason": "Water does not stand deep in your field, so plant height does not matter here.",
+    "reason_hi": "आपके खेत में पानी गहरा नहीं खड़ा रहता, इसलिए यहाँ पौधे की ऊँचाई मायने नहीं रखती।"
+  },
+  "params": {
+    "stem_rank": {
+      "very short": 1,
+      "short": 2,
+      "medium": 3,
+      "long": 4,
+      "very long": 5
+    },
+    "min_rank_by_land": {
+      "lowland": 3,
+      "deepwater": 4
+    }
+  },
+  "decision": {
+    "when": {
+      "lt": [
+        {
+          "lookup": [
+            {
+              "var": "params.stem_rank"
+            },
+            {
+              "var": "stem_class"
+            }
+          ]
+        },
+        {
+          "lookup": [
+            {
+              "var": "params.min_rank_by_land"
+            },
+            {
+              "var": "land_type"
+            }
+          ]
+        }
+      ]
+    },
+    "effect": {
+      "type": "flag",
+      "reason": "Plants of this variety are {stem_class} (DUS stem length); water in your field stands {land_type}"
+    }
+  },
+  "evidence": [
+    "Amudha K. et al. 2023, Indian Journal of Traditional Knowledge 22(1): the wetland type has long, sturdy stems; tall varieties for deep water (journal p.19).",
+    "Deb D. et al. 2018, Basudha Data Paper No. 1: land-type classes upland / medium / lowland / deepwater used for folk varieties.",
+    "PPV&FRA rice DUS guideline, characteristic 29: stem length classes in cm."
+  ],
+  "caveats": [
+    "The height limits per land type are our reading of qualitative sources, not a measured threshold.",
+    "Stem length is measured in DUS trials, not in the farmer's field; fertiliser and water change it.",
+    "Some short varieties carry a submergence-tolerance gene and survive floods; the record rarely says so."
+  ]
+}

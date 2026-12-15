@@ -1,0 +1,81 @@
+{
+  "id": "rain_until_harvest",
+  "version": 1,
+  "enabled": true,
+  "name": "Flag rainfed fields where the rain often ends before this variety's grain fills",
+  "short_name": "Rain may end before harvest",
+  "plain": "On a rainfed field, warns when the rain often stops before this variety finishes filling its grain. Longer varieties fill their grain later, when the monsoon may be over.",
+  "short_name_hi": "कटाई से पहले बारिश रुक सकती है",
+  "plain_hi": "बारिश पर निर्भर खेत में, जब इस किस्म के दाने भरने से पहले अक्सर बारिश रुक जाती है, तब चेतावनी देता है। लंबी अवधि की किस्मों में दाने देर से भरते हैं, जब मानसून खत्म हो चुका हो सकता है।",
+  "description": "Grain filling needs water. On a rainfed field the crop depends on rain falling during grain filling. The grain-filling weeks come from the variety's duration class and the district's monsoon onset, so a long variety is checked later in the season than a short one. Flagged when the grain-filling stage has less rain than the air can evaporate in too many recent seasons. Needs no variety trait beyond duration, so it gives a result for every variety once the farmer says the field is rainfed.",
+  "confidence": "low",
+  "card": "rice__drought__grain_fill_rainfed__001",
+  "applies_to": {
+    "crop": [
+      "rice"
+    ]
+  },
+  "farm": [
+    "water_regime"
+  ],
+  "requires": [
+    "water_regime"
+  ],
+  "farm_context": {
+    "skip_when": {
+      "water_regime": [
+        "irrigated"
+      ]
+    },
+    "reason": "Your field is irrigated, so the crop does not depend on rain at grain filling.",
+    "reason_hi": "आपका खेत सिंचित है, इसलिए दाने भरते समय फसल बारिश पर निर्भर नहीं है।"
+  },
+  "params": {
+    "max_wb_mm": 0.0,
+    "min_share_of_vectors": 0.4
+  },
+  "uses": [
+    {
+      "signal": "grain_fill_deficit_share",
+      "as": "short_share",
+      "with": {
+        "max_wb_mm": {
+          "var": "params.max_wb_mm"
+        }
+      }
+    },
+    {
+      "signal": "grain_fill_rain_mean",
+      "as": "fill_rain_mm",
+      "optional": true
+    }
+  ],
+  "decision": {
+    "when": {
+      "and": [
+        {
+          "eq": [
+            {
+              "var": "water_regime"
+            },
+            "rainfed"
+          ]
+        },
+        {
+          "ge": [
+            {
+              "var": "short_share"
+            },
+            {
+              "var": "params.min_share_of_vectors"
+            }
+          ]
+        }
+      ]
+    },
+    "effect": {
+      "type": "flag",
+      "reason": "Rainfed field: rain fell short of evaporation during this variety's grain filling in {short_share:.0%} of recent seasons (average rain then {fill_rain_mm:.0f} mm)"
+    }
+  }
+}

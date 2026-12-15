@@ -1,0 +1,21 @@
+{
+  "id": "cold_not_tolerant",
+  "name": "Not cold tolerant",
+  "description": "The variety's cold tolerance is moderate or sensitive.",
+  "side": "variety",
+  "kind": "tolerance",
+  "attributes": [
+    "cold_class"
+  ],
+  "expr": {
+    "in": [
+      {
+        "var": "cold_class"
+      },
+      [
+        "moderate",
+        "sensitive"
+      ]
+    ]
+  }
+}

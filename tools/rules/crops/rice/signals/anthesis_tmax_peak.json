@@ -1,0 +1,12 @@
+{
+  "id": "anthesis_tmax_peak",
+  "name": "Highest flowering-hours temperature",
+  "description": "The highest flowering-hours temperature across the district's year x onset-offset cases.",
+  "stage": "s5",
+  "kind": "heat",
+  "unit": "C",
+  "needs": ["s5_anthesis_tmax_C"],
+  "aggregate": {"op": "max", "of": "s5_anthesis_tmax_C"},
+  "min_vectors": 3,
+  "audit": [{}]
+}

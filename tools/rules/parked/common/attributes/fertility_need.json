@@ -1,0 +1,12 @@
+{
+  "id": "fertility_need",
+  "name": "Lowest soil fertility it was registered for",
+  "label": "Soil fertility need (as registered)",
+  "label_hi": "मिट्टी की उर्वरता की ज़रूरत (दर्ज)",
+  "kind": "management",
+  "type": "category",
+  "sources": ["soil_fertility"],
+  "allowed": ["low", "medium", "high"],
+  "map": {"medium to high": "medium", "low to high": "low", "low to medium": "low"},
+  "notes": "The PPV&FRA record's soil_fertility field. A range keeps its lower end, the poorest soil the variety was described for. Applicant-reported."
+}
